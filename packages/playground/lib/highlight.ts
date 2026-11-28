@@ -20,8 +20,10 @@ export async function highlight(code: string, lang: string) {
       ],
       langs: [
         'vue',
+        'svelte',
         'bash',
         'ts',
+        'tsx',
         'js',
         'python',
         'cpp',

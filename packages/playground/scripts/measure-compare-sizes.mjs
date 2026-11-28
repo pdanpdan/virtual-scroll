@@ -37,7 +37,7 @@ import { build } from 'vite';
 
 const playgroundDir = resolve(import.meta.dirname, '..');
 const repoRoot = resolve(playgroundDir, '../..');
-const libraryDir = resolve(repoRoot, 'packages/virtual-scroll');
+const libraryDir = resolve(repoRoot, 'packages/virtual-scroll-vue');
 const librarySrc = resolve(libraryDir, 'src');
 const distDir = resolve(libraryDir, 'dist');
 // Pinned on purpose, both here and in the scratch manifest below: whether the entry

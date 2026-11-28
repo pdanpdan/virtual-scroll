@@ -1,0 +1,100 @@
+{
+  "name": "@pdanpdan/virtual-scroll-core",
+  "type": "module",
+  "version": "2.3.0",
+  "description": "Framework-independent virtual scrolling engine used by the Vue, React, Solid, Svelte and Angular adapters",
+  "author": {
+    "name": "Dan Popescu",
+    "email": "pdan.popescu@gmail.com"
+  },
+  "license": "MIT",
+  "homepage": "https://pdanpdan.github.io/virtual-scroll",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdanpdan/virtual-scroll.git",
+    "directory": "packages/virtual-scroll-core"
+  },
+  "bugs": {
+    "url": "https://github.com/pdanpdan/virtual-scroll/issues"
+  },
+  "keywords": [
+    "virtual-scroll",
+    "virtual-list",
+    "virtualization",
+    "windowing",
+    "infinite-scroll",
+    "dynamic-size",
+    "grid",
+    "table",
+    "masonry",
+    "typescript",
+    "framework-agnostic"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./internal": {
+      "types": "./dist/internal.d.ts",
+      "import": "./dist/internal.mjs",
+      "require": "./dist/internal.cjs"
+    },
+    "./engine-core": {
+      "types": "./dist/engine-core.d.ts",
+      "import": "./dist/engine-core.mjs",
+      "require": "./dist/engine-core.cjs"
+    },
+    "./constants": {
+      "types": "./dist/constants.d.ts",
+      "import": "./dist/constants.mjs",
+      "require": "./dist/constants.cjs"
+    },
+    "./extensions": {
+      "types": "./dist/extensions.d.ts",
+      "import": "./dist/extensions.mjs",
+      "require": "./dist/extensions.cjs"
+    },
+    "./reactivity": {
+      "types": "./dist/reactivity.d.ts",
+      "import": "./dist/reactivity.mjs",
+      "require": "./dist/reactivity.cjs"
+    },
+    "./source": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "prepublishOnly": "pnpm test && pnpm build",
+    "lint": "pnpm --dir ../.. lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.vitest.json --noEmit",
+    "test:all": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-dts": "catalog:",
+    "vitest": "catalog:"
+  }
+}

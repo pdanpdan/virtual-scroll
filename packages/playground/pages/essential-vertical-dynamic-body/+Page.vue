@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, onMounted, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -165,8 +165,8 @@ const debugMode = inject<Ref<boolean>>('debugMode', ref(false));
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 import { onMounted, ref } from 'vue';
 
 const scrollContainer = ref&lt;Window | null>(null);

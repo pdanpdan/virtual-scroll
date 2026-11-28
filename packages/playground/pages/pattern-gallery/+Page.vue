@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -164,8 +164,8 @@ const {
           lang="vue"
           code="&lt;script setup lang=&quot;ts&quot;>
 import { computed } from 'vue';
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 const columns = 5;
 const photoCount = 2000;

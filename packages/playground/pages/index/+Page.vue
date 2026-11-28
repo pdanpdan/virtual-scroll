@@ -35,7 +35,7 @@ import ExampleCard from '#/components/ExampleCard.vue';
           Documentation
         </h2>
         <p class="text-base @4xl:text-lg opacity-80 max-w-4xl">
-          Props, slots, composables and types, with sections on sizing, recycled rows, SSR, tables and masonry.
+          The shared engine and the Vue, React, Solid, Svelte and Angular adapters, with props, slots, composables and types.
         </p>
         <div class="card-actions mt-8">
           <AppLink v-slot="{ href }" href="/docs">
@@ -66,7 +66,7 @@ import ExampleCard from '#/components/ExampleCard.vue';
           Configurator / Code Generator
         </h2>
         <p class="text-base @4xl:text-lg opacity-80 max-w-4xl">
-          Select the features you need and generate a TypeScript component, a composable or a CodePen.
+          Select the features you need and generate code for your application.
         </p>
         <div class="card-actions mt-8">
           <AppLink v-slot="{ href }" href="/configurator">
@@ -98,7 +98,7 @@ import ExampleCard from '#/components/ExampleCard.vue';
           Comparison with Alternatives
         </h2>
         <p class="text-base @4xl:text-lg opacity-80 max-w-4xl">
-          Feature matrix and bundle sizes for other Vue 3 virtualization libraries.
+          Feature matrix, bundle sizes and the framework packages, with the Vue adapter compared against other Vue 3 libraries.
         </p>
         <div class="card-actions mt-8">
           <AppLink v-slot="{ href }" href="/compare">

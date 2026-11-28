@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { DEFAULT_BUFFER, DEFAULT_COLUMN_WIDTH, DEFAULT_ITEM_SIZE, DEFAULT_MASONRY_GAP, DEFAULT_MASONRY_MAX_COLUMNS, DEFAULT_MASONRY_MIN_COLUMNS, DEFAULT_MASONRY_SEGMENT_SIZE, DEFAULT_MASONRY_TARGET_COLUMN_WIDTH } from '@pdanpdan/virtual-scroll';
+import { DEFAULT_BUFFER, DEFAULT_COLUMN_WIDTH, DEFAULT_ITEM_SIZE, DEFAULT_MASONRY_GAP, DEFAULT_MASONRY_MAX_COLUMNS, DEFAULT_MASONRY_MIN_COLUMNS, DEFAULT_MASONRY_SEGMENT_SIZE, DEFAULT_MASONRY_TARGET_COLUMN_WIDTH } from '@pdanpdan/virtual-scroll-vue';
 import { onMounted, onUnmounted } from 'vue';
 
 import AppLogo from '#/components/AppLogo.vue';
 import CodeBlock from '#/components/CodeBlock.vue';
+import FrameworkTabs from '#/components/FrameworkTabs.vue';
 import OnThisPage from '#/components/OnThisPage.vue';
 
 const headingLinkSelector = 'h2.docs-section-header > a, h3.docs-section-header > a, h3.docs-prop-header > a, h4.docs-prop-subheader > a';
@@ -63,9 +64,9 @@ onUnmounted(() => {
     <div class="app-header-body">
       <AppLogo class="shrink-0 size-24 hidden @4xl:block drop-shadow-lg" />
       <div>
-        <h1 class="text-primary">API Reference</h1>
+        <h1 class="text-primary">Documentation</h1>
         <p class="text-base @4xl:text-xl opacity-60 font-medium mt-1">
-          Documentation for <code>@pdanpdan/virtual-scroll</code>.
+          The shared engine and the Vue, React, Solid, Svelte and Angular adapters.
         </p>
       </div>
     </div>
@@ -83,10 +84,10 @@ onUnmounted(() => {
       </h2>
       <div class="prose prose-sm @4xl:prose-lg max-w-none">
         <p>
-          <code>@pdanpdan/virtual-scroll</code> renders only the rows near the viewport. It scrolls vertically,
-          horizontally or on both axes (grids); item sizes can be fixed, computed or measured; and it supports
-          RTL layouts, the browser window as the scroll container, and lists larger than the browser's own size
-          limit. The examples below cover the features, and the reference documents the API.
+          The engine renders only the rows near the viewport. It scrolls vertically, horizontally or on both axes
+          (grids); item sizes can be fixed, computed or measured; and it supports RTL layouts, the browser window as
+          the scroll container, and lists larger than the browser's own size limit. Each framework adapter maps the
+          same engine state and render model to its own component, hook, store or signals.
         </p>
       </div>
     </section>
@@ -172,7 +173,7 @@ onUnmounted(() => {
         <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-12">
           <p>
             Virtualization reuses a small window of DOM nodes: rows mount as they enter the viewport and unmount
-            when they leave. Most authoring is the same as for a normal Vue list. Content that depends on staying
+            when they leave. Most authoring is the same as for a normal list. Content that depends on staying
             mounted, loads late or changes height after mount needs more care.
           </p>
           <ul class="list-disc ps-5 space-y-2">
@@ -403,62 +404,202 @@ onUnmounted(() => {
         </a>
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none">
-        <p>Install the package:</p>
-      </div>
-      <CodeBlock class="docs-code-block" code="pnpm add @pdanpdan/virtual-scroll" lang="bash" />
-      <div class="prose prose-sm @4xl:prose-md max-w-none mt-4 @4xl:mt-6">
         <p>
-          A lean entry is available for apps that only need virtualization. <code>@pdanpdan/virtual-scroll/core</code> ships the
-          same API with the optional wiring compiled out - no keyboard navigation, custom scrollbars, snapping, sticky items,
-          infinite loading or prepend restoration in <code>VirtualScroll</code> and <code>VirtualScrollTable</code> - together
-          with its own smaller stylesheet:
+          The engine and the adapters are separate packages. Install the adapter for the framework you use; the next
+          section has the command and a first component for each one, behind the framework tabs.
+        </p>
+        <p>
+          The reference below uses the Vue adapter's template syntax. The engine props, sizing rules, extensions,
+          measurement and coordinate scaling are shared by all five packages.
         </p>
       </div>
       <CodeBlock
         class="docs-code-block"
-        lang="ts"
-        code="import { VirtualScroll } from &quot;@pdanpdan/virtual-scroll/core&quot;;
-import &quot;@pdanpdan/virtual-scroll/core/style.css&quot;;"
+        lang="bash"
+        code="pnpm add @pdanpdan/virtual-scroll-vue
+# or @pdanpdan/virtual-scroll-react, -solid, -svelte, -angular"
       />
-      <div class="prose prose-sm @4xl:prose-md max-w-none mt-4 @4xl:mt-6">
-        <p>
-          In that build <code>virtualScrollbar</code>, <code>snap</code>, <code>stickyIndices</code>, <code>loadDistance</code> and
-          <code>restoreScrollOnPrepend</code> are accepted but have no effect; <code>loading</code> still drives the loading slot
-          and <code>aria-busy</code>. The flow-mode scrollbar a table shows for its own horizontal overflow stays.
-          Import from the package root to use them.
-        </p>
-        <p>Basic usage in a Vue component:</p>
-      </div>
-      <CodeBlock
-        class="docs-code-block"
-        lang="vue"
-        line-numbers
-        code="<script setup>
-import { VirtualScroll } from &quot;@pdanpdan/virtual-scroll&quot;;
-import &quot;@pdanpdan/virtual-scroll/style.css&quot;;
+    </section>
 
-const items = Array.from({ length: 1000 }, (_, i) => ({ id: i, name: `Item ${i}` }));
+    <!-- 3b. Framework Adapters -->
+    <section id="frameworks">
+      <h2 class="docs-section-header">
+        <a href="#frameworks" aria-label="Link to Framework Adapters section">
+          Framework Adapters
+        </a>
+      </h2>
+      <div class="prose prose-sm @4xl:prose-md max-w-none">
+        <p>
+          The engine, types and extensions live in <code>@pdanpdan/virtual-scroll-core</code>. Each adapter wraps it
+          with the framework's own component and state primitive, so props, measured sizes, coordinate scaling and
+          extensions behave the same. Use the tabs for the install command and a first component.
+        </p>
+      </div>
+      <FrameworkTabs
+        :frameworks="[
+          { id: 'vue', label: 'Vue 3' },
+          { id: 'react', label: 'React' },
+          { id: 'solid', label: 'Solid' },
+          { id: 'svelte', label: 'Svelte' },
+          { id: 'angular', label: 'Angular' },
+        ]"
+        initial="vue"
+      >
+        <template #default="{ active }">
+          <CodeBlock
+            v-if="active === 'vue'"
+            class="docs-code-block"
+            lang="bash"
+            code="pnpm add @pdanpdan/virtual-scroll-vue"
+          />
+          <CodeBlock
+            v-else-if="active === 'react'"
+            class="docs-code-block"
+            lang="bash"
+            code="pnpm add @pdanpdan/virtual-scroll-react"
+          />
+          <CodeBlock
+            v-else-if="active === 'solid'"
+            class="docs-code-block"
+            lang="bash"
+            code="pnpm add @pdanpdan/virtual-scroll-solid"
+          />
+          <CodeBlock
+            v-else-if="active === 'svelte'"
+            class="docs-code-block"
+            lang="bash"
+            code="pnpm add @pdanpdan/virtual-scroll-svelte"
+          />
+          <CodeBlock
+            v-else
+            class="docs-code-block"
+            lang="bash"
+            code="pnpm add @pdanpdan/virtual-scroll-angular"
+          />
+
+          <CodeBlock
+            v-if="active === 'vue'"
+            class="docs-code-block"
+            lang="vue"
+            code="&lt;script setup>
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
+
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
 </script>
 
 <template>
-<VirtualScroll :items=&quot;items&quot; :item-size=&quot;50&quot; class=&quot;h-96&quot;>
-  <template #item=&quot;{ item }&quot;>
-    <div class=&quot;h-12 flex items-center px-4 border-b border-base-200&quot;>
-      {{ item.name }}
-    </div>
-  </template>
-</VirtualScroll>
+  <VirtualScroll :items=&quot;items&quot; :item-size=&quot;50&quot; class=&quot;h-96&quot;>
+    <template #item=&quot;{ item }&quot;>{{ item.label }}</template>
+  </VirtualScroll>
 </template>"
+          />
+          <CodeBlock
+            v-else-if="active === 'react'"
+            class="docs-code-block"
+            lang="tsx"
+            code="import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';
+
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+
+export function Demo() {
+  return (
+    <VirtualScroll
+      items={items}
+      itemSize={50}
+      style={{ blockSize: 384 }}
+      renderItem={(item) => <div>{item?.label}</div>}
+    />
+  );
+}"
+          />
+          <CodeBlock
+            v-else-if="active === 'solid'"
+            class="docs-code-block"
+            lang="tsx"
+            code="import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';
+
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+
+export function Demo() {
+  return (
+    <div style=&quot;block-size: 384px&quot;>
+      <VirtualScroll
+        items={items}
+        itemSize={50}
+        renderItem={(item) => <div>{item?.label}</div>}
       />
+    </div>
+  );
+}"
+          />
+          <CodeBlock
+            v-else-if="active === 'svelte'"
+            class="docs-code-block"
+            lang="svelte"
+            code="&lt;script lang=&quot;ts&quot;>
+  import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';
+  import type { VirtualScrollProps } from '@pdanpdan/virtual-scroll-svelte';
+
+  type Item = { id: number; label: string };
+  const items: Item[] = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+  const config: VirtualScrollProps<Item> = { items, itemSize: 50 };
+</script>
+
+<div style=&quot;block-size: 384px&quot;>
+  <VirtualScroll props={config} let:item>
+    <div>{item.item?.label}</div>
+  </VirtualScroll>
+</div>"
+          />
+          <CodeBlock
+            v-else
+            class="docs-code-block"
+            lang="ts"
+            code="import { Component } from '@angular/core';
+import { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';
+
+@Component({
+  selector: 'app-demo',
+  standalone: true,
+  imports: [VirtualScrollComponent],
+  template: `
+    <div style=&quot;block-size: 384px&quot;>
+      <virtual-scroll [props]=&quot;config&quot;>
+        <ng-template #item let-item>{{ item?.label }}</ng-template>
+      </virtual-scroll>
+    </div>
+  `,
+})
+export class DemoComponent {
+  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+  readonly config = { items: this.items, itemSize: 50 };
+}"
+          />
+
+          <div class="prose prose-sm @4xl:prose-md max-w-none mt-4">
+            <p>
+              Every adapter exposes the same engine features: lists and grids, the table component with flow mode
+              and column pinning, masonry, keyboard navigation, extensions, the table/masonry virtual scrollbars, and a standalone <code>VirtualScrollbar</code>.
+              Table and masonry are separate components in each package; the list component remains the render-prop
+              surface described above.
+            </p>
+          </div>
+        </template>
+      </FrameworkTabs>
     </section>
 
     <!-- 4. Usage Modes -->
     <section id="usage-modes">
       <h2 class="docs-section-header">
-        <a href="#usage-modes" aria-label="Link to Usage Modes section">
-          Usage Modes
+        <a href="#usage-modes" aria-label="Link to Vue Usage Modes section">
+          Vue Usage Modes
         </a>
       </h2>
+      <p class="text-sm opacity-70 mb-4">
+        The Vue adapter is the only one with a source-SFC entry and a UMD bundle. The other adapters expose a component
+        and a hook, store or signal; their package READMEs show those entry points.
+      </p>
       <div class="docs-usage-grid">
         <div class="docs-usage-card docs-usage-card--primary">
           <div class="docs-usage-card-body">
@@ -467,8 +608,8 @@ const items = Array.from({ length: 1000 }, (_, i) => ({ id: i, name: `Item ${i}`
             <CodeBlock
               class="docs-code-block"
               lang="ts"
-              code="import { VirtualScroll } from &quot;@pdanpdan/virtual-scroll&quot;;
-import &quot;@pdanpdan/virtual-scroll/style.css&quot;;"
+              code="import { VirtualScroll } from &quot;@pdanpdan/virtual-scroll-vue&quot;;
+import &quot;@pdanpdan/virtual-scroll-vue/style.css&quot;;"
             />
             <p />
             <ul class="list-disc ps-5 text-xs @4xl:text-sm space-y-1 opacity-80">
@@ -485,7 +626,7 @@ import &quot;@pdanpdan/virtual-scroll/style.css&quot;;"
             <CodeBlock
               class="docs-code-block"
               lang="ts"
-              code="import VS from &quot;@pdanpdan/virtual-scroll/VirtualScroll.vue&quot;;"
+              code="import VS from &quot;@pdanpdan/virtual-scroll-vue/VirtualScroll.vue&quot;;"
             />
             <p />
             <ul class="list-disc ps-5 text-xs @4xl:text-sm space-y-1 opacity-80">
@@ -502,7 +643,7 @@ import &quot;@pdanpdan/virtual-scroll/style.css&quot;;"
             <CodeBlock
               class="docs-code-block"
               lang="ts"
-              code="import { useVirtualScroll } from '@pdanpdan/virtual-scroll';
+              code="import { useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
 const props = computed(() => ({ items: items.value, itemSize: 50, hostRef: scrollEl.value }));
 const { renderedItems, scrollDetails } = useVirtualScroll(props);"
@@ -523,8 +664,8 @@ const { renderedItems, scrollDetails } = useVirtualScroll(props);"
               class="docs-code-block"
               lang="html"
               code="&lt;script src=&quot;https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js&quot;&gt;&lt;/script&gt;
-&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll/dist/virtual-scroll.css&quot;&gt;
-&lt;script src=&quot;https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll/dist/index.js&quot;&gt;&lt;/script&gt;"
+&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue/dist/virtual-scroll.css&quot;&gt;
+&lt;script src=&quot;https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue/dist/index.js&quot;&gt;&lt;/script&gt;"
             />
             <p />
             <ul class="list-disc ps-5 text-xs @4xl:text-sm space-y-1 opacity-80 mt-2">
@@ -598,7 +739,7 @@ const { renderedItems, scrollDetails } = useVirtualScroll(props);"
   useVirtualScroll,
   useRtlExtension,
   useSnappingExtension
-} from '@pdanpdan/virtual-scroll';
+} from '@pdanpdan/virtual-scroll-vue';
 
 const vs = useVirtualScroll(props, [
   useRtlExtension(),
@@ -614,15 +755,16 @@ const vs = useVirtualScroll(props, [
     <!-- 5. VirtualScroll Component -->
     <section id="virtual-scroll">
       <h2 class="docs-section-header">
-        <a href="#virtual-scroll" aria-label="Link to VirtualScroll Component section">
-          VirtualScroll Component
+        <a href="#virtual-scroll" aria-label="Link to VirtualScroll Component (Vue) section">
+          VirtualScroll Component (Vue)
         </a>
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>
-          The main component: pass items and an <code>item</code> slot, and it mounts the rows around the scroll
+          The Vue component: pass items and an <code>item</code> slot, and it mounts the rows around the scroll
           position and recycles them while scrolling. It works vertically, horizontally and in grids, with the props
-          and slots below.
+          and slots below. React, Solid, Svelte and Angular expose the same engine through their own component
+          surfaces; the shared props are listed here, while slots are Vue-specific.
         </p>
       </div>
 
@@ -1822,8 +1964,8 @@ const vs = useVirtualScroll(props, [
         class="docs-code-block mb-8"
         lang="vue"
         line-numbers
-        code="<script setup>
-import { VirtualScrollbar } from &quot;@pdanpdan/virtual-scroll&quot;;
+        code="&lt;script setup>
+import { VirtualScrollbar } from &quot;@pdanpdan/virtual-scroll-vue&quot;;
 import { ref } from &quot;vue&quot;;
 
 const scrollX = ref(0);
@@ -1960,7 +2102,7 @@ const scrollY = ref(0);
         <p>
           These composables are imported from the package root, except
           <code>useVirtualScrollSizes</code>: it is the sizing layer the engine builds on and lives in
-          <code>@pdanpdan/virtual-scroll/internal</code>. The pure calculation layer (<code>calculate*</code>),
+          <code>@pdanpdan/virtual-scroll-vue/internal</code>. The pure calculation layer (<code>calculate*</code>),
           the DOM scroll helpers, the masonry layout engine and their parameter bags live in that same entry:
           they are what the components are built on and they carry <strong>no compatibility guarantee</strong> -
           shapes and signatures may change in any release, including a patch.
@@ -1984,7 +2126,7 @@ const scrollY = ref(0);
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useVirtualScroll } from '@pdanpdan/virtual-scroll';
+          code="import { useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, ref } from 'vue';
 
 const items = ref([...]);
@@ -2211,7 +2353,7 @@ scrollToIndex
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useVirtualScrollMasonry } from '@pdanpdan/virtual-scroll';
+          code="import { useVirtualScrollMasonry } from '@pdanpdan/virtual-scroll-vue';
 import { computed, ref } from 'vue';
 
 const items = ref([...]);
@@ -2259,7 +2401,7 @@ const {
             Keeps track of item sizes: prefix sums, size updates and the scroll corrections that follow a measurement.
           </p>
           <p class="italic opacity-70">
-            Part of the engine layer: import it from <code>@pdanpdan/virtual-scroll/internal</code>. It is not
+            Part of the engine layer: import it from <code>@pdanpdan/virtual-scroll-vue/internal</code>. It is not
             covered by semver - shapes and signatures may change in any release.
           </p>
         </div>
@@ -2267,7 +2409,7 @@ const {
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useVirtualScrollSizes } from '@pdanpdan/virtual-scroll/internal';
+          code="import { useVirtualScrollSizes } from '@pdanpdan/virtual-scroll-vue/internal';
 import { computed } from 'vue';
 
 const {
@@ -2384,7 +2526,7 @@ const {
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useVirtualScrollbar } from '@pdanpdan/virtual-scroll';
+          code="import { useVirtualScrollbar } from '@pdanpdan/virtual-scroll-vue';
 import { ref } from 'vue';
 
 const scrollPos = ref(0);
@@ -2483,7 +2625,7 @@ const {
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useVirtualScrollInertia } from '@pdanpdan/virtual-scroll';
+          code="import { useVirtualScrollInertia } from '@pdanpdan/virtual-scroll-vue';
 
 const {
   isPointerScrolling,
@@ -2570,7 +2712,7 @@ const {
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useVirtualScrollKeyboard } from '@pdanpdan/virtual-scroll';
+          code="import { useVirtualScrollKeyboard } from '@pdanpdan/virtual-scroll-vue';
 
 const {
   handleKeyDown,
@@ -2688,7 +2830,7 @@ const {
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useVirtualScrollObservers } from '@pdanpdan/virtual-scroll';
+          code="import { useVirtualScrollObservers } from '@pdanpdan/virtual-scroll-vue';
 
 const { setItemRef } = useVirtualScrollObservers({
   hostRef,
@@ -2811,7 +2953,7 @@ const { setItemRef } = useVirtualScrollObservers({
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useRtlExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll';
+          code="import { useRtlExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
 const vs = useVirtualScroll(props, [
   useRtlExtension(),
@@ -2857,7 +2999,7 @@ const vs = useVirtualScroll(props, [
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useSnappingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll';
+          code="import { useSnappingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
 const vs = useVirtualScroll(props, [
   useSnappingExtension(),
@@ -2904,7 +3046,7 @@ const vs = useVirtualScroll(props, [
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useStickyExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll';
+          code="import { useStickyExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
 const vs = useVirtualScroll(props, [
   useStickyExtension(),
@@ -2949,7 +3091,7 @@ const vs = useVirtualScroll(props, [
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useInfiniteLoadingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll';
+          code="import { useInfiniteLoadingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
 const vs = useVirtualScroll(props, [
   useInfiniteLoadingExtension({
@@ -3026,7 +3168,7 @@ const vs = useVirtualScroll(props, [
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { usePrependRestorationExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll';
+          code="import { usePrependRestorationExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
 const vs = useVirtualScroll(props, [
   usePrependRestorationExtension(),
@@ -3076,7 +3218,7 @@ const vs = useVirtualScroll(props, [
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useSnapshotsExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll';
+          code="import { useSnapshotsExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
 const snapshots = useSnapshotsExtension({
   storage: 'session', // 'memory' (default) | 'session' | 'local' | a Storage object
@@ -3196,7 +3338,7 @@ snapshots.clear();"
         <CodeBlock
           class="docs-code-block mb-8 font-mono"
           lang="ts"
-          code="import { useCoordinateScalingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll';
+          code="import { useCoordinateScalingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
 const vs = useVirtualScroll(props, [
   useCoordinateScalingExtension(),
@@ -3445,7 +3587,7 @@ const vs = useVirtualScroll(props, [
         <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
           <p>
             Parameters for calculating sticky item offsets (core engine's <code>calculateStickyItem</code>).
-            Part of the engine layer: import it from <code>@pdanpdan/virtual-scroll/internal</code>; no
+            Part of the engine layer: import it from <code>@pdanpdan/virtual-scroll-vue/internal</code>; no
             compatibility guarantee.
           </p>
         </div>
@@ -3641,7 +3783,7 @@ const vs = useVirtualScroll(props, [
         <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
           <p>
             Config of the internal sizing composable - import it from
-            <code>@pdanpdan/virtual-scroll/internal</code>; no compatibility guarantee.
+            <code>@pdanpdan/virtual-scroll-vue/internal</code>; no compatibility guarantee.
           </p>
         </div>
         <div class="docs-table-container overflow-x-auto text-base-content/80">
@@ -3699,7 +3841,7 @@ const vs = useVirtualScroll(props, [
       </h3>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>
-          Detailed reference for the methods exposed on the <code>VirtualScroll</code> component instance (via a template <code>ref</code>) and for the helpers returned by the composables - the badge names the owning API. Methods on the instance are also returned by <code>useVirtualScroll</code>; helpers badged <code>useVirtualScrollSizes</code> belong to the internal sizing layer (<code>@pdanpdan/virtual-scroll/internal</code>, no compatibility guarantee).
+          Detailed reference for the methods exposed on the <code>VirtualScroll</code> component instance (via a template <code>ref</code>) and for the helpers returned by the composables - the badge names the owning API. Methods on the instance are also returned by <code>useVirtualScroll</code>; helpers badged <code>useVirtualScrollSizes</code> belong to the internal sizing layer (<code>@pdanpdan/virtual-scroll-vue/internal</code>, no compatibility guarantee).
         </p>
       </div>
 
@@ -4147,7 +4289,7 @@ element?: HTMLElement
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>
           The helpers below are the engine layer the components are built on. They are imported from
-          <code>@pdanpdan/virtual-scroll/internal</code> - not from the package root - and carry
+          <code>@pdanpdan/virtual-scroll-vue/internal</code> - not from the package root - and carry
           <strong>no compatibility guarantee</strong>: shapes and signatures may change in any release,
           including a patch.
         </p>

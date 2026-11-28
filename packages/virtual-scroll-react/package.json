@@ -1,0 +1,71 @@
+{
+  "name": "@pdanpdan/virtual-scroll-react",
+  "type": "module",
+  "version": "2.3.0",
+  "description": "Virtual scrolling for React, built on the framework-independent @pdanpdan/virtual-scroll-core engine.",
+  "author": "Dan Popescu <pdan.popescu@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://pdanpdan.github.io/virtual-scroll",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdanpdan/virtual-scroll.git",
+    "directory": "packages/virtual-scroll-react"
+  },
+  "bugs": {
+    "url": "https://github.com/pdanpdan/virtual-scroll/issues"
+  },
+  "keywords": [
+    "react",
+    "virtual-scroll",
+    "virtual-list",
+    "virtualization",
+    "windowing",
+    "typescript"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./source": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "prepublishOnly": "pnpm typecheck && pnpm build",
+    "lint": "pnpm --dir ../.. lint",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "test:all": "pnpm lint && pnpm typecheck",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@pdanpdan/virtual-scroll-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-dts": "catalog:"
+  }
+}

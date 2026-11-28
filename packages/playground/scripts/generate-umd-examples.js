@@ -20,7 +20,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLAYGROUND_DIR = resolve(__dirname, '..');
 const PAGES_DIR = join(PLAYGROUND_DIR, 'pages');
 const OUTPUT_DIR = join(PLAYGROUND_DIR, 'public', 'umd');
-const LIBRARY_PACKAGE_JSON = resolve(PLAYGROUND_DIR, '../../packages/virtual-scroll/package.json');
+const LIBRARY_PACKAGE_JSON = resolve(PLAYGROUND_DIR, '../../packages/virtual-scroll-vue/package.json');
 
 const reReplaceEmptyLines = /\n{3,}/g;
 const reReplaceTitle = /\{\{TITLE\}\}/g;
@@ -34,7 +34,7 @@ const reMatchDescription = /description: ['"](.*?)['"]/;
  * Pinned to the current release: the unversioned jsdelivr URL is cached by browsers
  * for 7 days, so right after a publish it can keep serving the previous dist and
  * break examples using components exported since. Keep in sync with
- * `packages/virtual-scroll/package.json` (auto-resolved when regenerating).
+ * `packages/virtual-scroll-vue/package.json` (auto-resolved when regenerating).
  */
 const vsVersion = JSON.parse(
   readFileSync(LIBRARY_PACKAGE_JSON, 'utf8'),
@@ -99,8 +99,8 @@ const baseHtml = `<!DOCTYPE html>
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll@${ vsVersion }/dist/index.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll@${ vsVersion }/dist/virtual-scroll.css">
+  <script src="https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue@${ vsVersion }/dist/index.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue@${ vsVersion }/dist/virtual-scroll.css">
 
   <!-- Minimal Essential Styles -->
   <style>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { MasonryScrollDetails, VirtualScrollMasonryInstance } from '@pdanpdan/virtual-scroll';
+import type { MasonryScrollDetails, VirtualScrollMasonryInstance } from '@pdanpdan/virtual-scroll-vue';
 import type { Ref } from 'vue';
 
-import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll';
+import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -413,8 +413,8 @@ function itemHeight(card: Card | undefined, _index: number, width: number): numb
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 const cards = makeCards(10_000);
 

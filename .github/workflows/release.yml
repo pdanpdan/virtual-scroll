@@ -22,13 +22,13 @@ jobs:
           cache: true
       - run: pnpm test:all
       - name: Bundle size and tree-shaking gate
-        run: pnpm --filter @pdanpdan/virtual-scroll size
+        run: pnpm --filter @pdanpdan/virtual-scroll-vue size
       - name: Vitest Coverage Report
         if: github.event_name == 'pull_request'
         uses: davelosert/vitest-coverage-report-action@v2
         with:
-          json-summary-path: packages/virtual-scroll/coverage/coverage-summary.json
-          json-final-path: packages/virtual-scroll/coverage/coverage-final.json
+          json-summary-path: coverage/coverage-summary.json
+          json-final-path: coverage/coverage-final.json
 
   e2e:
     runs-on: ubuntu-latest
@@ -85,7 +85,6 @@ jobs:
       - name: Ensure latest npm version
         run: npm install -g npm@latest
       - name: Publish to npm
-        run: npm publish --access public --provenance
-        working-directory: packages/virtual-scroll
+        run: pnpm -r --filter './packages/virtual-scroll-*' publish --access public --provenance --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -1,1 +1,1 @@
-../packages/virtual-scroll/README.md
+../README.md

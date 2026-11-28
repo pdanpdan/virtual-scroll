@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { MasonryScrollDetails, VirtualScrollMasonryInstance } from '@pdanpdan/virtual-scroll';
+import type { MasonryScrollDetails, VirtualScrollMasonryInstance } from '@pdanpdan/virtual-scroll-vue';
 import type { Ref } from 'vue';
 
-import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll';
+import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll-vue';
 import { inject, ref, watch } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';

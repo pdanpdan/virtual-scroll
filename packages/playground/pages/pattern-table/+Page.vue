@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScrollTable } from '@pdanpdan/virtual-scroll';
+import { VirtualScrollTable } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -180,10 +180,10 @@ const debugMode = inject<Ref<boolean>>('debugMode', ref(false));
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScrollTable } from '@pdanpdan/virtual-scroll';
+import { VirtualScrollTable } from '@pdanpdan/virtual-scroll-vue';
 import { ref } from 'vue';
 
-import '@pdanpdan/virtual-scroll/style.css';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 // Real row records: each entry becomes one virtualized &amp;lt;tr>.
 const rows = ref(

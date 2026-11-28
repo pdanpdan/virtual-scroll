@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ScrollAlignment, ScrollAlignmentOptions } from '@pdanpdan/virtual-scroll';
+import type { ScrollAlignment, ScrollAlignmentOptions } from '@pdanpdan/virtual-scroll-vue';
 
 import { ref, watch } from 'vue';
 

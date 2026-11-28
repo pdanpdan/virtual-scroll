@@ -10,12 +10,12 @@
  * All modes share the same data layer (Lorem API or local generation), item template and styles.
  */
 
-import type { ConfiguratorDerived, ConfiguratorState, SizeMode } from './state';
+import type { ConfiguratorDerived, ConfiguratorState, GenerateMode } from './state';
 
-import virtualScrollPackage from '../../../virtual-scroll/package.json';
+import virtualScrollPackage from '../../../virtual-scroll-vue/package.json';
+import { generateFrameworkSfc } from './generate-frameworks';
+import { sizeExpression } from './size-expression';
 import { getDerived } from './state';
-
-type GenerateMode = 'component' | 'composable';
 
 const LOREM_API = 'https://lorem-api.com/api/lorem';
 const GITHUB_REPO = 'https://github.com/pdanpdan/virtual-scroll';
@@ -31,8 +31,8 @@ const CDN_VUE = 'https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js';
  * (reading 'mount')`. The UMD examples resolve the same value the same way.
  */
 const CDN_VS_VERSION = virtualScrollPackage.version;
-const CDN_VS_JS = `https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll@${ CDN_VS_VERSION }/dist/index.js`;
-const CDN_VS_CSS = `https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll@${ CDN_VS_VERSION }/dist/virtual-scroll.css`;
+const CDN_VS_JS = `https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue@${ CDN_VS_VERSION }/dist/index.js`;
+const CDN_VS_CSS = `https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue@${ CDN_VS_VERSION }/dist/virtual-scroll.css`;
 
 interface CodePenPayload {
   title: string;
@@ -296,24 +296,6 @@ function infiniteScript(state: ConfiguratorState, derived: ConfiguratorDerived, 
 // ---------------------------------------------------------------------------
 // configuration fragments
 // ---------------------------------------------------------------------------
-
-function sizeExpression(sizeMode: SizeMode, base: number, alt: number, min: number, max: number, item: boolean, isTs: boolean): string {
-  const step = Math.max(1, Math.round((max - min) / 4));
-  switch (sizeMode) {
-    case 'fixed':
-      return `${ base }`;
-    case 'pattern':
-      return `[${ base }, ${ alt }]`;
-    case 'function':
-      return isTs
-        ? item
-          ? `(_item: Item, index: number) => ${ min } + (index % ${ step }) * 4`
-          : `(index: number) => ${ min } + (index % ${ step }) * 4`
-        : `(item, index) => ${ min } + (index % ${ step }) * 4`;
-    case 'dynamic':
-      return 'null';
-  }
-}
 
 function configPropsScript(state: ConfiguratorState, derived: ConfiguratorDerived, isTs: boolean, indent: string, composable: boolean): string {
   const lines: string[] = [];
@@ -1321,12 +1303,12 @@ function stylesBlock(state: ConfiguratorState, derived: ConfiguratorDerived, com
 function componentScript(state: ConfiguratorState, derived: ConfiguratorDerived): string {
   const lines: string[] = [
     '<script setup lang="ts">',
-    `import type { ${ state.infiniteScroll ? 'LoadDetails, ' : '' }ScrollDetails, VirtualScrollInstance, VirtualScrollProps } from '@pdanpdan/virtual-scroll';`,
+    `import type { ${ state.infiniteScroll ? 'LoadDetails, ' : '' }ScrollDetails, VirtualScrollInstance, VirtualScrollProps } from '@pdanpdan/virtual-scroll-vue';`,
     '',
-    "import { VirtualScroll } from '@pdanpdan/virtual-scroll';",
+    "import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';",
     `import { computed, ${ state.snapshots ? 'onBeforeUnmount, ' : '' }onMounted, ref } from 'vue';`,
     '',
-    "import '@pdanpdan/virtual-scroll/style.css';",
+    "import '@pdanpdan/virtual-scroll-vue/style.css';",
     '',
   ];
 
@@ -1423,7 +1405,7 @@ function componentScript(state: ConfiguratorState, derived: ConfiguratorDerived)
 function composableScript(state: ConfiguratorState, derived: ConfiguratorDerived): string {
   const lines: string[] = [
     '<script setup lang="ts">',
-    `import type { ${ state.infiniteScroll ? 'LoadDetails, ' : '' }RenderedItem, VirtualScrollExtension, VirtualScrollProps } from '@pdanpdan/virtual-scroll';`,
+    `import type { ${ state.infiniteScroll ? 'LoadDetails, ' : '' }RenderedItem, VirtualScrollExtension, VirtualScrollProps } from '@pdanpdan/virtual-scroll-vue';`,
     '',
     'import {',
     '',
@@ -1463,13 +1445,13 @@ function composableScript(state: ConfiguratorState, derived: ConfiguratorDerived
   }
 
   lines.push(
-    "} from '@pdanpdan/virtual-scroll';",
-    "import { calculateItemStyle, getPaddingX, getPaddingY } from '@pdanpdan/virtual-scroll/internal';",
+    "} from '@pdanpdan/virtual-scroll-vue';",
+    "import { calculateItemStyle, getPaddingX, getPaddingY } from '@pdanpdan/virtual-scroll-vue/internal';",
     `import { computed, ${ state.snapshots ? 'onBeforeUnmount, ' : '' }onMounted${ state.itemSizeMode === 'dynamic' && state.direction !== 'horizontal'
       ? ', onUnmounted'
       : '' }, ref } from 'vue';`,
     '',
-    "import '@pdanpdan/virtual-scroll/style.css';",
+    "import '@pdanpdan/virtual-scroll-vue/style.css';",
     '',
   );
 
@@ -1672,6 +1654,10 @@ function sfcTemplate(state: ConfiguratorState, derived: ConfiguratorDerived, com
 // ---------------------------------------------------------------------------
 
 export function generateSfc(state: ConfiguratorState, mode: GenerateMode): string {
+  if (state.framework !== 'vue') {
+    return generateFrameworkSfc(state, mode, state.framework);
+  }
+
   const derived = getDerived(state);
 
   if (derived.isTable) {
@@ -1713,10 +1699,10 @@ function generateSfcIndependent(state: ConfiguratorState): string {
   const colGap = state.columnGap;
 
   return `<script setup lang="ts">
-import { VirtualScrollbar } from '@pdanpdan/virtual-scroll';
+import { VirtualScrollbar } from '@pdanpdan/virtual-scroll-vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-import '@pdanpdan/virtual-scroll/style.css';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 // --- Grid metrics ---
 const ROWS = ${ rows };
@@ -2498,12 +2484,12 @@ function generateTableSfc(state: ConfiguratorState, composableTab: boolean): str
     lines.push('// Table output uses the VirtualScrollTable component: the composable (engine) API has no table mode.');
   }
   lines.push(
-    `import type { ${ state.infiniteScroll ? 'LoadDetails, ' : '' }ScrollDetails, VirtualScrollTableComponentProps, VirtualScrollTableInstance } from '@pdanpdan/virtual-scroll';`,
+    `import type { ${ state.infiniteScroll ? 'LoadDetails, ' : '' }ScrollDetails, VirtualScrollTableComponentProps, VirtualScrollTableInstance } from '@pdanpdan/virtual-scroll-vue';`,
     '',
-    "import { VirtualScrollTable } from '@pdanpdan/virtual-scroll';",
+    "import { VirtualScrollTable } from '@pdanpdan/virtual-scroll-vue';",
     `import { computed, ${ state.snapshots ? 'onBeforeUnmount, ' : '' }onMounted, ref } from 'vue';`,
     '',
-    "import '@pdanpdan/virtual-scroll/style.css';",
+    "import '@pdanpdan/virtual-scroll-vue/style.css';",
     '',
   );
   lines.push(dataModelScript(state, derived, true));
@@ -2928,12 +2914,12 @@ function generateMasonrySfc(state: ConfiguratorState, composableTab: boolean): s
     lines.push('// Masonry output uses the VirtualScrollMasonry component: the headless composable needs manual DOM wiring.');
   }
   lines.push(
-    "import type { MasonryScrollDetails, VirtualScrollMasonryInstance, VirtualScrollMasonryProps } from '@pdanpdan/virtual-scroll';",
+    "import type { MasonryScrollDetails, VirtualScrollMasonryInstance, VirtualScrollMasonryProps } from '@pdanpdan/virtual-scroll-vue';",
     '',
-    "import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll';",
+    "import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll-vue';",
     "import { computed, onMounted, ref } from 'vue';",
     '',
-    "import '@pdanpdan/virtual-scroll/style.css';",
+    "import '@pdanpdan/virtual-scroll-vue/style.css';",
     '',
   );
   lines.push(dataModelScript(state, getDerived(state), true));

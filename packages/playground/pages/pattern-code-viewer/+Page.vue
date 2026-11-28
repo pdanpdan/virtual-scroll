@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, ref, watch } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -471,8 +471,8 @@ watch(activeFile, () => {
           class="guide-code-block"
           lang="vue"
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 import { computed, ref } from 'vue';
 
 const virtualScrollRef = ref&lt;InstanceType&lt;typeof VirtualScroll> | null>(null);

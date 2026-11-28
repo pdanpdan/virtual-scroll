@@ -1,0 +1,46 @@
+{
+  "compilerOptions": {
+    "composite": false,
+    "target": "esnext",
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "useDefineForClassFields": false,
+    "experimentalDecorators": true,
+    "rootDir": "../..",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@pdanpdan/virtual-scroll-core": [
+        "../virtual-scroll-core/src/index.ts"
+      ],
+      "@pdanpdan/virtual-scroll-core/internal": [
+        "../virtual-scroll-core/src/internal.ts"
+      ],
+      "@pdanpdan/virtual-scroll-core/engine-core": [
+        "../virtual-scroll-core/src/engine-core.ts"
+      ]
+    },
+    "types": [],
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "./dist",
+    "sourceMap": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -347,8 +347,8 @@ function jumpToRandom() {
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 import { reactive } from 'vue';
 
 // Mainstream model: a real array of row objects. All rows share one fixed
@@ -416,7 +416,7 @@ const rows = reactive(
         <CodeBlock
           class="guide-code-block"
           lang="ts"
-          code="import type { ScrollDetails } from '@pdanpdan/virtual-scroll';
+          code="import type { ScrollDetails } from '@pdanpdan/virtual-scroll-vue';
 
 // The visible window, refreshed from every @scroll event.
 let range: { start: number; end: number } | undefined;

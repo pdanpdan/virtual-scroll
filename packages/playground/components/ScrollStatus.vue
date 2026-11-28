@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ColumnRange, MasonryScrollDetails, ScrollDetails } from '@pdanpdan/virtual-scroll';
+import type { ColumnRange, MasonryScrollDetails, ScrollDetails } from '@pdanpdan/virtual-scroll-vue';
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 

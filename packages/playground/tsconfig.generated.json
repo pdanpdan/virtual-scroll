@@ -3,8 +3,9 @@
   "include": [
     "tmp-generated/**/*.vue",
     "env.d.ts",
-    "../virtual-scroll/src/**/*.ts",
-    "../virtual-scroll/src/**/*.vue"
+    "../virtual-scroll-vue/src/**/*.ts",
+    "../virtual-scroll-vue/src/**/*.vue",
+    "../virtual-scroll-core/src/**/*.ts"
   ],
   "exclude": [
     "node_modules",

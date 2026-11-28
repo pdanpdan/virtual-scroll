@@ -4,6 +4,8 @@
  * code fragment (component mode, composable mode, or standalone CodePen pen).
  */
 
+export type Framework = 'vue' | 'react' | 'solid' | 'svelte' | 'angular';
+export type GenerateMode = 'component' | 'composable';
 type Direction = 'vertical' | 'horizontal' | 'both';
 type RendererMode = 'list' | 'table' | 'masonry';
 type TableColumnMode = 'auto' | 'first' | 'custom';
@@ -18,6 +20,10 @@ type SnapshotStorage = 'session' | 'local';
 type AlignMode = 'auto' | 'start' | 'center' | 'end';
 
 export interface ConfiguratorState {
+  // --- Output ---
+  /** Adapter the generated code targets. */
+  framework: Framework;
+
   // --- Basics ---
   direction: Direction;
   renderer: RendererMode;
@@ -88,6 +94,7 @@ export interface ConfiguratorState {
 }
 
 export const defaultState: ConfiguratorState = {
+  framework: 'vue',
   direction: 'vertical',
   renderer: 'list',
   tableColumnMode: 'first',
@@ -190,6 +197,14 @@ export function getDerived(state: ConfiguratorState): ConfiguratorDerived {
     isMasonry,
   };
 }
+
+export const frameworkOptions: Array<{ value: Framework; label: string; description: string; }> = [
+  { value: 'vue', label: 'Vue 3', description: 'components, composables, table and masonry' },
+  { value: 'react', label: 'React', description: 'list, table, masonry, hook' },
+  { value: 'solid', label: 'Solid', description: 'list, table, masonry, createVirtualScroll' },
+  { value: 'svelte', label: 'Svelte', description: 'list, table, masonry, store' },
+  { value: 'angular', label: 'Angular', description: 'list, table, masonry, injectVirtualScroll' },
+];
 
 export const roleOptions: Array<{ value: AriaRole; label: string; description: string; }> = [
   { value: 'auto', label: 'Auto', description: 'list for vertical/horizontal, grid for both' },

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ScrollDetails } from '@pdanpdan/virtual-scroll';
+import type { ScrollDetails } from '@pdanpdan/virtual-scroll-vue';
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, nextTick, onMounted, onUnmounted, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -335,8 +335,8 @@ function scrollToBottom() {
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 import { ref } from 'vue';
 
 const chatScroll = ref();
@@ -414,7 +414,7 @@ const messages = ref([{ id: 1, text: 'Hello', isMe: true }]);
         <CodeBlock
           class="guide-code-block"
           lang="ts"
-          code="import type { ScrollDetails } from '@pdanpdan/virtual-scroll';
+          code="import type { ScrollDetails } from '@pdanpdan/virtual-scroll-vue';
 
 import { nextTick, ref } from 'vue';
 

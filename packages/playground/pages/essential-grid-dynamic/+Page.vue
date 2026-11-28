@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -239,8 +239,8 @@ const perCol = (index: number) => (index === 0 ? 300 : [ 100, 150 ][ (index - 1)
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 // 1-3 wrapped text lines per row: the real height is only known after layout.
 interface Note { id: number; who: string; lines: string[]; }

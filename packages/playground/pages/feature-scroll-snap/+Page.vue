@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { SnapMode } from '@pdanpdan/virtual-scroll';
+import type { SnapMode } from '@pdanpdan/virtual-scroll-vue';
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -166,9 +166,9 @@ const isItemTooLarge = computed(() => {
           class="guide-code-block"
           lang="vue"
           code="&lt;script setup lang=&quot;ts&quot;>
-import type { SnapMode } from '@pdanpdan/virtual-scroll';
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import type { SnapMode } from '@pdanpdan/virtual-scroll-vue';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 import { ref } from 'vue';
 
 // Pick one: false (off), true / 'auto', 'start', 'center', 'end', 'next'.
@@ -240,7 +240,7 @@ const pages = Array.from({ length: 60 }, (_, i) => ({
           class="guide-code-block"
           lang="ts"
           code="import { computed, ref } from 'vue';
-import type { ScrollDetails, SnapMode } from '@pdanpdan/virtual-scroll';
+import type { ScrollDetails, SnapMode } from '@pdanpdan/virtual-scroll-vue';
 
 const itemSize = ref(300);
 const snap = ref&lt;SnapMode>('next');

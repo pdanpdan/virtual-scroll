@@ -15,7 +15,7 @@
     "lint:fix": "pnpm --dir ../.. lint:fix"
   },
   "dependencies": {
-    "@pdanpdan/virtual-scroll": "workspace:*",
+    "@pdanpdan/virtual-scroll-vue": "workspace:*",
     "@vue/compiler-dom": "catalog:",
     "shiki": "catalog:",
     "vike": "catalog:",

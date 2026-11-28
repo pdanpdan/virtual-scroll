@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -339,10 +339,10 @@ onUnmounted(() => {
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, ref } from 'vue';
 
-import '@pdanpdan/virtual-scroll/style.css';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 const query = ref('');
 const rows = ref(
@@ -406,10 +406,10 @@ const filtered = computed(() => {
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, ref } from 'vue';
 
-import '@pdanpdan/virtual-scroll/style.css';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 const listRef = ref&lt;InstanceType&lt;typeof VirtualScroll> | null>(null);
 const query = ref('');

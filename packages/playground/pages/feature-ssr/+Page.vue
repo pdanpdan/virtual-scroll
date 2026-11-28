@@ -2,7 +2,7 @@
 import type { Data } from './+data';
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { useData } from 'vike-vue/useData';
 import { computed, inject, ref, watch } from 'vue';
 
@@ -196,8 +196,8 @@ const debugMode = inject<Ref<boolean>>('debugMode', ref(false));
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 // Load items + ssrRange from a source that runs on the server and again on
 // the first client render (framework data loader / SSR-capable store), so
@@ -301,8 +301,8 @@ const ssrRange = { start: 0, end: 15 };
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 const items = Array.from({ length: 200 }, (_, id) => ({ id }));
 

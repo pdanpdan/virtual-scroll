@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll, VirtualScrollTable } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll, VirtualScrollTable } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';

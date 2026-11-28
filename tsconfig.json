@@ -9,10 +9,6 @@
     "allowSyntheticDefaultImports": true,
     "skipLibCheck": true
   },
-  "references": [
-    { "path": "packages/virtual-scroll" },
-    { "path": "packages/playground" }
-  ],
   "include": [
     "vitest.config.ts",
     "eslint.config.js",

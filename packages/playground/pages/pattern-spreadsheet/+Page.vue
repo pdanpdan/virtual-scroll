@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, reactive, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -293,8 +293,8 @@ function stopResizing() {
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 // Grid model: a flat array of ROW indexes; every row is rendered by the
 // #item slot. Row 0 and column 0 are reserved for the headers, so the

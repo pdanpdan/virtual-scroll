@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -233,8 +233,8 @@ const debugMode = inject<Ref<boolean>>('debugMode', ref(false));
           class="guide-code-block"
           lang="vue"
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 const rows = Array.from({ length: 50_000 }, (_, i) => `Row ${ i }`);
 &lt;/script>
@@ -319,8 +319,8 @@ const rows = Array.from({ length: 50_000 }, (_, i) => `Row ${ i }`);
           class="guide-code-block"
           lang="vue"
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 const rows = Array.from({ length: 5000 }, (_, i) => `Row ${ i }`);
 &lt;/script>

@@ -8,7 +8,7 @@ type ContenderKey = 'ours' | 'vvs' | 'tanstack' | 'virtua' | 'vueuc' | 'vvsl' | 
 const CONTENDERS: { key: ContenderKey; head: [ string, string? ]; }[] = [
   {
     key: 'ours',
-    head: [ '@pdanpdan', '/virtual-scroll' ],
+    head: [ '@pdanpdan', '/virtual-scroll-vue' ],
   },
   {
     key: 'vvs',
@@ -84,7 +84,8 @@ const FEATURES: Feature[] = [
     cells: '❌❌✅✅❌❌❌❌',
   },
   { label: 'Automatic ARIA roles & item indices', weight: 2, cells: '✅❌❌❌❌❌✅❌' },
-  { label: 'Official siblings for other frameworks (React, Solid, …)', weight: 1, cells: '❌❌✅✅❌❌✅✅' },
+  { label: 'Adapters for Vue, React, Solid, Svelte and Angular', weight: 2, cells: '✅❌✅✅❌❌✅❌' },
+  { label: 'One engine shared by every framework adapter', weight: 2, cells: '✅❌✅✅❌❌✅❌' },
   { label: 'TypeScript', weight: 1, cells: '✅✅✅✅✅❌✅✅' },
 ];
 
@@ -187,23 +188,76 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
   <div class="app-card p-4 @4xl:p-8 mb-8">
     <h1 class="text-2xl @4xl:text-4xl font-bold text-primary">Virtual Scroll Comparison</h1>
     <p class="text-sm @4xl:text-base opacity-70 mt-2 max-w-4xl">
-      <code>@pdanpdan/virtual-scroll</code> and seven other Vue 3 virtualization libraries.
-      Versions, publish dates, star counts and bundle sizes were checked on
-      {{ CONTENDERS_MEASURED_ON }}. This package's row is measured from its build on every docs build.
+      The Vue adapter, <code>@pdanpdan/virtual-scroll-vue</code>, and seven other Vue 3 virtualization
+      libraries. Versions, publish dates, star counts and bundle sizes were checked on
+      {{ CONTENDERS_MEASURED_ON }}. The Vue adapter's row is measured from its build on every docs build.
     </p>
   </div>
 
   <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-10">
     <p>
-      This page compares the Vue 3 packages that virtualize lists and grids: which features each one
-      includes, what an entry costs in bytes, and how the APIs differ. The feature matrix is the only
-      place where a support level is stated.
+      This page compares the Vue surface: which features each package includes, what an entry costs in
+      bytes, and how the APIs differ. The engine and the React, Solid, Svelte and Angular adapters are
+      listed below; the feature matrix is the only place where a support level is stated.
     </p>
     <p>
-      The table covers this package, <code>vue-virtual-scroller</code>, <code>@tanstack/vue-virtual</code>,
+      The table covers the Vue adapter, <code>vue-virtual-scroller</code>, <code>@tanstack/vue-virtual</code>,
       <code>virtua</code>, <code>vueuc</code>, <code>vue-virtual-scroll-list</code>,
       <code>@ceriousdevtech/vue-cerious-scroll</code> and <code>vlist</code>.
     </p>
+  </div>
+
+  <h2 class="docs-prop-header text-secondary">Framework Packages</h2>
+
+  <div class="docs-table-container mb-10">
+    <table class="docs-table docs-table--hover">
+      <thead>
+        <tr>
+          <th>Package</th>
+          <th>Components</th>
+          <th>Headless entry</th>
+          <th>Peer</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-core</code></td>
+          <td>Engine, render model, extensions, table and masonry runtimes</td>
+          <td><code>createVirtualScroll</code></td>
+          <td>none</td>
+        </tr>
+        <tr>
+          <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-vue</code></td>
+          <td><code>VirtualScroll</code>, <code>VirtualScrollTable</code>, <code>VirtualScrollMasonry</code>, <code>VirtualScrollbar</code></td>
+          <td><code>useVirtualScroll</code></td>
+          <td>Vue 3</td>
+        </tr>
+        <tr>
+          <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-react</code></td>
+          <td><code>VirtualScroll</code>, <code>VirtualScrollTable</code>, <code>VirtualScrollMasonry</code>, <code>VirtualScrollbar</code></td>
+          <td><code>useVirtualScroll</code></td>
+          <td>React 18+</td>
+        </tr>
+        <tr>
+          <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-solid</code></td>
+          <td><code>VirtualScroll</code>, <code>VirtualScrollTable</code>, <code>VirtualScrollMasonry</code>, <code>VirtualScrollbar</code></td>
+          <td><code>createVirtualScroll</code></td>
+          <td>Solid 2+</td>
+        </tr>
+        <tr>
+          <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-svelte</code></td>
+          <td><code>VirtualScroll</code>, <code>VirtualScrollTable</code>, <code>VirtualScrollMasonry</code>, <code>VirtualScrollbar</code></td>
+          <td><code>createVirtualScrollStore</code></td>
+          <td>Svelte 4+</td>
+        </tr>
+        <tr>
+          <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-angular</code></td>
+          <td><code>VirtualScrollComponent</code>, <code>VirtualScrollTableComponent</code>, <code>VirtualScrollMasonryComponent</code>, <code>VirtualScrollbarComponent</code></td>
+          <td><code>injectVirtualScroll</code></td>
+          <td>Angular 19+</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 
   <h2 class="docs-prop-header text-secondary">The Contenders</h2>
@@ -223,7 +277,7 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
       </thead>
       <tbody>
         <tr>
-          <td class="font-bold whitespace-nowrap">@pdanpdan/virtual-scroll</td>
+          <td class="font-bold whitespace-nowrap">@pdanpdan/virtual-scroll-vue</td>
           <td class="whitespace-nowrap"><code>{{ OURS_VERSION }}</code></td>
           <td class="whitespace-nowrap">{{ OURS_RELEASED }}</td>
           <td class="whitespace-nowrap">13</td>
@@ -231,7 +285,7 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
           <td class="whitespace-nowrap">
             {{ ENTRY_SCORES.full }} / {{ MAX_SCORE }} <span class="opacity-60">({{ percent(ENTRY_SCORES.full) }})</span>
           </td>
-          <td>Component + composables + extensions, plus a lean <code>/core</code> entry</td>
+          <td>Vue component, composables and extensions, plus a lean <code>/core</code> entry</td>
         </tr>
         <tr>
           <td class="font-bold whitespace-nowrap">↳ <code>/core</code> component</td>
@@ -349,7 +403,7 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
     reported in kB (1000 bytes). The gzip figure covers the JavaScript and the stylesheet concatenated, so a
     row is what a page using that entry downloads; a dependency's lazy <code>import()</code> is a separate
     chunk and is not counted until the feature that needs it is used. Each number includes the stylesheet
-    that entry needs: ours,
+    that entry needs: the Vue adapter,
     <code>vue-virtual-scroller</code> and <code>vlist</code> (<code>vlist/styles</code>) ship theirs as a
     separate import, while <code>vueuc</code> and <code>vue-cerious-scroll</code> inject
     theirs from JavaScript. For the component libraries that is one component
@@ -363,12 +417,11 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
     <code>vlist/config</code> layer the deprecated adapters use statically imports every plugin, so it gets
     its own row at {{ kB(SIZES.vlistConfig.gz) }}&nbsp;kB. <code>virtua</code> is measured from its
     <code>virtua/vue</code> entry, since the package root
-    is the React build. Ours is listed entry by entry - the package root with all six built-in extensions,
+    is the React build. The Vue adapter is listed entry by entry - the package root with all six built-in extensions,
     the lean
     <code>/core</code> component, the headless <code>useVirtualScroll</code> composable, and that
-    composable with the observer, keyboard and scrollbar ones - and each row's
-    score counts only the features that entry ships, and it is measured from this package's built
-    entry files on every docs build. Every other row is the published version listed, in the snapshot
+    composable with the observer, keyboard and scrollbar ones. Each row's score counts only the features
+    that entry ships, and it is measured from the Vue adapter's built entry files on every docs build. Every other row is the published version listed, in the snapshot
     from {{ CONTENDERS_MEASURED_ON }}.
     <code>vue-cerious-scroll</code> bundles its runtime dependency
     (<code>@ceriousdevtech/cerious-scroll</code>) the way a consumer would.
@@ -522,7 +575,7 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
   <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-10">
     <ul class="space-y-4">
       <li>
-        <strong>@pdanpdan/virtual-scroll</strong> - the only entry here that combines a two-dimensional
+        <strong>@pdanpdan/virtual-scroll-vue</strong> - the Vue adapter. It is the only entry here that combines a two-dimensional
         grid, window scrolling, RTL, sticky headers and keyboard navigation in one component, and the only
         one with a dedicated real-table-flow component. It also ships masonry, and with <code>vlist</code>
         it is one of two entries that virtualize past the browser's maximum element height. Index-only

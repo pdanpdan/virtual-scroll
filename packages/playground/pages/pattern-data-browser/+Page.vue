@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ScrollAlignment } from '@pdanpdan/virtual-scroll';
+import type { ScrollAlignment } from '@pdanpdan/virtual-scroll-vue';
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, onUnmounted, ref, watch } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -947,8 +947,8 @@ onUnmounted(() => clearTimeout(toastTimer));
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 import { ref } from 'vue';
 
 type Row =
@@ -1084,7 +1084,7 @@ const dynamicSizing = ref(false);
 // Filtering happens BEFORE virtualization: derive a fresh row array and a
 // matching sticky-index list; the component re-ranges whenever a prop
 // changes. (Add `computed` to the vue import, plus the type import.)
-import type { ScrollAlignment } from '@pdanpdan/virtual-scroll';
+import type { ScrollAlignment } from '@pdanpdan/virtual-scroll-vue';
 import { computed } from 'vue';
 
 const query = ref('');

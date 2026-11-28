@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DiffRow } from './diff-data';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -363,8 +363,8 @@ const diffRows: DiffRow[] = [
           class="guide-code-block"
           lang="vue"
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 import { computed, ref } from 'vue';
 
 import { diffRows, type DiffRow } from './diff-data';

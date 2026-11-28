@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScrollTable } from '@pdanpdan/virtual-scroll';
+import { VirtualScrollTable } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -299,8 +299,8 @@ const debugMode = inject<Ref<boolean>>('debugMode', ref(false));
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScrollTable } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScrollTable } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 // Real row objects; every row renders the same number of &amp;lt;td> cells.
 interface Member { id: number; name: string; email: string; role: string; meta: string[]; }

@@ -1,6 +1,8 @@
-# @pdanpdan/virtual-scroll Documentation for LLMs
+# Virtual Scroll Documentation for LLMs
 
-Virtual scrolling for Vue 3: only the rows near the viewport are in the DOM, so the DOM stays small as the list grows. Full documentation and live examples: https://pdanpdan.github.io/virtual-scroll/
+The engine is `@pdanpdan/virtual-scroll-core`. Adapters share it: `@pdanpdan/virtual-scroll-vue`, `-react`, `-solid`, `-svelte` and `-angular`, each shipping list, table and masonry components plus its framework's hook/store/signals. This page documents the shared surface; the core props, extensions and coordinate system are identical in every adapter.
+
+Virtual scrolling for Vue 3, React, Solid, Svelte and Angular: only the rows near the viewport are in the DOM, so the DOM stays small as the list grows. Full documentation and live examples: https://pdanpdan.github.io/virtual-scroll/
 
 ## Core Features
 - **Virtualization**: Only the items in the viewport (plus a configurable buffer) are rendered.
@@ -23,29 +25,36 @@ Virtual scrolling for Vue 3: only the rows near the viewport are in the DOM, so 
 
 ## Installation
 ```bash
-pnpm add @pdanpdan/virtual-scroll
+pnpm add @pdanpdan/virtual-scroll-vue  # or -react, -solid, -svelte, -angular
 ```
 
-Import the stylesheet once in your app entry - the component renders without it, but the virtual
-scrollbar and container rules live there:
+The adapters take the same core props and the same extension factories. Vue returns Vue refs; React uses
+`useSyncExternalStore`; Solid uses a snapshot signal; Svelte exposes a store; Angular exposes signals.
+Every adapter ships list, table and masonry components, virtual scrollbars and keyboard navigation; the
+list component remains a render-prop surface, while table and masonry are dedicated components.
+
+The Vue adapter needs its stylesheet once in the app entry. The React, Solid, Svelte and Angular
+components carry their layout in inline styles and inject the table and masonry rules themselves:
 ```ts
-import '@pdanpdan/virtual-scroll/style.css';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 ```
 
-`@pdanpdan/virtual-scroll/core` is the lean entry for apps that only need virtualization: the same
-API compiled without the optional wiring (keyboard navigation, custom scrollbars, snapping, sticky
-items, infinite loading, prepend restoration), with `@pdanpdan/virtual-scroll/core/style.css`. There
+`@pdanpdan/virtual-scroll-vue/core` is the Vue lean entry for apps that only need virtualization: the
+same API compiled without the optional wiring (keyboard navigation, custom scrollbars, snapping, sticky
+items, infinite loading, prepend restoration), with `@pdanpdan/virtual-scroll-vue/core/style.css`. There
 `virtualScrollbar`, `snap`, `stickyIndices`, `loadDistance` and `restoreScrollOnPrepend` are accepted
 but inert, and `loading` still drives the loading slot and `aria-busy`.
 
 Import from the package root: components, composables, extension factories and the public types.
-`@pdanpdan/virtual-scroll/VirtualScroll.vue` (and `VirtualScrollTable.vue`,
+`@pdanpdan/virtual-scroll-vue/VirtualScroll.vue` (and `VirtualScrollTable.vue`,
 `VirtualScrollMasonry.vue`, `VirtualScrollbar.vue`) expose the raw SFCs for bundlers that compile Vue
 files themselves. The engine internals (pure `calculate*` helpers, DOM scroll utilities, the masonry
-layout engine and their parameter bags) are importable from `@pdanpdan/virtual-scroll/internal` but
+layout engine and their parameter bags) are importable from `@pdanpdan/virtual-scroll-vue/internal` but
 are **not** covered by semver - prefer the root entry in generated code.
 
-## Common Patterns & Examples
+## Common Patterns & Examples (Vue adapter)
+
+The snippets below use the Vue adapter. The same props, extensions and render model are available from the React, Solid, Svelte and Angular packages; only the component props or hook/store call changes.
 
 ### 1. Basic Vertical List
 [Live Example](https://pdanpdan.github.io/virtual-scroll/essential-vertical-fixed)
@@ -266,7 +275,7 @@ Customize the default virtual scrollbar:
 - [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
 - [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/) - complete props/slots/exposed tables
 - [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)
-- [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll)
+- [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)
 
 ## UMD Stand-alone Examples
 - [Grid Dynamic](https://pdanpdan.github.io/virtual-scroll/umd/essential-grid-dynamic.html): Rows and columns virtualized at once, with column widths read from the DOM.

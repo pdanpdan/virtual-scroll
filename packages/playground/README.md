@@ -1,35 +1,37 @@
-# @pdanpdan/virtual-scroll Playground
+# Virtual Scroll Playground
 
-This is the development, testing, and demonstration environment for the [`@pdanpdan/virtual-scroll`](../virtual-scroll) package.
-
-The pages cover the library's features and common patterns.
+Development and documentation site for the core engine and the Vue, React, Solid, Svelte and Angular adapters. The example pages use the Vue adapter; the configurator generates code for every adapter.
 
 ## Explore
 
-- **Documentation & Examples:** [Live Demo & Docs](https://pdanpdan.github.io/virtual-scroll/)
-- **LLM Documentation:** [llms.txt](./public/llms.txt) ([web](https://pdanpdan.github.io/virtual-scroll/llms.txt))
-- **Main Package:** [`@pdanpdan/virtual-scroll`](../virtual-scroll)
+- **Documentation and examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
+- **Configurator:** [pdanpdan.github.io/virtual-scroll/configurator](https://pdanpdan.github.io/virtual-scroll/configurator/)
+- **Comparison:** [pdanpdan.github.io/virtual-scroll/compare](https://pdanpdan.github.io/virtual-scroll/compare/)
+- **LLM documentation:** [llms.txt](./public/llms.txt) ([web](https://pdanpdan.github.io/virtual-scroll/llms.txt))
 
-## Getting Started
+## Getting started
 
-1. Install dependencies from the project root:
+1. Install dependencies from the repository root:
+
    ```bash
    pnpm install
    ```
 
-2. Run the playground in development mode:
+2. Start the development server:
+
    ```bash
-   pnpm --filter playground dev
+   pnpm dev
    ```
 
-3. Open your browser at `http://localhost:5173`.
+3. Open `http://localhost:3000/virtual-scroll`.
 
 ## Features
 
-- **Live HMR**: Changes made to `packages/virtual-scroll/src` are immediately reflected in the playground without a rebuild.
-- **SSR Support**: All pages are Server-Side Generated (SSG) and hydrated in the client, allowing you to test performance and SEO-friendliness.
+- **Live source:** changes under `packages/virtual-scroll-core/src` and `packages/virtual-scroll-vue/src` reload without a library rebuild.
+- **SSG and hydration:** pages are prerendered and hydrated, so SSR behavior and hydration can be checked in place.
+- **Configurator:** component and headless snippets for all five adapters, with table and masonry renderers.
 
-## Tech Stack
+## Tech stack
 
 - [Vike](https://vike.dev/)
 - [Vue 3](https://vuejs.org/)

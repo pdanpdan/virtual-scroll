@@ -18,6 +18,9 @@ async function update() {
   if (typeof window === 'undefined') {
     return;
   }
+  // A failed highlight must not leave the previous target's code on screen.
+  html.value = '';
+  failed.value = false;
   try {
     const { createCssVariablesTheme, createHighlighter } = await import('shiki');
     let promise = highlighterPromise;
@@ -30,7 +33,15 @@ async function update() {
             variableDefaults: {},
           }),
         ],
-        langs: [ 'vue', 'ts', 'js', 'html', 'css' ],
+        langs: [
+          'vue',
+          'ts',
+          'tsx',
+          'js',
+          'html',
+          'css',
+          'svelte',
+        ],
       });
       highlighterPromise = promise;
     }

@@ -6,7 +6,7 @@ import AppLink from '#/components/AppLink.vue';
 import AppLogo from '#/components/AppLogo.vue';
 import OnThisPage from '#/components/OnThisPage.vue';
 
-import { version } from '../../virtual-scroll/package.json';
+import { version } from '../../virtual-scroll-vue/package.json';
 
 import '#/assets/style.css';
 

@@ -1,0 +1,46 @@
+import type {
+  VirtualScrollEngine,
+  VirtualScrollExtension,
+  VirtualScrollProps,
+  VirtualScrollSnapshot,
+} from '@pdanpdan/virtual-scroll-core';
+
+import { createVirtualScroll as createEngine } from '@pdanpdan/virtual-scroll-core';
+import { createEffect, createSignal, onSettled } from 'solid-js';
+
+/** Live snapshot plus the engine that produced it. */
+export interface SolidVirtualScroll<T = unknown> {
+  /** The underlying framework-independent engine. */
+  engine: VirtualScrollEngine<T>;
+  /** Reactive snapshot; call it inside JSX or a memo. */
+  snapshot: () => VirtualScrollSnapshot<T>;
+}
+
+/**
+ * Solid adapter for the framework-independent virtual scroll engine.
+ *
+ * `props` is a getter so Solid's tracking feeds the engine without copying the
+ * object on every render.
+ */
+export function createVirtualScroll<T = unknown>(
+  props: () => VirtualScrollProps<T>,
+  extensions: VirtualScrollExtension<T>[] = [],
+): SolidVirtualScroll<T> {
+  const engine = createEngine<T>(props(), extensions);
+  const [ snapshot, setSnapshot ] = createSignal(engine.getSnapshot(), { equals: false });
+
+  createEffect(() => props(), (next) => {
+    engine.updateProps(next);
+  });
+
+  onSettled(() => {
+    const unsubscribe = engine.subscribe(() => setSnapshot(engine.getSnapshot()));
+    engine.mount();
+    return () => {
+      unsubscribe();
+      engine.unmount();
+    };
+  });
+
+  return { engine, snapshot };
+}

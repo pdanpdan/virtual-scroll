@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, inject, reactive, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -266,10 +266,10 @@ export function createTree(depth: number, breadth: number, prefix = 'node', leve
           lang="vue"
           line-numbers
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, reactive } from 'vue';
 
-import '@pdanpdan/virtual-scroll/style.css';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 import { createTree, flattenVisible, type TreeNode } from './tree';
 

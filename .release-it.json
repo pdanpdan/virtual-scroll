@@ -21,8 +21,13 @@
       "pnpm test:all"
     ],
     "after:bump": [
-      "npm version ${version} --no-git-tag-version --prefix packages/virtual-scroll",
-      "git add package.json packages/virtual-scroll/package.json"
+      "npm version ${version} --no-git-tag-version --prefix packages/virtual-scroll-core",
+      "npm version ${version} --no-git-tag-version --prefix packages/virtual-scroll-vue",
+      "npm version ${version} --no-git-tag-version --prefix packages/virtual-scroll-react",
+      "npm version ${version} --no-git-tag-version --prefix packages/virtual-scroll-solid",
+      "npm version ${version} --no-git-tag-version --prefix packages/virtual-scroll-svelte",
+      "npm version ${version} --no-git-tag-version --prefix packages/virtual-scroll-angular",
+      "git add package.json packages/virtual-scroll-core/package.json packages/virtual-scroll-vue/package.json packages/virtual-scroll-react/package.json packages/virtual-scroll-solid/package.json packages/virtual-scroll-svelte/package.json packages/virtual-scroll-angular/package.json pnpm-lock.yaml"
     ]
   }
 }

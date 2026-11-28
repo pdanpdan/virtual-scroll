@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ScrollDetails } from '@pdanpdan/virtual-scroll';
+import type { ScrollDetails } from '@pdanpdan/virtual-scroll-vue';
 import type { Ref } from 'vue';
 
-import { EMPTY_SCROLL_DETAILS, VirtualScrollbar } from '@pdanpdan/virtual-scroll';
+import { EMPTY_SCROLL_DETAILS, VirtualScrollbar } from '@pdanpdan/virtual-scroll-vue';
 import { inject, onMounted, onUnmounted, ref } from 'vue';
 
 import CodeBlock from '#/components/CodeBlock.vue';
@@ -221,8 +221,8 @@ onUnmounted(() => {
           class="guide-code-block"
           lang="vue"
           code="&lt;script setup lang=&quot;ts&quot;>
-import { VirtualScrollbar } from '@pdanpdan/virtual-scroll';
-import '@pdanpdan/virtual-scroll/style.css';
+import { VirtualScrollbar } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 import { onMounted, onUnmounted, ref } from 'vue';
 
 const scroller = ref&lt;HTMLElement | null>(null);

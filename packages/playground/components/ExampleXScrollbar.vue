@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VirtualScrollbar } from '@pdanpdan/virtual-scroll';
+import { VirtualScrollbar } from '@pdanpdan/virtual-scroll-vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 /**

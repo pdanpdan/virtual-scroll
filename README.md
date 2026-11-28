@@ -1,19 +1,29 @@
-# @pdanpdan/virtual-scroll
+# virtual-scroll
 
-A virtual scrolling component for Vue 3: only the rows near the viewport are in the DOM, so the DOM stays small as the list grows.
+Framework-independent virtual scrolling with adapters for Vue 3, React, Solid, Svelte and Angular. One engine owns the dual coordinate system, item measurement, render window and extensions; each adapter maps it to its framework's state primitive.
 
-[![NPM Version](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll.svg)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll)
-[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll.svg)](./LICENSE)
+| Package | Surface |
+|---|---|
+| [`@pdanpdan/virtual-scroll-core`](./packages/virtual-scroll-core) | Framework-independent engine, reactivity contract, extensions and render model |
+| [`@pdanpdan/virtual-scroll-vue`](./packages/virtual-scroll-vue) | Vue components, composables, table, masonry and scrollbar |
+| [`@pdanpdan/virtual-scroll-react`](./packages/virtual-scroll-react) | Render-prop component, `useVirtualScroll` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-solid`](./packages/virtual-scroll-solid) | Render-prop component, `createVirtualScroll` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-svelte`](./packages/virtual-scroll-svelte) | Component, `createVirtualScrollStore` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-angular`](./packages/virtual-scroll-angular) | Standalone component, `injectVirtualScroll` and `VirtualScrollbarComponent` |
 
-**Documentation and live examples: [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)** - every feature there is a running example with its code next to it, and the [configurator](https://pdanpdan.github.io/virtual-scroll/configurator/) writes the component for the options you pick.
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-vue.svg)](./LICENSE)
 
-Rows can be a plain vertical list, a horizontal strip, or a grid on both axes, in its own scroll container or in the page itself. Sizes can be one number, a value per row, or measured from the DOM as rows change. Sticky headers, snapping, infinite loading, RTL, keyboard navigation, ARIA roles, SSR and virtual scrollbars are opt-in, and there are dedicated components for table and masonry layouts. No dependencies besides Vue.
+**Documentation and live examples: [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)** - every feature there is a running example with its code next to it. The [configurator](https://pdanpdan.github.io/virtual-scroll/configurator/) writes the snippet for the framework and options you pick.
+
+Rows can be a plain vertical list, a horizontal strip, or a grid on both axes, in its own scroll container or in the page itself. Sizes can be one number, a value per row, or measured from the DOM as rows change. Sticky headers, snapping, infinite loading, RTL, keyboard navigation, ARIA roles and SSR are opt-in; every adapter also ships table and masonry components plus virtual scrollbars. Adapters have no runtime dependency beyond their framework.
+
+## Example (Vue adapter)
 
 ```vue
 <script setup>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll';
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 
-import '@pdanpdan/virtual-scroll/style.css';
+import '@pdanpdan/virtual-scroll-vue/style.css';
 
 const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));
 </script>
@@ -32,20 +42,27 @@ const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${
 </style>
 ```
 
-Ten thousand rows, about twenty of them in the DOM. The usage documentation - props, slots, events, composables and the rest - is in [`packages/virtual-scroll/README.md`](./packages/virtual-scroll/README.md) and on the site above. What follows here is about working on this repository.
+Ten thousand rows, about twenty of them in the DOM. Each adapter package has its own README with that framework's component, headless entry (composable, hook, signal, store or service), table and masonry surfaces, and extensions; the Vue README also documents the full props, slots and events reference. The site's framework tabs carry the same first examples.
+
+What follows here is about working on this repository.
 
 ## Links
 
 - **Documentation & Live Examples:** [https://pdanpdan.github.io/virtual-scroll/](https://pdanpdan.github.io/virtual-scroll/)
 - **LLM Documentation:** [llms.txt](./packages/playground/public/llms.txt) ([web](https://pdanpdan.github.io/virtual-scroll/llms.txt))
-- **NPM Package:** [https://www.npmjs.com/package/@pdanpdan/virtual-scroll](https://www.npmjs.com/package/@pdanpdan/virtual-scroll)
+- **NPM Packages:** [core](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core), [Vue](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue), [React](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react), [Solid](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid), [Svelte](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte), [Angular](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
 - **GitHub Repository:** [https://github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## Project Structure
 
 This is a monorepo managed by `pnpm`.
 
-- **[`@pdanpdan/virtual-scroll`](./packages/virtual-scroll)**: The core library.
+- **[`@pdanpdan/virtual-scroll-core`](./packages/virtual-scroll-core)**: Framework-independent engine, calculations and extensions.
+- **[`@pdanpdan/virtual-scroll-vue`](./packages/virtual-scroll-vue)**: Vue 3 adapter and components.
+- **[`@pdanpdan/virtual-scroll-react`](./packages/virtual-scroll-react)**: React adapter.
+- **[`@pdanpdan/virtual-scroll-solid`](./packages/virtual-scroll-solid)**: Solid adapter.
+- **[`@pdanpdan/virtual-scroll-svelte`](./packages/virtual-scroll-svelte)**: Svelte adapter.
+- **[`@pdanpdan/virtual-scroll-angular`](./packages/virtual-scroll-angular)**: Angular adapter.
 - **[`playground`](./packages/playground)**: Documentation and demonstration environment.
 
 ## Getting Started
@@ -58,7 +75,7 @@ pnpm install
 
 ### Development
 
-Start the playground in development mode (with SSR and HMR enabled for the library):
+Start the playground in development mode. It runs the Vue and core sources directly, with SSR and HMR:
 
 ```bash
 pnpm dev
@@ -74,7 +91,7 @@ pnpm build
 
 ### Testing
 
-Run all checks (linting, type checking, tests) for the core library:
+Run lint, type checks for every package, the adapter runtime suites, generated-code checks and coverage:
 
 ```bash
 pnpm test:all

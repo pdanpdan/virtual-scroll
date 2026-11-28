@@ -15,6 +15,7 @@ import {
 import {
   alignOptions,
   defaultState,
+  frameworkOptions,
   getDerived,
   keyboardOptions,
   roleOptions,
@@ -47,6 +48,16 @@ const componentCode = computed(() => generateSfc(state, 'component'));
 const composableCode = computed(() => generateSfc(state, 'composable'));
 const codepenHtml = computed(() => generateStandaloneHtml(state));
 
+// CodePen is the Vue UMD build; non-Vue targets use the adapter snippet only.
+watch([
+  () => state.framework,
+  () => state.renderer,
+], ([ framework, renderer ]) => {
+  if (framework !== 'vue' || renderer !== 'list') {
+    activeTab.value = 'component';
+  }
+});
+
 const activeCode = computed(() => {
   if (activeTab.value === 'composable') {
     return composableCode.value;
@@ -57,13 +68,48 @@ const activeCode = computed(() => {
   return componentCode.value;
 });
 
+const FRAMEWORK_LANG: Record<ConfiguratorState[ 'framework' ], string> = {
+  vue: 'vue',
+  react: 'tsx',
+  solid: 'tsx',
+  svelte: 'svelte',
+  angular: 'ts',
+};
+
+const FRAMEWORK_EXT: Record<ConfiguratorState[ 'framework' ], string> = {
+  vue: 'vue',
+  react: 'tsx',
+  solid: 'tsx',
+  svelte: 'svelte',
+  angular: 'ts',
+};
+
+/** What the adapter's manual-rendering entry is called in that framework. */
+const HEADLESS_LABEL: Record<ConfiguratorState[ 'framework' ], string> = {
+  vue: 'Composable',
+  react: 'Hook',
+  solid: 'Signal',
+  svelte: 'Store',
+  angular: 'Service',
+};
+
+function outputTabLabel(tab: 'component' | 'composable' | 'codepen'): string {
+  if (tab === 'component') {
+    return 'Component';
+  }
+  if (tab === 'composable') {
+    return HEADLESS_LABEL[ state.framework ];
+  }
+  return 'CodePen (HTML)';
+}
+
 const activeLang = computed(() => (activeTab.value === 'codepen'
   ? 'html'
-  : 'vue'));
+  : FRAMEWORK_LANG[ state.framework ]));
 
 const activeFileName = computed(() => (activeTab.value === 'codepen'
   ? 'virtual-scroll-demo.html'
-  : 'virtual-scroll-demo.vue'));
+  : `virtual-scroll-demo.${ FRAMEWORK_EXT[ state.framework ] }`));
 
 /** Language used when pushing the pen to CodePen (CodePen 2.0 preprocessors). */
 const penLanguage = ref<'js' | 'ts'>('ts');
@@ -146,7 +192,7 @@ function openInCodePen() {
       <div>
         <h1 class="text-primary">Configurator / Code Generator</h1>
         <p class="text-base @4xl:text-xl opacity-60 font-medium mt-1">
-          Select the features you need and generate a TypeScript component, a composable or a CodePen.
+          Select the features you need and generate code for your application.
         </p>
       </div>
     </div>
@@ -976,9 +1022,25 @@ function openInCodePen() {
       <div class="card bg-base-200/80 border border-base-content/10 shadow-sm">
         <div class="card-body p-4 gap-3 max-h-[95svh] xl:flex xl:flex-col xl:flex-nowrap xl:overflow-hidden">
           <div class="flex flex-wrap items-center gap-2">
+            <label class="floating-label p-0 basis-36">
+              <span class="text-xs font-bold small-caps text-base-content/50">Framework</span>
+              <select
+                v-model="state.framework"
+                class="select select-bordered select-sm w-full"
+              >
+                <option v-for="option in frameworkOptions" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+            </label>
+
             <div role="tablist" class="tabs tabs-box tabs-sm">
               <button
-                v-for="tab in (['component', 'composable', 'codepen'] as const)"
+                v-for="tab in (state.framework === 'vue'
+                  ? (['component', 'composable', 'codepen'] as const)
+                  : state.renderer === 'list'
+                    ? (['component', 'composable'] as const)
+                    : (['component'] as const))"
                 :key="tab"
                 type="button"
                 role="tab"
@@ -986,7 +1048,7 @@ function openInCodePen() {
                 :class="{ 'tab-active': activeTab === tab }"
                 @click="activeTab = tab"
               >
-                {{ tab === 'component' ? 'Component' : tab === 'composable' ? 'Composable' : 'CodePen (HTML)' }}
+                {{ outputTabLabel(tab) }}
               </button>
             </div>
 
@@ -1023,7 +1085,7 @@ function openInCodePen() {
                 stroke="currentColor"
                 class="size-4"
               ><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
-              Save {{ activeTab === 'codepen' ? '.html' : '.vue' }}
+              Save .{{ activeTab === 'codepen' ? 'html' : FRAMEWORK_EXT[ state.framework ] }}
             </button>
 
             <button
@@ -1064,15 +1126,26 @@ function openInCodePen() {
           </div>
 
           <p class="text-[11px] opacity-60 leading-relaxed">
-            <span v-if="activeTab === 'component'">
+            <span v-if="activeTab === 'component' && state.framework === 'vue'">
               Single-file component using <code class="font-mono">VirtualScroll</code>, with imports, data, configuration, template and styles.
             </span>
-            <span v-else-if="activeTab === 'composable'">
+            <span v-else-if="activeTab === 'component'">
+              Adapter component for <code class="font-mono">@pdanpdan/virtual-scroll-{{ state.framework }}</code>, with imports, data, configuration and item rendering.
+            </span>
+            <span v-else-if="activeTab === 'composable' && state.framework === 'vue'">
               Single-file component using <code class="font-mono">useVirtualScroll</code> with one extension per enabled feature and manual rendering.
+            </span>
+            <span v-else-if="activeTab === 'composable'">
+              Manual rendering through the adapter's composable, hook, signal store or injectable service, with one extension per enabled feature.
             </span>
             <span v-else>
               Self-contained HTML page (UMD builds, no bundler). Open it as a file or push it to CodePen.
             </span>
+          </p>
+          <p v-if="state.framework !== 'vue'" class="text-[11px] opacity-60 leading-relaxed">
+            The generated adapter snippet covers the selected renderer and the enabled extensions. The component
+            tab shows the render-prop component; the headless tab shows that framework's composable, hook, signal
+            store or injectable service.
           </p>
 
           <div class="rounded-box border border-base-content/10 bg-base-100 flex-1 flex flex-col flex-nowrap overflow-hidden">
