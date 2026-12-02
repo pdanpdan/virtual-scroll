@@ -48,12 +48,16 @@ const componentCode = computed(() => generateSfc(state, 'component'));
 const composableCode = computed(() => generateSfc(state, 'composable'));
 const codepenHtml = computed(() => generateStandaloneHtml(state));
 
-// CodePen is the Vue UMD build; non-Vue targets use the adapter snippet only.
+// CodePen supports Vue (UMD) and React (ESM + Babel); other targets use the snippet only.
 watch([
   () => state.framework,
   () => state.renderer,
 ], ([ framework, renderer ]) => {
-  if (framework !== 'vue' || renderer !== 'list') {
+  if (framework !== 'vue' && framework !== 'react') {
+    activeTab.value = 'component';
+    return;
+  }
+  if (renderer !== 'list' && activeTab.value === 'composable') {
     activeTab.value = 'component';
   }
 });
@@ -348,9 +352,9 @@ function openInCodePen() {
             </label>
           </div>
           <p class="text-[11px] opacity-60 mt-1">
-            Table output renders a real <code>&lt;table&gt;</code> with measured row heights. It is used by every
-            output (component tab, composable tab via the <code>VirtualScrollTable</code> component, CodePen and
-            standalone). Snapping, sticky header/footer, infinite loading, prepend restoration, scroll position
+            Table output renders a real <code>&lt;table&gt;</code> with measured row heights. Every framework's
+            component and headless output uses <code>VirtualScrollTable</code>; the CodePen and standalone outputs
+            cover Vue and React. Snapping, sticky header/footer, infinite loading, prepend restoration, scroll position
             snapshots, the initial scroll target, RTL, ARIA and keyboard navigation are generated. Table mode is
             vertical-only: the direction, item size, gap, buffer, grid, section, scroll padding, SSR and
             window-container options do not apply to the generated table code.
@@ -396,9 +400,9 @@ function openInCodePen() {
             </label>
           </div>
           <p class="text-[11px] opacity-60 mt-1">
-            Masonry output renders a masonry grid in one <code>VirtualScrollMasonry</code> container. It is used by
-            every output (component tab, composable tab via the <code>VirtualScrollMasonry</code> component, CodePen
-            and standalone). Card heights come from a deterministic function of the generated data and the resolved
+            Masonry output renders a masonry grid in one <code>VirtualScrollMasonry</code> container. Every
+            framework's component and headless output uses <code>VirtualScrollMasonry</code>; the CodePen and
+            standalone outputs cover Vue and React. Card heights come from a deterministic function of the generated data and the resolved
             column width, so the layout is reproducible.
             Masonry takes its own column geometry, the item count, the data source, the gap and an ARIA label;
             direction, item size, buffers, snapping, sticky items, sections, infinite loading, prepend restoration,
@@ -1038,9 +1042,13 @@ function openInCodePen() {
               <button
                 v-for="tab in (state.framework === 'vue'
                   ? (['component', 'composable', 'codepen'] as const)
-                  : state.renderer === 'list'
-                    ? (['component', 'composable'] as const)
-                    : (['component'] as const))"
+                  : state.framework === 'react'
+                    ? state.renderer === 'list'
+                      ? (['component', 'composable', 'codepen'] as const)
+                      : (['component', 'codepen'] as const)
+                    : state.renderer === 'list'
+                      ? (['component', 'composable'] as const)
+                      : (['component'] as const))"
                 :key="tab"
                 type="button"
                 role="tab"
@@ -1107,21 +1115,29 @@ function openInCodePen() {
           </div>
 
           <div v-if="activeTab === 'codepen'" class="flex flex-wrap items-center gap-3">
-            <label class="floating-label p-0 grow basis-52">
-              <span class="text-xs font-bold small-caps text-base-content/50">Pen language</span>
-              <select v-model="penLanguage" class="select select-bordered select-sm w-full">
-                <option value="ts">TypeScript</option>
-                <option value="js">Plain JavaScript</option>
-              </select>
-            </label>
-            <p class="text-[11px] opacity-60 basis-full xl:basis-auto">
-              <span v-if="penLanguage === 'ts'">
-                Pushes the pen in TypeScript with the <code class="font-mono">typescript</code> preprocessor.
-              </span>
-              <span v-else>
-                Pushes the pen as plain JavaScript (no preprocessor).
-              </span>
-              The displayed HTML file stays plain JavaScript and always works standalone.
+            <template v-if="state.framework === 'vue'">
+              <label class="floating-label p-0 grow basis-52">
+                <span class="text-xs font-bold small-caps text-base-content/50">Pen language</span>
+                <select v-model="penLanguage" class="select select-bordered select-sm w-full">
+                  <option value="ts">TypeScript</option>
+                  <option value="js">Plain JavaScript</option>
+                </select>
+              </label>
+              <p class="text-[11px] opacity-60 basis-full xl:basis-auto">
+                <span v-if="penLanguage === 'ts'">
+                  Pushes the pen in TypeScript with the <code class="font-mono">typescript</code> preprocessor.
+                </span>
+                <span v-else>
+                  Pushes the pen as plain JavaScript (no preprocessor).
+                </span>
+                The displayed HTML file stays plain JavaScript and always works standalone.
+              </p>
+            </template>
+            <p v-else class="text-[11px] opacity-60 basis-full">
+              CodePen's TypeScript preprocessor supports TSX, but the JS pane is a classic script and cannot
+              import packages; React 19 also ships no UMD build. The pen therefore loads React and the adapter
+              from <code class="font-mono">esm.sh</code> through an import map and compiles the generated TSX
+              with Babel inside the page. The displayed HTML file works standalone; the JS pane is only a note.
             </p>
           </div>
 
@@ -1137,6 +1153,10 @@ function openInCodePen() {
             </span>
             <span v-else-if="activeTab === 'composable'">
               Manual rendering through the adapter's composable, hook, signal store or injectable service, with one extension per enabled feature.
+            </span>
+            <span v-else-if="state.framework === 'react'">
+              Self-contained React page: import map for React and the adapter, Babel-compiled TSX, no bundler.
+              Open it as a file or push it to CodePen.
             </span>
             <span v-else>
               Self-contained HTML page (UMD builds, no bundler). Open it as a file or push it to CodePen.

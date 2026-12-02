@@ -40,7 +40,7 @@ await build({
   },
 });
 
-const { generateSfc, generateCodePenForState, generateCodePenTypeScript } = await import(`${ bundleDir }/generate.mjs`);
+const { generateSfc, generateCodePenForState, generateCodePenTypeScript, generateStandaloneHtml } = await import(`${ bundleDir }/generate.mjs`);
 const { defaultState } = await import(`${ bundleDir }/state.mjs`);
 
 const base = (overrides) => Object.assign(structuredClone(defaultState), overrides);
@@ -536,6 +536,10 @@ for (const framework of frameworks) {
       if (code.length < reference.length * 0.5) {
         problems.push(`${ label }: ${ code.length } chars is far less than the Vue output's ${ reference.length }; the frameworks must generate comparable code`);
       }
+      if ((shape.label === 'list' || shape.label === 'grid')
+        && (code.match(/vs-viewport/g) ?? []).length < 2) {
+        problems.push(`${ label }: the scroll host is not constrained to the demo viewport, so every item renders`);
+      }
 
       for (const match of code.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@pdanpdan\/virtual-scroll-([a-z]+)'/g)) {
         const target = match[ 2 ];
@@ -555,6 +559,40 @@ for (const framework of frameworks) {
       }
     }
   }
+}
+
+// React is the second framework with a no-build CodePen output; it relies on the
+// import map, Babel and the automatic JSX runtime, none of which a missing
+// template change would catch in the type-check.
+const reactPenState = base({ framework: 'react' });
+for (const [ variant, pen ] of [
+  [
+    'react-pen',
+    generateCodePenForState(reactPenState),
+  ],
+  [
+    'react-ts-pen',
+    generateCodePenTypeScript(reactPenState),
+  ],
+]) {
+  for (const required of [
+    'type="importmap"',
+    'react-dom/client',
+    'react/jsx-runtime',
+    'Babel.transform',
+    "runtime: 'automatic'",
+    'vs-viewport',
+  ]) {
+    if (!pen.html.includes(required)) {
+      problems.push(`${ variant }: missing ${ required }`);
+    }
+  }
+  if (pen.jsPreProcessor !== 'none') {
+    problems.push(`${ variant }: expected no CodePen preprocessor`);
+  }
+}
+if (!generateStandaloneHtml(reactPenState).includes('<script type="module">')) {
+  problems.push('react-standalone: module script was dropped from the standalone page');
 }
 
 if (problems.length > 0) {

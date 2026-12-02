@@ -320,7 +320,7 @@ function reactComponent(state: ConfiguratorState): string {
     '  return (',
     '    <div className="vs-demo">',
     '      <style>{demoCss}</style>',
-    '      <VirtualScroll\n        {...config}',
+    '      <VirtualScroll\n        className="vs-viewport"\n        {...config}',
     ...(state.rtl
       ? [ '        style={{ direction: \'rtl\' }}' ]
       : []),
@@ -495,6 +495,7 @@ function solidComponent(state: ConfiguratorState): string {
     '    <div className="vs-demo">',
     '      <style>{demoCss}</style>',
     '      <VirtualScroll',
+    '        class="vs-viewport"',
     '        items={items()}',
     '        {...config}',
     ...(state.rtl
@@ -719,7 +720,7 @@ function svelteComponent(state: ConfiguratorState): string {
     '</script>',
     '',
     `<div class="vs-demo"${ state.rtl ? ' dir="rtl"' : '' }>`,
-    `  <VirtualScroll props={config}${ extensions
+    `  <VirtualScroll className="vs-viewport" props={config}${ extensions
       ? ' {extensions}'
       : '' }${ derived.usesItemModel
       ? ' on:itemActivate={(event) => (selected = event.detail.index)}'
@@ -882,7 +883,7 @@ function angularComponent(state: ConfiguratorState): string {
     '  imports: [VirtualScrollComponent],',
     '  template: `',
     '    <div class="vs-demo"%s>'.replace('%s', state.rtl ? ' dir="rtl"' : ''),
-    `      <virtual-scroll [props]="config()"${ extensions
+    `      <virtual-scroll class="vs-viewport" [props]="config()"${ extensions
       ? ' [extensions]="extensionList"'
       : '' }${ derived.usesItemModel
       ? ' (itemActivate)="selected.set($event.index)"'

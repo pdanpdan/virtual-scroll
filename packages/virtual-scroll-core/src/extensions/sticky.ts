@@ -52,7 +52,12 @@ export function useStickyExtension<T = unknown>(): VirtualScrollExtension<T> {
     },
 
     includeIndices(ctx: ExtensionContext<T>) {
-      const stickyIndices = sortedStickyIndices!.value;
+      // A neighbouring extension's `onInit` can invalidate the rendered items
+      // before this extension has been initialized; nothing is pinned yet then.
+      if (!sortedStickyIndices) {
+        return NO_INDICES;
+      }
+      const stickyIndices = sortedStickyIndices.value;
       if (stickyIndices.length === 0 || !ctx.internalState.isHydrated.value) {
         return NO_INDICES;
       }
@@ -64,7 +69,10 @@ export function useStickyExtension<T = unknown>(): VirtualScrollExtension<T> {
     },
 
     transformRenderedItems(items: RenderedItem<T>[], ctx: ExtensionContext<T>) {
-      const stickyIndices = sortedStickyIndices!.value;
+      if (!sortedStickyIndices) {
+        return items;
+      }
+      const stickyIndices = sortedStickyIndices.value;
       if (stickyIndices.length === 0) {
         lastStickyItems.clear();
         return items;

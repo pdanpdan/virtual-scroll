@@ -12,6 +12,7 @@
 
 import type { ConfiguratorDerived, ConfiguratorState, GenerateMode } from './state';
 
+import virtualScrollReactPackage from '../../../virtual-scroll-react/package.json';
 import virtualScrollPackage from '../../../virtual-scroll-vue/package.json';
 import { generateFrameworkSfc } from './generate-frameworks';
 import { sizeExpression } from './size-expression';
@@ -33,6 +34,11 @@ const CDN_VUE = 'https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js';
 const CDN_VS_VERSION = virtualScrollPackage.version;
 const CDN_VS_JS = `https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue@${ CDN_VS_VERSION }/dist/index.js`;
 const CDN_VS_CSS = `https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue@${ CDN_VS_VERSION }/dist/virtual-scroll.css`;
+const CDN_BABEL = 'https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js';
+const CDN_REACT = 'https://esm.sh/react@19';
+const CDN_REACT_JSX_RUNTIME = 'https://esm.sh/react@19/jsx-runtime';
+const CDN_REACT_DOM_CLIENT = 'https://esm.sh/react-dom@19/client?external=react';
+const CDN_REACT_VS_JS = `https://esm.sh/@pdanpdan/virtual-scroll-react@${ virtualScrollReactPackage.version }?external=react,react/jsx-runtime`;
 
 interface CodePenPayload {
   title: string;
@@ -2168,7 +2174,71 @@ function penBasePayload(state: ConfiguratorState, js: string, jsPreProcessor: Co
   };
 }
 
+/**
+ * React pen: the full framework snippet runs as a module in the HTML pane.
+ *
+ * CodePen's TypeScript preprocessor compiles TSX, but its JS pane is a classic
+ * script that cannot import packages, and React 19 ships no UMD build. The page
+ * therefore imports React and the adapter from esm.sh through an import map and
+ * compiles the generated TSX with Babel standalone in the module script.
+ */
+function generateReactPen(state: ConfiguratorState): CodePenPayload {
+  const source = join([
+    generateFrameworkSfc(state, 'component', 'react'),
+    '',
+    "import { createRoot } from 'react-dom/client';",
+    '',
+    "const root = document.getElementById('app');",
+    'if (root) {',
+    '  createRoot(root).render(<Demo />);',
+    '}',
+  ]);
+
+  const importMap = JSON.stringify({
+    imports: {
+      react: CDN_REACT,
+      'react/jsx-runtime': CDN_REACT_JSX_RUNTIME,
+      'react-dom/client': CDN_REACT_DOM_CLIENT,
+      '@pdanpdan/virtual-scroll-react': CDN_REACT_VS_JS,
+    },
+  }, null, 2);
+
+  return {
+    title: 'Virtual Scroll - React Configurator Demo',
+    html: join([
+      '<div id="app"></div>',
+      '<script type="importmap">',
+      importMap,
+      '</script>',
+      `<script src="${ CDN_BABEL }"></script>`,
+      '<script type="module">',
+      `const source = ${ JSON.stringify(source) };`,
+      'const { code } = Babel.transform(source, {',
+      "  filename: 'demo.tsx',",
+      "  sourceType: 'module',",
+      "  presets: [['typescript', { isTSX: true, allExtensions: true }], ['react', { runtime: 'automatic' }]],",
+      '});',
+      "const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));",
+      'try {',
+      '  await import(url);',
+      '} finally {',
+      '  URL.revokeObjectURL(url);',
+      '}',
+      '</script>',
+    ]),
+    css: '/* The React demo renders its styles inside the component. */',
+    js: '// CodePen\'s TypeScript preprocessor handles TSX, but the JS pane cannot import packages,\n// and React 19 ships no UMD build, so the app runs as a module in the HTML pane.',
+    jsPreProcessor: 'none',
+    jsExternal: [],
+    cssExternal: [],
+  };
+}
+
 export function generateCodePenForState(state: ConfiguratorState): CodePenPayload {
+  if (state.framework === 'react') {
+    return generateReactPen(state);
+  }
+
   const derived = getDerived(state);
 
   if (derived.isTable) {
@@ -2191,6 +2261,10 @@ export function generateCodePenForState(state: ConfiguratorState): CodePenPayloa
  * `typescript` preprocessor (CodePen 2.0).
  */
 export function generateCodePenTypeScript(state: ConfiguratorState): CodePenPayload {
+  if (state.framework === 'react') {
+    return generateReactPen(state);
+  }
+
   const derived = getDerived(state);
 
   if (derived.isTable) {
@@ -2218,9 +2292,8 @@ export function generateStandaloneHtml(state: ConfiguratorState): string {
     '  <meta charset="UTF-8">',
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `  <title>${ esc(pen.title) }</title>`,
-    `  <link rel="stylesheet" href="${ CDN_VS_CSS }">`,
-    `  <script src="${ CDN_VUE }"></script>`,
-    `  <script src="${ CDN_VS_JS }"></script>`,
+    ...pen.cssExternal.map((href) => `  <link rel="stylesheet" href="${ href }">`),
+    ...pen.jsExternal.map((src) => `  <script src="${ src }"></script>`),
     '  <style>',
     '    [v-cloak] { display: none; }',
     pen.css,

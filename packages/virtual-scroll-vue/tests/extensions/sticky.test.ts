@@ -206,6 +206,37 @@ describe('sticky elements', () => {
     expect(extension.transformRenderedItems!(items, ctx)).toBe(items);
   });
 
+  it('is safe before onInit runs', () => {
+    const extension = useStickyExtension<{ id: number; }>();
+    const ctx = {
+      props: ref({
+        stickyIndices: [ 5 ],
+        direction: 'vertical' as const,
+      }),
+      internalState: {
+        isHydrated: ref(true),
+      },
+    } as unknown as ExtensionContext<{ id: number; }>;
+    const items: RenderedItem<{ id: number; }>[] = [
+      {
+        item: { id: 0 },
+        index: 0,
+        offset: { x: 0, y: 0 },
+        size: { width: 100, height: 100 },
+        originalX: 0,
+        originalY: 0,
+        isSticky: false,
+        isStickyActive: false,
+        isStickyActiveX: false,
+        isStickyActiveY: false,
+        stickyOffset: { x: 0, y: 0 },
+      },
+    ];
+
+    expect(extension.includeIndices!(ctx)).toEqual([]);
+    expect(extension.transformRenderedItems!(items, ctx)).toBe(items);
+  });
+
   it('queries dynamic sizes for sticky items', async () => {
     const { result, wrapper } = setup({
       direction: 'vertical',
