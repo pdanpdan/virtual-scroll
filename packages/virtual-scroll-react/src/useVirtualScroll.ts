@@ -5,7 +5,7 @@ import type {
   VirtualScrollSnapshot,
 } from '@pdanpdan/virtual-scroll-core';
 
-import { createVirtualScroll } from '@pdanpdan/virtual-scroll-core';
+import { createVirtualScroll, useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 function sameProps<T>(a: VirtualScrollProps<T>, b: VirtualScrollProps<T>): boolean {
@@ -46,10 +46,15 @@ export function useVirtualScroll<T = unknown>(
   props: VirtualScrollProps<T>,
   extensions: VirtualScrollExtension<T>[] = [],
 ): UseVirtualScrollResult<T> {
+  const [ resolvedExtensions ] = useState(() => [
+    useRtlExtension<T>(),
+    useCoordinateScalingExtension<T>(),
+    ...extensions.filter((extension) => extension.name !== 'rtl' && extension.name !== 'coordinate-scaling'),
+  ]);
   const propsRef = useRef(props);
   propsRef.current = props;
 
-  const [ engine ] = useState(() => createVirtualScroll<T>(propsRef.current, extensions));
+  const [ engine ] = useState(() => createVirtualScroll<T>(propsRef.current, resolvedExtensions));
   const snapshot = useSyncExternalStore(
     engine.subscribe,
     engine.getSnapshot,

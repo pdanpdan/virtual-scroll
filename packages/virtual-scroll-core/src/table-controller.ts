@@ -269,6 +269,7 @@ function buildController<T>(
 
   const virtualScrollProps = computed<VirtualScrollProps<T>>(() => ({
     ...props.value,
+    container: props.value.container ?? hostRef.value,
     hostRef: hostRef.value,
     stickyStart: {
       x: 0,

@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
@@ -450,6 +450,110 @@ for (const [ name, [ state, mode ] ] of Object.entries(cases)) {
     ],
   ]) {
     checkTemplateScope(`${ variant }:${ name }`, pen.html, penBindings(pen.js));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// non-Vue adapter outputs
+// ---------------------------------------------------------------------------
+
+/**
+ * Exports declared by an adapter's source entry. Generated imports are checked
+ * against this set so a generator rename cannot point at a missing export.
+ */
+function adapterExports(framework) {
+  const source = readFileSync(resolve(pkgRoot, `../virtual-scroll-${ framework }/src/index.ts`), 'utf8');
+  const names = new Set();
+  const collect = (block) => {
+    for (const raw of block.split(',')) {
+      const name = raw.trim().replace(/^type\s+/, '').replace(/\s+as\s+\w+$/, '');
+      if (name) {
+        names.add(name);
+      }
+    }
+  };
+  for (const match of source.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) {
+    collect(match[ 1 ]);
+  }
+  for (const match of source.matchAll(/export\s+(?:declare\s+)?(?:class|function|const|interface|type)\s+(\w+)/g)) {
+    names.add(match[ 1 ]);
+  }
+  for (const match of source.matchAll(/export\s+\{\s*default\s+as\s+(\w+)\s*\}/g)) {
+    names.add(match[ 1 ]);
+  }
+  return names;
+}
+
+const frameworks = [
+  'react',
+  'solid',
+  'svelte',
+  'angular',
+];
+const shapes = [
+  { label: 'list', overrides: {} },
+  {
+    label: 'grid',
+    overrides: { direction: 'both' },
+  },
+  {
+    label: 'table',
+    overrides: { renderer: 'table' },
+  },
+  {
+    label: 'masonry',
+    overrides: { renderer: 'masonry' },
+  },
+];
+
+for (const framework of frameworks) {
+  const exports = adapterExports(framework);
+  for (const shape of shapes) {
+    for (const mode of [ 'component', 'composable' ]) {
+      const state = base({ framework, ...shape.overrides });
+      const code = generateSfc(state, mode);
+      const label = `${ framework }:${ shape.label }:${ mode }`;
+
+      if (code.trim().length === 0) {
+        problems.push(`${ label }: generated no code`);
+        continue;
+      }
+      if (!code.includes('createItems')) {
+        problems.push(`${ label }: generated code does not load its items through createItems`);
+      }
+      if (!code.includes('.vs-item-text {')) {
+        problems.push(`${ label }: generated code does not ship the demo CSS`);
+      }
+      const markup = shape.label === 'table'
+        ? 'vs-td'
+        : shape.label === 'masonry'
+          ? 'vs-card'
+          : 'vs-item';
+      if (!code.includes(markup)) {
+        problems.push(`${ label }: generated code does not render the \`${ markup }\` markup`);
+      }
+      const reference = generateSfc(base({ framework: 'vue', ...shape.overrides }), mode);
+      if (code.length < reference.length * 0.5) {
+        problems.push(`${ label }: ${ code.length } chars is far less than the Vue output's ${ reference.length }; the frameworks must generate comparable code`);
+      }
+
+      for (const match of code.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@pdanpdan\/virtual-scroll-([a-z]+)'/g)) {
+        const target = match[ 2 ];
+        const declared = target === framework
+          ? exports
+          : null;
+        if (!declared) {
+          problems.push(`${ label }: imports from @pdanpdan/virtual-scroll-${ target }, not its own adapter`);
+          continue;
+        }
+        for (const raw of match[ 1 ].split(',')) {
+          const name = raw.trim().replace(/^type\s+/, '').replace(/\s+as\s+\w+$/, '');
+          if (name && !declared.has(name)) {
+            problems.push(`${ label }: imports \`${ name }\`, which @pdanpdan/virtual-scroll-${ target } does not export`);
+          }
+        }
+      }
+    }
   }
 }
 

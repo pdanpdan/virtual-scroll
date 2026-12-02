@@ -35,7 +35,7 @@ export class DemoComponent {
 }
 ```
 
-The content template context contains `$implicit` (the data item), `index` and `slot` (`ItemSlotProps`). `[extensions]` accepts the core extension factories.
+The component renders `div` elements for the scroll container, items wrapper, header, footer and items; the `containerTag`/`wrapperTag`/`itemTag`/`headerTag`/`footerTag` props of the shared type are honoured by the Vue, React, Solid and Svelte components, not by this one. The content template context contains `$implicit`/`item` (the data item), `index`, `slot` (`ItemSlotProps`), `isActive`, and in grid mode `columnRange`, `getColumnWidth` and `columnGap`. The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer` templates, the loading template, snapping, infinite loading and prepend restoration. `[extensions]` appends the core extension factories to that set.
 
 ## Signals store
 
@@ -68,7 +68,7 @@ export class DemoComponent {
 }
 ```
 
-`injectVirtualScroll` creates a signal-backed store, mounts with `afterNextRender` and destroys with the component. Use `createVirtualScrollStore` outside an injection context.
+`injectVirtualScroll` creates a signal-backed store, mounts with `afterNextRender` and destroys with the component. The store always runs RTL and coordinate scaling. Use `createVirtualScrollStore` outside an injection context.
 
 ## Table and masonry
 

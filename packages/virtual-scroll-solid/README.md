@@ -1,6 +1,6 @@
 # @pdanpdan/virtual-scroll-solid
 
-Render-prop virtual scroller for Solid, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; `renderItem` returns the markup for one row.
+Render-prop virtual scroller for Solid, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; `renderItem` returns the markup for one row. It also handles keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, the loading slot, snapping, infinite loading and prepend restoration; an `extensions` prop appends to the built-in set.
 
 ## Install
 
@@ -31,7 +31,7 @@ export function Demo() {
 }
 ```
 
-## Hook
+## Signal
 
 <!-- eslint-skip -->
 ```tsx
@@ -63,7 +63,7 @@ export function Demo() {
 }
 ```
 
-`createVirtualScroll` takes a props getter, subscribes to the engine snapshot with a signal, mounts on settle and cleans up on dispose. Extensions are the second argument and are fixed for the engine's lifetime.
+`createVirtualScroll` takes a props getter, subscribes to the engine snapshot with a signal, mounts on settle and cleans up on dispose. It always runs RTL and coordinate scaling; extensions are the second argument (appended to those two) and are fixed for the engine's lifetime.
 
 ## Table and masonry
 

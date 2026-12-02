@@ -1,16 +1,16 @@
 import type {
   ItemSlotProps,
+  LoadDetails,
   RenderedItem,
   ScrollDetails,
+  VirtualScrollComponentProps as VirtualScrollBaseProps,
   VirtualScrollEngine,
   VirtualScrollExtension,
-  VirtualScrollProps,
 } from '@pdanpdan/virtual-scroll-core';
 import type { VirtualScrollbarView } from '@pdanpdan/virtual-scroll-core/internal';
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import type { CSSProperties, ElementType, KeyboardEvent as ReactKeyboardEvent, ReactNode, PointerEvent as ReactPointerEvent, Ref } from 'react';
 
-import { createRenderModel } from '@pdanpdan/virtual-scroll-core';
-import { ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
+import { createVirtualScrollList, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
 import {
   forwardRef,
   useCallback,
@@ -20,16 +20,17 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 
-import { useVirtualScroll } from './useVirtualScroll';
-
 function ScrollbarView({ view }: { view: VirtualScrollbarView; }) {
+  const trackAttrs = { ...view.trackAttrs };
+  delete trackAttrs.tabindex;
   return (
     <div
       className={view.trackClass}
       style={view.trackStyle as CSSProperties}
-      {...view.trackAttrs}
+      {...trackAttrs}
       onMouseDown={(event) => view.onTrackMouseDown(event.nativeEvent)}
     >
       <div
@@ -45,7 +46,7 @@ function ScrollbarView({ view }: { view: VirtualScrollbarView; }) {
 }
 
 /** Props accepted by the React render-prop component. */
-export interface VirtualScrollComponentProps<T = unknown> extends VirtualScrollProps<T> {
+export interface VirtualScrollComponentProps<T = unknown> extends VirtualScrollBaseProps<T> {
   /** Renders one item; receives the engine slot props. */
   renderItem: (item: T | undefined, slot: ItemSlotProps<T>) => ReactNode;
   /** Class applied to the scroll container. */
@@ -64,37 +65,14 @@ export interface VirtualScrollComponentProps<T = unknown> extends VirtualScrollP
   onScroll?: (details: ScrollDetails<T>) => void;
   /** Called when the visible range changes. */
   onVisibleRangeChange?: (range: { start: number; end: number; colStart: number; colEnd: number; }) => void;
+  /** Called when an infinite-loading threshold is crossed. */
+  onLoad?: (direction: 'vertical' | 'horizontal', details: LoadDetails) => void;
+  /** Called when an item is activated from the keyboard. */
+  onItemActivate?: (index: number, item: T | undefined) => void;
   /** Render the overlay scrollbars. */
   virtualScrollbar?: boolean;
   /** Extra extensions, fixed for the lifetime of the engine. */
   extensions?: VirtualScrollExtension<T>[];
-}
-
-function createSlotProps<T>(
-  item: RenderedItem<T>,
-  engine: VirtualScrollEngine<T>,
-  props: VirtualScrollProps<T>,
-): ItemSlotProps<T> {
-  return {
-    item: item.item,
-    index: item.index,
-    offset: item.offset,
-    columnRange: engine.columnRange.value,
-    gap: props.gap ?? 0,
-    columnGap: props.columnGap ?? 0,
-    getItemAriaProps: () => ({
-      'aria-posinset': item.index + 1,
-      'aria-setsize': props.items.length,
-    }),
-    getColumnWidth: engine.getColumnWidth,
-    getCellAriaProps: (colIndex: number) => ({
-      'aria-colindex': colIndex + 1,
-    }),
-    isSticky: item.isSticky,
-    isStickyActive: item.isStickyActive,
-    isStickyActiveX: item.isStickyActiveX,
-    isStickyActiveY: item.isStickyActiveY,
-  };
 }
 
 /**
@@ -121,36 +99,86 @@ function VirtualScrollInner<T>(
     loadingContent,
     onScroll,
     onVisibleRangeChange,
+    onLoad,
+    onItemActivate,
     extensions,
+    virtualScrollbar,
     ...engineProps
   } = props;
-  const [ host, setHost ] = useState<HTMLDivElement | null>(null);
-  const containerId = useId();
-  const lastRange = useRef<string>('');
 
-  const resolvedProps = useMemo<VirtualScrollProps<T>>(() => ({
-    ...engineProps,
-    container: engineProps.container ?? host ?? undefined,
-    hostRef: host ?? undefined,
-  }), [ engineProps, host ]);
+  const callbacks = useRef({
+    onScroll,
+    onVisibleRangeChange,
+    onLoad,
+    onItemActivate,
+  });
+  callbacks.current = {
+    onScroll,
+    onVisibleRangeChange,
+    onLoad,
+    onItemActivate,
+  };
 
-  const vs = useVirtualScroll<T>(resolvedProps, extensions);
-  const engine = vs.engine;
+  const reactId = useId();
+  const [ controller ] = useState(() => createVirtualScrollList<T>({
+    containerId: `vs-${ reactId.replaceAll(':', '') }`,
+    props: { ...engineProps, virtualScrollbar } as VirtualScrollComponentProps<T>,
+    ...(extensions
+      ? { extensions }
+      : {}),
+    onScroll: (details) => callbacks.current.onScroll?.(details),
+    onVisibleRangeChange: (range) => callbacks.current.onVisibleRangeChange?.(range),
+    onLoad: (direction, details) => callbacks.current.onLoad?.(direction, details),
+    onItemActivate: (index, item) => callbacks.current.onItemActivate?.(index, item),
+  }));
+
+  const snapshot = useSyncExternalStore(
+    controller.subscribe,
+    controller.getSnapshot,
+    controller.getSnapshot,
+  );
+
+  const setHostElement = useCallback((node: HTMLDivElement | null) => {
+    controller.setHost(node);
+  }, [ controller ]);
+  const setWrapperElement = useCallback((node: HTMLDivElement | null) => {
+    controller.setWrapper(node);
+  }, [ controller ]);
+  const setHeaderElement = useCallback((node: HTMLDivElement | null) => {
+    controller.setHeader(node);
+  }, [ controller ]);
+  const setFooterElement = useCallback((node: HTMLDivElement | null) => {
+    controller.setFooter(node);
+  }, [ controller ]);
+  const setLoadingElement = useCallback((node: HTMLDivElement | null) => {
+    controller.setLoading(node);
+  }, [ controller ]);
+
+  useEffect(() => {
+    controller.mount();
+    return () => controller.unmount();
+  }, [ controller ]);
+
+  useEffect(() => {
+    controller.updateProps({ ...engineProps, virtualScrollbar } as VirtualScrollComponentProps<T>);
+  });
+
+  useImperativeHandle(ref, () => controller.engine, [ controller ]);
 
   const scrollbars = useRef<VirtualScrollListScrollbars | null>(null);
   const scrollbarParams = {
-    direction: resolvedProps.direction ?? 'vertical',
-    virtualScrollbar: props.virtualScrollbar,
-    isWindowContainer: vs.isWindowContainer,
-    renderedWidth: vs.renderedWidth,
-    renderedHeight: vs.renderedHeight,
-    scaleX: vs.scaleX,
-    scaleY: vs.scaleY,
-    componentOffset: vs.componentOffset,
-    isRtl: vs.isRtl,
-    containerId,
-    scrollDetails: vs.scrollDetails,
-    scrollToOffset: engine.scrollToOffset,
+    direction: engineProps.direction ?? 'vertical',
+    virtualScrollbar,
+    isWindowContainer: snapshot.isWindowContainer,
+    renderedWidth: snapshot.renderedWidth,
+    renderedHeight: snapshot.renderedHeight,
+    scaleX: controller.engine.scaleX.value,
+    scaleY: controller.engine.scaleY.value,
+    componentOffset: snapshot.componentOffset,
+    isRtl: snapshot.isRtl,
+    containerId: controller.containerId,
+    scrollDetails: snapshot.scrollDetails,
+    scrollToOffset: controller.scrollToOffset,
   };
   if (!scrollbars.current) {
     scrollbars.current = new VirtualScrollListScrollbars(scrollbarParams);
@@ -158,57 +186,36 @@ function VirtualScrollInner<T>(
     scrollbars.current.update(scrollbarParams);
   }
 
-  const hostRef = useCallback((node: HTMLDivElement | null) => {
-    setHost(node);
-  }, []);
+  const hostStyle = useMemo<CSSProperties>(() => ({
+    ...snapshot.containerStyle,
+    ...style,
+  }), [ snapshot, style ]);
 
-  useImperativeHandle(ref, () => engine, [ engine ]);
-
-  const model = useMemo(() => createRenderModel<T>({
-    props: resolvedProps,
-    renderedItems: vs.renderedItems,
-    renderedVirtualWidth: vs.renderedVirtualWidth,
-    renderedVirtualHeight: vs.renderedVirtualHeight,
-    isHydrated: vs.isHydrated,
-    isRtl: vs.isRtl,
-    scrollDetails: vs.scrollDetails,
-  }, containerId), [ containerId, resolvedProps, vs ]);
-
-  useEffect(() => {
-    ensureVirtualScrollbarStyles();
-  }, []);
-
-  useEffect(() => {
-    onScroll?.(vs.scrollDetails);
-  }, [ vs.scrollDetails, onScroll ]);
-
-  useEffect(() => {
-    const { range, columnRange } = vs.scrollDetails;
-    const key = `${ range.start }:${ range.end }:${ columnRange.start }:${ columnRange.end }`;
-    if (key !== lastRange.current) {
-      lastRange.current = key;
-      onVisibleRangeChange?.({
-        start: range.start,
-        end: range.end,
-        colStart: columnRange.start,
-        colEnd: columnRange.end,
-      });
-    }
-  }, [ vs.scrollDetails, onVisibleRangeChange ]);
+  const Host = snapshot.containerTag as ElementType;
+  const Wrapper = snapshot.wrapperTag as ElementType;
+  const Item = snapshot.itemTag as ElementType;
+  const Header = snapshot.headerTag as ElementType;
+  const Footer = snapshot.footerTag as ElementType;
 
   return (
-    <div
-      ref={hostRef}
-      id={containerId}
+    <Host
+      ref={setHostElement}
+      id={controller.containerId}
       className={[
         className,
         scrollbars.current.show ? 'virtual-scroll--hide-scrollbar' : '',
       ].filter(Boolean).join(' ') || undefined}
-      style={{
-        ...model.containerStyle,
-        ...style,
-      }}
+      style={hostStyle}
       tabIndex={0}
+      role={snapshot.containerRole}
+      aria-label={snapshot.rootAriaProps[ 'aria-label' ] as string | undefined}
+      aria-labelledby={snapshot.rootAriaProps[ 'aria-labelledby' ] as string | undefined}
+      aria-busy={snapshot.rootAriaProps[ 'aria-busy' ] as 'true' | 'false' | undefined}
+      onKeyDown={(event: ReactKeyboardEvent<HTMLElement>) => controller.handleKeyDown(event.nativeEvent)}
+      onPointerDown={(event: ReactPointerEvent<HTMLElement>) => controller.handlePointerDown(event.nativeEvent)}
+      onPointerMove={(event: ReactPointerEvent<HTMLElement>) => controller.handlePointerMove(event.nativeEvent)}
+      onPointerUp={(event: ReactPointerEvent<HTMLElement>) => controller.handlePointerUp(event.nativeEvent)}
+      onPointerCancel={(event: ReactPointerEvent<HTMLElement>) => controller.handlePointerUp(event.nativeEvent)}
     >
       {scrollbars.current.show && (
         <div
@@ -229,9 +236,9 @@ function VirtualScrollInner<T>(
               position: 'absolute',
               insetBlockStart: 0,
               insetInlineStart: 0,
-              inlineSize: vs.scrollDetails.displayViewportSize.width,
-              blockSize: vs.scrollDetails.displayViewportSize.height,
-              transform: `translate(${ -vs.componentOffset.x }px, ${ -vs.componentOffset.y }px)`,
+              inlineSize: snapshot.scrollDetails.displayViewportSize.width,
+              blockSize: snapshot.scrollDetails.displayViewportSize.height,
+              transform: `translate(${ -snapshot.componentOffset.x }px, ${ -snapshot.componentOffset.y }px)`,
               pointerEvents: 'none',
             }}
           >
@@ -240,18 +247,45 @@ function VirtualScrollInner<T>(
           </div>
         </div>
       )}
-      {header}
-      <div className={wrapperClassName} style={model.wrapperStyle} {...model.wrapperAttrs}>
-        {props.loading && loadingContent !== undefined
-          ? loadingContent
-          : vs.renderedItems.map((item) => (
-            <div key={item.index} style={model.getItemStyle(item)} {...model.getItemAttrs(item)}>
-              {renderItem(item.item, createSlotProps(item, engine, resolvedProps))}
-            </div>
-          ))}
-      </div>
-      {footer}
-    </div>
+      {header !== undefined && (
+        <Header ref={setHeaderElement} style={snapshot.headerStyle as CSSProperties}>
+          {header}
+        </Header>
+      )}
+      <Wrapper
+        ref={setWrapperElement}
+        className={wrapperClassName}
+        style={snapshot.wrapperStyle as CSSProperties}
+        role={snapshot.wrapperRole}
+        {...snapshot.wrapperAriaProps}
+      >
+        {snapshot.renderedItems.map((item: RenderedItem<T>) => (
+          <Item
+            key={item.index}
+            ref={(node: HTMLElement | null) => controller.setItemRef(node, item.index)}
+            style={controller.getItemStyle(item) as CSSProperties}
+            {...controller.getItemAttrs(item.index)}
+          >
+            {renderItem(item.item, controller.getItemSlotProps(item))}
+          </Item>
+        ))}
+      </Wrapper>
+      {loadingContent !== undefined && (
+        <div
+          ref={setLoadingElement}
+          style={snapshot.loadingStyle as CSSProperties}
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {loadingContent}
+        </div>
+      )}
+      {footer !== undefined && (
+        <Footer ref={setFooterElement} style={snapshot.footerStyle as CSSProperties}>
+          {footer}
+        </Footer>
+      )}
+    </Host>
   );
 }
 

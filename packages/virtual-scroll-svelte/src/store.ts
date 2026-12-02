@@ -5,7 +5,7 @@ import type {
   VirtualScrollSnapshot,
 } from '@pdanpdan/virtual-scroll-core';
 
-import { createVirtualScroll, DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
+import { createVirtualScroll, DefaultReactivity, useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
 import { tick } from 'svelte';
 
 export interface CreateVirtualScrollStoreOptions<T = unknown> {
@@ -50,7 +50,11 @@ export function createVirtualScrollStore<T = unknown>(
       : undefined) as V;
   };
 
-  const engine = createVirtualScroll<T>(resolve(), options.extensions, { reactivity });
+  const engine = createVirtualScroll<T>(resolve(), [
+    useRtlExtension<T>(),
+    useCoordinateScalingExtension<T>(),
+    ...(options.extensions ?? []).filter((extension) => extension.name !== 'rtl' && extension.name !== 'coordinate-scaling'),
+  ], { reactivity });
 
   return {
     subscribe: (run) => {

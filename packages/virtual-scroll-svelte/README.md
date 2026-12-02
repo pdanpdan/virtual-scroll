@@ -30,7 +30,7 @@ pnpm add @pdanpdan/virtual-scroll-svelte
 </div>
 ```
 
-The default slot receives the rendered entry as `item` (data item at `item.item`), `index` and `slotProps`.
+The default slot receives the rendered entry as `item` (data item at `item.item`), `index`, `slotProps` (the full `ItemSlotProps`), `isActive`, and in grid mode `columnRange`, `getColumnWidth` and `columnGap`. The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, the loading slot, snapping, infinite loading and prepend restoration; an `extensions` prop appends to that set.
 
 ## Store
 
@@ -56,7 +56,7 @@ The default slot receives the rendered entry as `item` (data item at `item.item`
 </div>
 ```
 
-The store drives the engine with Svelte's `tick()` and exposes `subscribe`, `getSnapshot`, `setProps`, `mount`, `destroy` and the engine.
+The store drives the engine with Svelte's `tick()`, always runs RTL and coordinate scaling, and exposes `subscribe`, `getSnapshot`, `setProps`, `mount`, `destroy` and the engine.
 
 ## Table and masonry
 

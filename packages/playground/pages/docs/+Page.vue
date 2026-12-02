@@ -597,8 +597,8 @@ export class DemoComponent {
         </a>
       </h2>
       <p class="text-sm opacity-70 mb-4">
-        The Vue adapter is the only one with a source-SFC entry and a UMD bundle. The other adapters expose a component
-        and a hook, store or signal; their package READMEs show those entry points.
+        The Vue adapter is the only one that ships raw `.vue` SFCs and a UMD bundle. The other adapters expose a
+        compiled component plus a hook, signal or store, and a `/source` TypeScript entry; their package READMEs show those entry points.
       </p>
       <div class="docs-usage-grid">
         <div class="docs-usage-card docs-usage-card--primary">

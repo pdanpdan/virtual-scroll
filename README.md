@@ -15,7 +15,7 @@ Framework-independent virtual scrolling with adapters for Vue 3, React, Solid, S
 
 **Documentation and live examples: [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)** - every feature there is a running example with its code next to it. The [configurator](https://pdanpdan.github.io/virtual-scroll/configurator/) writes the snippet for the framework and options you pick.
 
-Rows can be a plain vertical list, a horizontal strip, or a grid on both axes, in its own scroll container or in the page itself. Sizes can be one number, a value per row, or measured from the DOM as rows change. Sticky headers, snapping, infinite loading, RTL, keyboard navigation, ARIA roles and SSR are opt-in; every adapter also ships table and masonry components plus virtual scrollbars. Adapters have no runtime dependency beyond their framework.
+Rows can be a plain vertical list, a horizontal strip, or a grid on both axes, in its own scroll container or in the page itself. Sizes can be one number, a value per row, or measured from the DOM as rows change. Sticky headers, snapping, infinite loading, RTL, keyboard navigation, ARIA roles and SSR are opt-in; every adapter also ships table and masonry components plus virtual scrollbars. Each adapter depends only on the shared engine package and its own framework runtime.
 
 ## Example (Vue adapter)
 

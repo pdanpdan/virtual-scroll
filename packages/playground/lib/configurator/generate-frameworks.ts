@@ -1,11 +1,11 @@
 /* eslint-disable no-template-curly-in-string -- emitted user code contains template literals */
-import type { ConfiguratorState, Framework, GenerateMode } from './state';
+import type { ConfiguratorDerived, ConfiguratorState, Framework, GenerateMode } from './state';
 
 import { sizeExpression } from './size-expression';
 import { getDerived } from './state';
 
 /** Import line and array for the extensions the current options enable. */
-function extensionBlock(state: ConfiguratorState, framework: Framework): { importLine: string; array: string; } | null {
+function extensionBlock(state: ConfiguratorState, framework: Framework, typeArgument?: string): { importLine: string; array: string; } | null {
   const derived = getDerived(state);
   const calls: string[] = [];
   const names: string[] = [];
@@ -43,34 +43,112 @@ function extensionBlock(state: ConfiguratorState, framework: Framework): { impor
   }
   add('useCoordinateScalingExtension', 'useCoordinateScalingExtension()');
 
+  const annotation = typeArgument
+    ? `const extensions: VirtualScrollExtension<${ typeArgument }>[] = [`
+    : 'const extensions = [';
   return {
     importLine: `import { ${ names.join(', ') } } from '@pdanpdan/virtual-scroll-${ framework }';`,
     array: [
-      'const extensions = [',
+      annotation,
       ...calls.map((call) => `  ${ call },`),
       '];',
     ].join('\n'),
   };
 }
 
-function dataBlock(state: ConfiguratorState): string {
-  return [
-    'type Item = { id: number; label: string };',
+const LOREM_SOURCE = 'https://lorem-api.com/api/lorem';
+
+/** Class names shared by every generated demo, matching the Vue output. */
+const DEMO_CSS = [
+  'body { margin: 0; }',
+  '.vs-demo { block-size: 400px; background: #fafafa; color: #18181b; font-family: system-ui, sans-serif; }',
+  '.vs-viewport { block-size: 100%; inline-size: 100%; overflow: auto; }',
+  '.vs-item { display: flex; align-items: center; gap: 0.75rem; padding: 0 1rem; block-size: 100%; box-sizing: border-box; border-bottom: 1px solid #e4e4e7; overflow: hidden; }',
+  '.vs-item--horizontal { flex-direction: column; justify-content: center; text-align: center; border-bottom: none; border-inline-end: 1px solid #e4e4e7; }',
+  '.vs-item--active { outline: 2px solid currentColor; outline-offset: -2px; }',
+  '.vs-badge { flex: none; padding: 2px 6px; border-radius: 4px; background: #e4e4e7; font-size: 0.625rem; font-weight: 700; }',
+  '.vs-item-text { font-size: 0.8125rem; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }',
+  '.vs-grid-row { display: flex; block-size: 100%; }',
+  '.vs-grid-cell { flex: none; overflow: hidden; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.5rem; box-sizing: border-box; }',
+  '.vs-section-header { display: flex; align-items: center; padding: 0 1rem; block-size: 100%; box-sizing: border-box; background: #f4f4f5; font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }',
+  '.vs-sticky-header, .vs-sticky-footer { display: flex; align-items: center; padding: 0.5rem 1rem; background: #e4e4e7; font-size: 0.75rem; font-weight: 700; }',
+  '.vs-loading { padding: 0.5rem 1rem; text-align: center; font-style: italic; opacity: 0.6; }',
+  '.vs-th, .vs-td { padding: 0.375rem 0.875rem; border-bottom: 1px solid #e4e4e7; font-size: 0.8125rem; text-align: left; vertical-align: top; white-space: nowrap; }',
+  '.vs-th { background: #f4f4f5; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }',
+  '.vs-mono { font-family: ui-monospace, monospace; }',
+  '.vs-num { text-align: right; }',
+  '.vs-card { position: relative; box-sizing: border-box; block-size: 100%; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.625rem; border-radius: 0.5rem; border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); overflow: hidden; }',
+  '.vs-card-badge { align-self: flex-start; padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: rgba(255, 255, 255, 0.55); font-family: ui-monospace, monospace; font-size: 0.625rem; font-weight: 800; }',
+  '.vs-card-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.75rem; line-height: 1.4; }',
+  '.vs-card-meta { margin-block-start: auto; font-family: ui-monospace, monospace; font-size: 0.625rem; opacity: 0.75; }',
+].join('\n');
+
+/**
+ * Data model plus the `createItems` loader every framework output shares.
+ * The shape and class names match the Vue output, so a reader can move between
+ * framework tabs without re-learning the demo.
+ */
+function dataSourceLines(state: ConfiguratorState): string[] {
+  const lines = [
+    'type Item = { id: number; text: string };',
     '',
-    `const items: Item[] = Array.from({ length: ${ Math.max(1, state.itemCount) } }, (_, i) => ({`,
-    '  id: i,',
-    '  label: `Item ${i}`,',
-    '}));',
-  ].join('\n');
+    `const ITEM_COUNT = ${ Math.max(1, state.itemCount) };`,
+    '',
+  ];
+  if (state.dataSource === 'lorem') {
+    lines.push(
+      '// Placeholder text fetched from https://lorem-api.com',
+      `const LOREM_API = '${ LOREM_SOURCE }';`,
+      `const LOREM_SENTENCES = ${ state.loremSentences };`,
+      '',
+      'async function createItems(start: number, count: number): Promise<Item[]> {',
+      '  const paragraphs = Math.min(500, Math.ceil((count * LOREM_SENTENCES) / 2));',
+      '  const response = await fetch(`${ LOREM_API }?paragraphs=${ paragraphs }`);',
+      "  const text = (await response.text()).trim().replace(/\\n/g, ' ');",
+      "  const sentences = text.split('. ').map((sentence) => sentence.replace(/\\.$/, '')).filter(Boolean);",
+      '  if (sentences.length === 0) {',
+      '    return Array.from({ length: count }, (_, i) => ({ id: start + i, text: `Item ${ start + i }` }));',
+      '  }',
+      '  return Array.from({ length: count }, (_, i) => {',
+      '    const at = (i * LOREM_SENTENCES) % sentences.length;',
+      '    const end = at + LOREM_SENTENCES;',
+      '    const parts = end <= sentences.length ? sentences.slice(at, end) : [ ...sentences.slice(at), ...sentences.slice(0, end - sentences.length) ];',
+      "    return { id: start + i, text: `${ parts.join('. ') }.` };",
+      '  });',
+      '}',
+    );
+  } else {
+    lines.push(
+      'function createItems(start: number, count: number): Promise<Item[]> {',
+      '  return Promise.resolve(Array.from({ length: count }, (_, i) => ({ id: start + i, text: `Item ${ start + i }` })));',
+      '}',
+    );
+  }
+  return lines;
 }
 
-function sectionsBlock(state: ConfiguratorState): string | null {
+/** Sticky section indices for every framework, independent of the loaded pages. */
+function staticSectionsBlock(state: ConfiguratorState): string | null {
   const derived = getDerived(state);
   if (!derived.hasSections) {
     return null;
   }
   const perSection = Math.max(1, state.itemsPerSection);
-  return `const stickyIndices = Array.from({ length: Math.ceil(items.length / ${ perSection }) }, (_, i) => i * ${ perSection });`;
+  return `const stickyIndices = Array.from({ length: Math.ceil(ITEM_COUNT / ${ perSection }) }, (_, i) => i * ${ perSection });`;
+}
+
+function indentedData(state: ConfiguratorState, pad: string): string[] {
+  return dataSourceLines(state).map((line) => (line
+    ? pad + line
+    : line));
+}
+
+function indentedCss(pad: string): string[] {
+  return [
+    `${ pad }const demoCss = \``,
+    ...DEMO_CSS.split('\n').map((line) => `${ pad }${ line }`),
+    `${ pad }\`;`,
+  ];
 }
 
 function quote(value: string): string {
@@ -147,158 +225,227 @@ function configLines(state: ConfiguratorState, component = true): string[] {
   return lines;
 }
 
-function jsxProps(state: ConfiguratorState): string[] {
-  const derived = getDerived(state);
-  const size = sizeExpression(state.itemSizeMode, state.itemSizeBase, state.itemSizeAlt, state.itemSizeMin, state.itemSizeMax, true, true);
-  const columnWidth = sizeExpression(state.columnWidthMode, state.columnWidthBase, state.columnWidthAlt, state.columnWidthMin, state.columnWidthMax, false, true);
-  const props = [
-    'items={items}',
-    `itemSize={${ size }}`,
-    `direction="${ state.direction }"`,
-    `bufferBefore={${ state.bufferBefore }}`,
-    `bufferAfter={${ state.bufferAfter }}`,
-    `gap={${ state.gap }}`,
-    `columnGap={${ state.columnGap }}`,
-  ];
-  if (state.direction === 'both') {
-    props.push(`columnCount={${ state.columnCount }}`, `columnWidth={${ columnWidth }}`);
-    if (state.columnWidthMode === 'dynamic') {
-      props.push(`defaultColumnWidth={${ state.defaultColumnWidth }}`);
-    }
-  }
-  if (state.itemSizeMode === 'dynamic') {
-    props.push(`defaultItemSize={${ state.defaultItemSize }}`);
-  }
-  if (state.scrollbarStyle === 'virtual' || state.scrollbarStyle === 'custom') {
-    props.push('virtualScrollbar');
-  }
-  if (state.snap) {
-    props.push(`snap="${ state.snapMode }"`);
-  }
-  if (state.stickyHeader) {
-    props.push('stickyHeader');
-  }
-  if (state.stickyFooter) {
-    props.push('stickyFooter');
-  }
-  if (derived.hasSections) {
-    props.push('stickyIndices={stickyIndices}');
-  }
-  if (state.infiniteScroll) {
-    props.push(`loadDistance={${ state.loadDistance }}`, 'loading={loading}');
-  }
-  if (state.restoreOnPrepend) {
-    props.push('restoreScrollOnPrepend');
-  }
-  if (state.initialScroll) {
-    props.push(`initialScrollIndex={${ state.initialScrollIndex }}`, `initialScrollAlign="${ state.initialScrollAlign }"`);
-  }
-  if (state.scrollPadding) {
-    props.push(`scrollPaddingStart={${ state.scrollPaddingStart }}`, `scrollPaddingEnd={${ state.scrollPaddingEnd }}`);
-  }
-  if (state.ssrRange) {
-    props.push(`ssrRange={{ start: ${ state.ssrStart }, end: ${ state.ssrEnd } }}`);
-  }
-  if (state.ariaRole !== 'auto') {
-    props.push(`role="${ state.ariaRole }"`);
-  }
-  if (derived.supportsKeyboardActivation && state.keyboardActivation !== 'auto') {
-    props.push(`keyboardActivation="${ state.keyboardActivation }"`);
-  }
-  props.push(`ariaLabel=${ JSON.stringify(state.ariaLabel || 'Virtual scroll demo') }`);
-  return props;
-}
-
 function indented(lines: string[], spaces: number): string {
   const pad = ' '.repeat(spaces);
   return lines.map((line) => `${ pad }${ line }`).join('\n');
 }
 
+function jsxItemLines(state: ConfiguratorState, derived: ConfiguratorDerived, interactive = true): string[] {
+  const horizontal = state.direction === 'horizontal'
+    ? ' vs-item--horizontal'
+    : '';
+  if (derived.isGrid) {
+    const rowClass = derived.usesItemModel && interactive
+      ? '{`vs-grid-row${slot.isActive ? \' vs-item--active\' : \'\'}`}'
+      : '"vs-grid-row"';
+    return [
+      '<div className={%s}>'.replace('%s', rowClass),
+      '  {Array.from({ length: slot.columnRange.end - slot.columnRange.start }, (_, i) => slot.columnRange.start + i).map((col) => (',
+      '    <div',
+      '      key={col}',
+      '      className="vs-grid-cell"',
+      '      style={{ inlineSize: `${slot.getColumnWidth(col)}px`, marginInlineStart: col > 0 ? `${slot.columnGap}px` : 0 }}',
+      '    >',
+      '      <span className="vs-badge">#{slot.index},{col}</span>',
+      '      <span className="vs-item-text">{item?.text}</span>',
+      '    </div>',
+      '  ))}',
+      '</div>',
+    ];
+  }
+  const className = derived.usesItemModel && interactive
+    ? `{` + `\`vs-item${ horizontal }\${slot.isActive ? ' vs-item--active' : ''}\`` + `}`
+    : `"vs-item${ horizontal }"`;
+  const activation = derived.usesItemModel && interactive
+    ? [
+      '  role="button"',
+      '  tabIndex={0}',
+      '  onClick={() => setSelected(slot.index)}',
+      '  onKeyDown={(event) => { if (event.key === \'Enter\' || event.key === \' \') setSelected(slot.index); }}',
+    ]
+    : [];
+  return [
+    '<div',
+    `  className=${ className }`,
+    ...activation,
+    '>',
+    '  <span className="vs-badge">#{slot.index}</span>',
+    '  <span className="vs-item-text">{item?.text}</span>',
+    '</div>',
+  ];
+}
+
 function reactComponent(state: ConfiguratorState): string {
-  const extensions = extensionBlock(state, 'react');
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'react', 'Item');
   return [
     "import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';",
+    "import type { VirtualScrollComponentProps, VirtualScrollExtension } from '@pdanpdan/virtual-scroll-react';",
+    "import { useEffect, useState } from 'react';",
     ...(extensions
       ? [ extensions.importLine ]
       : []),
     '',
-    dataBlock(state),
-    ...(sectionsBlock(state)
+    ...dataSourceLines(state),
+    '',
+    ...indentedCss(''),
+    '',
+    'export function Demo() {',
+    '  const [items, setItems] = useState<Item[]>([]);',
+    ...(derived.usesItemModel
+      ? [ '  const [selected, setSelected] = useState<number | null>(null);' ]
+      : []),
+    ...(state.infiniteScroll
       ? [
-        sectionsBlock(state)!,
+        '  // Set this while a page is in flight; the engine suppresses load events.',
+        '  const loading = false;',
       ]
       : []),
     ...(extensions
       ? [ '', extensions.array ]
       : []),
     '',
-    'export function Demo() {',
-    ...(state.infiniteScroll
-      ? [ '  // Set this while a page is in flight; the engine suppresses load events.', '  const loading = false;' ]
-      : []),
+    '  useEffect(() => {',
+    '    let cancelled = false;',
+    '    createItems(0, ITEM_COUNT).then((next) => {',
+    '      if (!cancelled) setItems(next);',
+    '    });',
+    '    return () => { cancelled = true; };',
+    '  }, []);',
+    '',
+    '  const config: Omit<VirtualScrollComponentProps<Item>, \'renderItem\'> = {',
+    indented(configLines(state), 4),
+    '  };',
+    '',
     '  return (',
-    '    <VirtualScroll',
-    indented(jsxProps(state), 6),
-    ...(extensions
-      ? [ '      extensions={extensions}' ]
+    '    <div className="vs-demo">',
+    '      <style>{demoCss}</style>',
+    '      <VirtualScroll\n        {...config}',
+    ...(state.rtl
+      ? [ '        style={{ direction: \'rtl\' }}' ]
       : []),
-    `      style={{ blockSize: 400${ state.rtl ? ', direction: \'rtl\'' : '' } }}`,
+    ...(extensions
+      ? [ '        extensions={extensions}' ]
+      : []),
+    ...(derived.usesItemModel
+      ? [ '        onItemActivate={(index) => setSelected(index)}' ]
+      : []),
     ...(state.stickyHeader
-      ? [ '      header={<div className="row">Sticky header</div>}' ]
+      ? [ '        header={<div className="vs-sticky-header">Sticky header</div>}' ]
       : []),
     ...(state.stickyFooter
-      ? [ '      footer={<div className="row">Sticky footer</div>}' ]
+      ? [ '        footer={<div className="vs-sticky-footer">Sticky footer</div>}' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '      loadingContent={<div className="row">Loading…</div>}' ]
+      ? [ '        loadingContent={<div className="vs-loading">Loading…</div>}' ]
       : []),
-    '      renderItem={(item) => <div className="row">{item?.label}</div>}',
-    '    />',
+    '        renderItem={(item, slot) => (',
+    indented(jsxItemLines(state, derived), 10),
+    '        )}',
+    '      />',
+    '    </div>',
     '  );',
     '}',
+    '',
+    ...(derived.usesItemModel
+      ? [ '// `selected` is set by the generated item handlers and your own row actions.' ]
+      : []),
   ].join('\n');
 }
 
 function reactHook(state: ConfiguratorState): string {
-  const extensions = extensionBlock(state, 'react');
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'react', 'Item');
   return [
     "import { useVirtualScroll } from '@pdanpdan/virtual-scroll-react';",
-    "import { useState } from 'react';",
+    "import { calculateItemStyle, getPaddingX, getPaddingY } from '@pdanpdan/virtual-scroll-react';",
+    "import type { RenderedItem, VirtualScrollProps, VirtualScrollExtension } from '@pdanpdan/virtual-scroll-react';",
+    "import { useEffect, useState } from 'react';",
     ...(extensions
       ? [ extensions.importLine ]
       : []),
     '',
-    dataBlock(state),
-    ...(sectionsBlock(state)
+    ...dataSourceLines(state),
+    ...(staticSectionsBlock(state)
       ? [
-        sectionsBlock(state)!,
+        '',
+        staticSectionsBlock(state)!,
+      ]
+      : []),
+    '',
+    ...indentedCss(''),
+    '',
+    'export function Demo() {',
+    '  const [items, setItems] = useState<Item[]>([]);',
+    '  const [host, setHost] = useState<HTMLDivElement | null>(null);',
+    ...(state.infiniteScroll
+      ? [
+        '  // Set this while a page is in flight; the engine suppresses load events.',
+        '  const loading = false;',
       ]
       : []),
     ...(extensions
       ? [ '', extensions.array ]
       : []),
     '',
-    'export function Demo() {',
-    '  const [host, setHost] = useState<HTMLDivElement | null>(null);',
-    '  const vs = useVirtualScroll({',
+    '  useEffect(() => {',
+    '    let cancelled = false;',
+    '    createItems(0, ITEM_COUNT).then((next) => {',
+    '      if (!cancelled) setItems(next);',
+    '    });',
+    '    return () => { cancelled = true; };',
+    '  }, []);',
+    '',
+    '  const config: VirtualScrollProps<Item> = {',
     indented(configLines(state, false), 4),
     '    container: host ?? undefined,',
     '    hostRef: host ?? undefined,',
-    `  }${ extensions
+    '  };',
+    `  const vs = useVirtualScroll(config${ extensions
       ? ', extensions'
       : '' });`,
     '',
+    '  function getItemStyle(item: RenderedItem<Item>) {',
+    '    return calculateItemStyle({',
+    "      containerTag: 'div',",
+    "      direction: config.direction ?? 'vertical',",
+    '      isHydrated: vs.isHydrated,',
+    '      item,',
+    '      itemSize: config.itemSize,',
+    '      paddingStartX: getPaddingX(config.scrollPaddingStart, config.direction) + getPaddingX(config.stickyStart, config.direction),',
+    '      paddingStartY: getPaddingY(config.scrollPaddingStart, config.direction) + getPaddingY(config.stickyStart, config.direction),',
+    '      isRtl: vs.isRtl,',
+    '    });',
+    '  }',
+    '',
     '  return (',
-    '    <div ref={setHost} style={{ blockSize: 400, overflow: \'auto\' }}>',
-    '      <div style={{ position: \'relative\', blockSize: `${vs.totalHeight}px` }}>',
-    '        {vs.renderedItems.map(item => (',
-    '          <div',
-    '            key={item.index}',
-    '            style={{ position: \'absolute\', transform: `translateY(${item.offset.y}px)`, inlineSize: \'100%\' }}',
-    '          >',
-    '            {item.item.label}',
-    '          </div>',
-    '        ))}',
+    '    <div className="vs-demo">',
+    '      <style>{demoCss}</style>',
+    '      <div',
+    '        ref={setHost}',
+    '        className="vs-viewport"',
+    '        tabIndex={0}',
+    `        role="${ derived.isGrid
+      ? 'grid'
+      : 'list' }"`,
+    '      >',
+    '        <div',
+    '          style={{',
+    '            position: \'relative\',',
+    '            inlineSize: \'100%\',',
+    '            blockSize: `${vs.renderedVirtualHeight}px`,',
+    '          }}',
+    '        >',
+    '          {vs.renderedItems.map((rendered) => (',
+    '            <div',
+    '              key={rendered.index}',
+    '              data-index={rendered.index}',
+    '              style={{ ...getItemStyle(rendered), inlineSize: \'100%\' }}',
+    '            >',
+    indented(jsxItemLines(state, derived, false).join('\n').replaceAll('item?.text', 'rendered.item?.text').replaceAll('slot.index', 'rendered.index').split('\n'), 14),
+    '            </div>',
+    '          ))}',
+    '        </div>',
     '      </div>',
     '    </div>',
     '  );',
@@ -307,44 +454,70 @@ function reactHook(state: ConfiguratorState): string {
 }
 
 function solidComponent(state: ConfiguratorState): string {
-  const extensions = extensionBlock(state, 'solid');
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'solid', 'Item');
   return [
     "import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';",
+    "import type { VirtualScrollComponentProps, VirtualScrollExtension } from '@pdanpdan/virtual-scroll-solid';",
+    "import { createSignal, onSettled } from 'solid-js';",
     ...(extensions
       ? [ extensions.importLine ]
       : []),
     '',
-    dataBlock(state),
-    ...(sectionsBlock(state)
+    ...dataSourceLines(state),
+    '',
+    ...indentedCss(''),
+    '',
+    'export function Demo() {',
+    '  const [items, setItems] = createSignal<Item[]>([]);',
+    ...(derived.usesItemModel
+      ? [ '  const [selected, setSelected] = createSignal<number | null>(null);' ]
+      : []),
+    ...(state.infiniteScroll
       ? [
-        sectionsBlock(state)!,
+        '  // Set this while a page is in flight; the engine suppresses load events.',
+        '  const loading = false;',
       ]
       : []),
     ...(extensions
       ? [ '', extensions.array ]
       : []),
     '',
-    'export function Demo() {',
-    ...(state.infiniteScroll
-      ? [ '  // Set this while a page is in flight; the engine suppresses load events.', '  const loading = false;' ]
-      : []),
+    '  onSettled(() => {',
+    '    createItems(0, ITEM_COUNT).then((next) => setItems(next));',
+    '  });',
+    '',
+    '  const config: Omit<VirtualScrollComponentProps<Item>, \'items\' | \'renderItem\'> = {',
+    indented(configLines(state).filter((line) => line !== 'items,'), 4),
+    '  };',
+    '',
     '  return (',
-    `    <div style="block-size: 400px${ state.rtl ? '; direction: rtl' : '' }">`,
+    '    <div className="vs-demo">',
+    '      <style>{demoCss}</style>',
     '      <VirtualScroll',
-    indented(jsxProps(state), 8),
+    '        items={items()}',
+    '        {...config}',
+    ...(state.rtl
+      ? [ '        style={{ direction: \'rtl\' }}' ]
+      : []),
     ...(extensions
       ? [ '        extensions={extensions}' ]
       : []),
+    ...(derived.usesItemModel
+      ? [ '        onItemActivate={(index) => setSelected(index)}' ]
+      : []),
     ...(state.stickyHeader
-      ? [ '        header={<div class="row">Sticky header</div>}' ]
+      ? [ '        header={<div class="vs-sticky-header">Sticky header</div>}' ]
       : []),
     ...(state.stickyFooter
-      ? [ '        footer={<div class="row">Sticky footer</div>}' ]
+      ? [ '        footer={<div class="vs-sticky-footer">Sticky footer</div>}' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '        loadingContent={<div class="row">Loading…</div>}' ]
+      ? [ '        loadingContent={<div class="vs-loading">Loading…</div>}' ]
       : []),
-    '        renderItem={(item) => <div class="row">{item?.label}</div>}',
+    '        renderItem={(item, slot) => (',
+    indented(jsxItemLines(state, derived).map((line) => line.replaceAll('className=', 'class=')).join('\n').split('\n'), 10),
+    '        )}',
     '      />',
     '    </div>',
     '  );',
@@ -353,46 +526,104 @@ function solidComponent(state: ConfiguratorState): string {
 }
 
 function solidHook(state: ConfiguratorState): string {
-  const extensions = extensionBlock(state, 'solid');
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'solid', 'Item');
   return [
     "import { createVirtualScroll } from '@pdanpdan/virtual-scroll-solid';",
-    "import { createSignal, For } from 'solid-js';",
+    "import { calculateItemStyle, getPaddingX, getPaddingY } from '@pdanpdan/virtual-scroll-solid';",
+    "import type { RenderedItem, VirtualScrollExtension, VirtualScrollProps } from '@pdanpdan/virtual-scroll-solid';",
+    "import { createSignal, For, onSettled } from 'solid-js';",
     ...(extensions
       ? [ extensions.importLine ]
       : []),
     '',
-    dataBlock(state),
-    ...(sectionsBlock(state)
+    ...dataSourceLines(state),
+    ...(staticSectionsBlock(state)
       ? [
-        sectionsBlock(state)!,
+        '',
+        staticSectionsBlock(state)!,
+      ]
+      : []),
+    '',
+    ...indentedCss(''),
+    '',
+    'export function Demo() {',
+    '  const [items, setItems] = createSignal<Item[]>([]);',
+    '  const [host, setHost] = createSignal<HTMLDivElement>();',
+    ...(state.infiniteScroll
+      ? [
+        '  // Set this while a page is in flight; the engine suppresses load events.',
+        '  const loading = false;',
       ]
       : []),
     ...(extensions
       ? [ '', extensions.array ]
       : []),
     '',
-    'export function Demo() {',
-    '  const [host, setHost] = createSignal<HTMLDivElement>();',
-    '  const vs = createVirtualScroll(() => ({',
-    indented(configLines(state, false), 4),
+    '  onSettled(() => {',
+    '    createItems(0, ITEM_COUNT).then((next) => setItems(next));',
+    '  });',
+    '',
+    '  function toCss(style: Record<string, string | number | undefined>) {',
+    '    return Object.entries(style)',
+    '      .filter(([ , value ]) => value !== undefined)',
+    '      .map(([ key, value ]) => `${ key.replace(/[A-Z]/g, (letter) => `-${ letter.toLowerCase() }`) }: ${ value }`)',
+    "      .join('; ');",
+    '  }',
+    '',
+    '  const config = (): VirtualScrollProps<Item> => ({',
+    indented(configLines(state, false).filter((line) => line !== 'items,'), 4),
+    '    items: items(),',
     '    container: host(),',
     '    hostRef: host(),',
-    `  })${ extensions
+    '  });',
+    `  const vs = createVirtualScroll(config${ extensions
       ? ', extensions'
       : '' });`,
     '',
+    '  function getItemStyle(item: RenderedItem<Item>) {',
+    '    const snapshot = vs.snapshot();',
+    '    return calculateItemStyle({',
+    "      containerTag: 'div',",
+    "      direction: config().direction ?? 'vertical',",
+    '      isHydrated: snapshot.isHydrated,',
+    '      item,',
+    '      itemSize: config().itemSize,',
+    '      paddingStartX: getPaddingX(config().scrollPaddingStart, config().direction) + getPaddingX(config().stickyStart, config().direction),',
+    '      paddingStartY: getPaddingY(config().scrollPaddingStart, config().direction) + getPaddingY(config().stickyStart, config().direction),',
+    '      isRtl: snapshot.isRtl,',
+    '    });',
+    '  }',
+    '',
     '  return (',
-    '    <div ref={setHost} style="block-size: 400px; overflow: auto">',
-    '      <div style={{ position: \'relative\', blockSize: `${vs.snapshot().totalHeight}px` }}>',
-    '        <For each={vs.snapshot().renderedItems}>',
-    '          {(item) => (',
-    '            <div',
-    '              style={{ position: \'absolute\', transform: `translateY(${item.offset.y}px)`, inlineSize: \'100%\' }}',
-    '            >',
-    '              {item.item.label}',
-    '            </div>',
-    '          )}',
-    '        </For>',
+    '    <div className="vs-demo">',
+    '      <style>{demoCss}</style>',
+    '      <div',
+    '        ref={setHost}',
+    '        class="vs-viewport"',
+    '        tabindex="0"',
+    `        role="${ derived.isGrid
+      ? 'grid'
+      : 'list' }"`,
+    '      >',
+    '        <div',
+    '          style={toCss({',
+    '            position: \'relative\',',
+    '            inlineSize: \'100%\',',
+    '            blockSize: `${vs.snapshot().renderedVirtualHeight}px`,',
+    '          })}',
+    '        >',
+    '          <For each={vs.snapshot().renderedItems}>',
+    '            {(rendered) => (',
+    '              <div',
+    '                data-index={rendered.index}',
+    '                style={toCss({ ...getItemStyle(rendered), inlineSize: \'100%\' })}',
+    '              >',
+    indented(jsxItemLines(state, derived, false).map((line) => line.replaceAll('className=', 'class=')).join('\n').replaceAll('item?.text', 'rendered.item?.text').replaceAll('slot.index', 'rendered.index').split('\n'), 16),
+    '              </div>',
+    '            )}',
+    '          </For>',
+    '        </div>',
     '      </div>',
     '    </div>',
     '  );',
@@ -400,19 +631,133 @@ function solidHook(state: ConfiguratorState): string {
   ].join('\n');
 }
 
+function svelteItemMarkup(state: ConfiguratorState, derived: ConfiguratorDerived): string[] {
+  const horizontal = state.direction === 'horizontal'
+    ? ' vs-item--horizontal'
+    : '';
+  if (derived.isGrid) {
+    return [
+      '<div class="vs-grid-row{isActive ? \' vs-item--active\' : \'\'}">',
+      '  {#each Array.from({ length: columnRange.end - columnRange.start }, (_, i) => columnRange.start + i) as col (col)}',
+      '    <div class="vs-grid-cell" style="inline-size: {getColumnWidth(col)}px; margin-inline-start: {col > 0 ? columnGap : 0}px">',
+      '      <span class="vs-badge">#{index},{col}</span>',
+      '      <span class="vs-item-text">{item.item?.text}</span>',
+      '    </div>',
+      '  {/each}',
+      '</div>',
+    ];
+  }
+  return [
+    `<div class="vs-item${ horizontal }{isActive ? ' vs-item--active' : ''}">`,
+    '  <span class="vs-badge">#{index}</span>',
+    '  <span class="vs-item-text">{item.item?.text}</span>',
+    '</div>',
+  ];
+}
+
+function svelteStoreItemMarkup(state: ConfiguratorState, derived: ConfiguratorDerived): string[] {
+  const horizontal = state.direction === 'horizontal'
+    ? ' vs-item--horizontal'
+    : '';
+  if (derived.isGrid) {
+    return [
+      '<div class="vs-grid-row">',
+      '  {#each Array.from({ length: $scroll.columnRange.end - $scroll.columnRange.start }, (_, i) => $scroll.columnRange.start + i) as col (col)}',
+      '    <div class="vs-grid-cell" style="inline-size: {scroll.engine.getColumnWidth(col)}px; margin-inline-start: {col > 0 ? config().columnGap ?? 0 : 0}px">',
+      '      <span class="vs-badge">#{item.index},{col}</span>',
+      '      <span class="vs-item-text">{item.item?.text}</span>',
+      '    </div>',
+      '  {/each}',
+      '</div>',
+    ];
+  }
+  return [
+    `<div class="vs-item${ horizontal }">`,
+    '  <span class="vs-badge">#{item.index}</span>',
+    '  <span class="vs-item-text">{item.item?.text}</span>',
+    '</div>',
+  ];
+}
+
 function svelteComponent(state: ConfiguratorState): string {
-  const extensions = extensionBlock(state, 'svelte');
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'svelte', 'Item');
   return [
     '<script lang="ts">',
     "  import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';",
-    "  import type { VirtualScrollComponentProps } from '@pdanpdan/virtual-scroll-svelte';",
+    "  import type { VirtualScrollComponentProps, VirtualScrollExtension } from '@pdanpdan/virtual-scroll-svelte';",
+    "  import { onMount } from 'svelte';",
     ...(extensions
       ? [ `  ${ extensions.importLine }` ]
       : []),
     '',
-    ...dataBlock(state).split('\n').map((line) => `  ${ line }`),
-    ...(sectionsBlock(state)
-      ? [ `  ${ sectionsBlock(state) }` ]
+    ...indentedData(state, '  '),
+    ...(staticSectionsBlock(state)
+      ? [ '', `  ${ staticSectionsBlock(state) }` ]
+      : []),
+    ...(extensions
+      ? [ '', `  ${ extensions.array.split('\n').join('\n  ') }` ]
+      : []),
+    ...(derived.usesItemModel
+      ? [ '', '  let selected: number | null = null;' ]
+      : []),
+    ...(state.infiniteScroll
+      ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = false;' ]
+      : []),
+    '',
+    '  let items: Item[] = [];',
+    '',
+    '  onMount(async () => {',
+    '    items = await createItems(0, ITEM_COUNT);',
+    '  });',
+    '',
+    ...indentedCss('  '),
+    '',
+    '  $: config = {',
+    ...configLines(state).map((line) => `    ${ line }`),
+    '  } as VirtualScrollComponentProps<Item>;',
+    '</script>',
+    '',
+    `<div class="vs-demo"${ state.rtl ? ' dir="rtl"' : '' }>`,
+    `  <VirtualScroll props={config}${ extensions
+      ? ' {extensions}'
+      : '' }${ derived.usesItemModel
+      ? ' on:itemActivate={(event) => (selected = event.detail.index)}'
+      : '' } let:item let:index let:isActive let:columnRange let:getColumnWidth let:columnGap>`,
+    ...(state.stickyHeader
+      ? [ '    <div slot="header" class="vs-sticky-header">Sticky header</div>' ]
+      : []),
+    ...(state.stickyFooter
+      ? [ '    <div slot="footer" class="vs-sticky-footer">Sticky footer</div>' ]
+      : []),
+    ...(state.infiniteScroll
+      ? [ '    <div slot="loading" class="vs-loading">Loading…</div>' ]
+      : []),
+    ...svelteItemMarkup(state, derived).map((line) => `    ${ line }`),
+    '  </VirtualScroll>',
+    '</div>',
+    '',
+    '<svelte:head>',
+    '  <style>{demoCss}</style>',
+    '</svelte:head>',
+  ].join('\n');
+}
+
+function svelteStore(state: ConfiguratorState): string {
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'svelte', 'Item');
+  return [
+    '<script lang="ts">',
+    "  import { calculateItemStyle, createVirtualScrollStore, getPaddingX, getPaddingY } from '@pdanpdan/virtual-scroll-svelte';",
+    "  import type { RenderedItem, VirtualScrollExtension, VirtualScrollProps } from '@pdanpdan/virtual-scroll-svelte';",
+    "  import { onMount } from 'svelte';",
+    ...(extensions
+      ? [ `  ${ extensions.importLine }` ]
+      : []),
+    '',
+    ...indentedData(state, '  '),
+    ...(staticSectionsBlock(state)
+      ? [ '', `  ${ staticSectionsBlock(state) }` ]
       : []),
     ...(extensions
       ? [ '', `  ${ extensions.array.split('\n').join('\n  ') }` ]
@@ -421,50 +766,16 @@ function svelteComponent(state: ConfiguratorState): string {
       ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = false;' ]
       : []),
     '',
-    '  const config: VirtualScrollComponentProps<Item> = {',
-    ...configLines(state).map((line) => `    ${ line }`),
-    '  };',
-    '</script>',
-    '',
-    `<div style="block-size: 400px${ state.rtl ? '; direction: rtl' : '' }">`,
-    `  <VirtualScroll props={config}${ extensions
-      ? ' {extensions}'
-      : '' } let:item>`,
-    ...(state.stickyHeader
-      ? [ '    <div slot="header" class="row">Sticky header</div>' ]
-      : []),
-    ...(state.stickyFooter
-      ? [ '    <div slot="footer" class="row">Sticky footer</div>' ]
-      : []),
-    ...(state.infiniteScroll
-      ? [ '    <div slot="loading" class="row">Loading…</div>' ]
-      : []),
-    '    <div class="row">{item.item?.label}</div>',
-    '  </VirtualScroll>',
-    '</div>',
-  ].join('\n');
-}
-
-function svelteStore(state: ConfiguratorState): string {
-  const extensions = extensionBlock(state, 'svelte');
-  return [
-    '<script lang="ts">',
-    "  import { createVirtualScrollStore } from '@pdanpdan/virtual-scroll-svelte';",
-    ...(extensions
-      ? [ `  ${ extensions.importLine }` ]
-      : []),
-    '',
-    ...dataBlock(state).split('\n').map((line) => `  ${ line }`),
-    ...(sectionsBlock(state)
-      ? [ `  ${ sectionsBlock(state) }` ]
-      : []),
-    ...(extensions
-      ? [ '', `  ${ extensions.array.split('\n').join('\n  ') }` ]
-      : []),
-    '',
+    '  let items: Item[] = [];',
     '  let host: HTMLDivElement | undefined;',
-    '  const config = () => ({',
-    ...configLines(state, false).map((line) => `    ${ line }`),
+    '',
+    '  onMount(async () => {',
+    '    items = await createItems(0, ITEM_COUNT);',
+    '  });',
+    '',
+    '  const config = (): VirtualScrollProps<Item> => ({',
+    ...configLines(state, false).filter((line) => line !== 'items,').map((line) => `    ${ line }`),
+    '    items,',
     '    container: host,',
     '    hostRef: host,',
     '  });',
@@ -476,33 +787,89 @@ function svelteStore(state: ConfiguratorState): string {
     '  });',
     '  // The host element is assigned after mount; push it into the engine.',
     '  $: scroll.setProps(config());',
+    '',
+    '  function getItemStyle(item: RenderedItem<Item>) {',
+    '    return calculateItemStyle({',
+    "      containerTag: 'div',",
+    "      direction: config().direction ?? 'vertical',",
+    '      isHydrated: $scroll.isHydrated,',
+    '      item,',
+    '      itemSize: config().itemSize,',
+    '      paddingStartX: getPaddingX(config().scrollPaddingStart, config().direction) + getPaddingX(config().stickyStart, config().direction),',
+    '      paddingStartY: getPaddingY(config().scrollPaddingStart, config().direction) + getPaddingY(config().stickyStart, config().direction),',
+    '      isRtl: $scroll.isRtl,',
+    '    });',
+    '  }',
+    '',
+    '  function getItemStyleString(item: RenderedItem<Item>) {',
+    "    return Object.entries(getItemStyle(item)).map(([key, value]) => `${key}: ${value}`).join('; ');",
+    '  }',
+    '',
+    ...indentedCss('  '),
     '</script>',
     '',
-    '<div bind:this={host} style="block-size: 400px; overflow: auto">',
-    '  <div style="position: relative; block-size: {$scroll.totalHeight}px">',
-    '    {#each $scroll.renderedItems as item (item.index)}',
-    '      <div style="position: absolute; inline-size: 100%; transform: translateY({item.offset.y}px)">',
-    '        {item.item.label}',
-    '      </div>',
-    '    {/each}',
+    '<div class="vs-demo">',
+    '  <!-- svelte-ignore a11y_no_noninteractive_tabindex -- the scrollport must be focusable for keyboard scrolling -->',
+    '  <div bind:this={host} class="vs-viewport" tabindex="0" role="%s">'.replace('%s', derived.isGrid ? 'grid' : 'list'),
+    '    <div style="position: relative; inline-size: 100%; block-size: {$scroll.renderedVirtualHeight}px">',
+    '      {#each $scroll.renderedItems as item (item.index)}',
+    '        <div data-index={item.index} style="{getItemStyleString(item)}; inline-size: 100%">',
+    ...svelteStoreItemMarkup(state, derived).map((line) => `          ${ line }`),
+    '        </div>',
+    '      {/each}',
+    '    </div>',
     '  </div>',
     '</div>',
+    '',
+    '<svelte:head>',
+    '  <style>{demoCss}</style>',
+    '</svelte:head>',
   ].join('\n');
 }
 
-function angularComponent(state: ConfiguratorState): string {
-  const extensions = extensionBlock(state, 'angular');
+function angularItemMarkup(state: ConfiguratorState, derived: ConfiguratorDerived): string[] {
+  const horizontal = state.direction === 'horizontal'
+    ? ' vs-item--horizontal'
+    : '';
+  if (derived.isGrid) {
+    return [
+      '        <ng-template #item let-item let-index="index" let-isActive="isActive" let-columnRange="columnRange" let-getColumnWidth="getColumnWidth" let-columnGap="columnGap">',
+      '          <div class="vs-grid-row" [class.vs-item--active]="isActive">',
+      '            @for (col of columnIndexes(columnRange); track col) {',
+      '              <div class="vs-grid-cell" [style.inline-size.px]="getColumnWidth(col)" [style.margin-inline-start.px]="col > 0 ? columnGap : 0">',
+      '                <span class="vs-badge">#{{ index }},{{ col }}</span>',
+      '                <span class="vs-item-text">{{ item?.text }}</span>',
+      '              </div>',
+      '            }',
+      '          </div>',
+      '        </ng-template>',
+    ];
+  }
   return [
-    "import { Component } from '@angular/core';",
-    "import { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';",
+    '        <ng-template #item let-item let-index="index" let-isActive="isActive">',
+    `          <div class="vs-item${ horizontal }" [class.vs-item--active]="isActive">`,
+    '            <span class="vs-badge">#{{ index }}</span>',
+    '            <span class="vs-item-text">{{ item?.text }}</span>',
+    '          </div>',
+    '        </ng-template>',
+  ];
+}
+
+function angularComponent(state: ConfiguratorState): string {
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'angular', 'Item');
+  return [
+    "import { Component, signal } from '@angular/core';",
+    "import { VirtualScrollComponent, type VirtualScrollComponentProps, type VirtualScrollExtension } from '@pdanpdan/virtual-scroll-angular';",
     ...(extensions
       ? [ extensions.importLine ]
       : []),
     '',
-    dataBlock(state),
-    ...(sectionsBlock(state)
+    ...dataSourceLines(state),
+    ...(staticSectionsBlock(state)
       ? [
-        sectionsBlock(state)!,
+        '',
+        staticSectionsBlock(state)!,
       ]
       : []),
     ...(extensions
@@ -514,51 +881,80 @@ function angularComponent(state: ConfiguratorState): string {
     '  standalone: true,',
     '  imports: [VirtualScrollComponent],',
     '  template: `',
-    `    <div style="block-size: 400px${ state.rtl ? '; direction: rtl' : '' }">`,
-    `      <virtual-scroll [props]="config"${ extensions
+    '    <div class="vs-demo"%s>'.replace('%s', state.rtl ? ' dir="rtl"' : ''),
+    `      <virtual-scroll [props]="config()"${ extensions
       ? ' [extensions]="extensionList"'
+      : '' }${ derived.usesItemModel
+      ? ' (itemActivate)="selected.set($event.index)"'
       : '' }>`,
     ...(state.stickyHeader
-      ? [ '        <ng-template #header><div class="row">Sticky header</div></ng-template>' ]
+      ? [ '        <ng-template #header><div class="vs-sticky-header">Sticky header</div></ng-template>' ]
       : []),
     ...(state.stickyFooter
-      ? [ '        <ng-template #footer><div class="row">Sticky footer</div></ng-template>' ]
+      ? [ '        <ng-template #footer><div class="vs-sticky-footer">Sticky footer</div></ng-template>' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '        <ng-template #loading><div class="row">Loading…</div></ng-template>' ]
+      ? [ '        <ng-template #loading><div class="vs-loading">Loading…</div></ng-template>' ]
       : []),
-    '        <ng-template #item let-item>{{ item?.label }}</ng-template>',
+    ...angularItemMarkup(state, derived),
     '      </virtual-scroll>',
     '    </div>',
     '  `,',
+    '  styles: [\`',
+    ...DEMO_CSS.split('\n').map((line) => `    ${ line }`),
+    '  \`],',
     '})',
     'export class DemoComponent {',
-    ...(state.infiniteScroll
-      ? [ '  // Set this while a page is in flight; the engine suppresses load events.', '  readonly loading = false;' ]
+    '  readonly items = signal<Item[]>([]);',
+    ...(derived.usesItemModel
+      ? [ '  readonly selected = signal<number | null>(null);' ]
       : []),
-    '  readonly config = {',
-    ...configLines(state).map((line) => `    ${ line }`),
-    '  };',
+    ...(state.infiniteScroll
+      ? [
+        '  // Set this while a page is in flight; the engine suppresses load events.',
+        '  readonly loading = false;',
+      ]
+      : []),
     ...(extensions
       ? [ '', '  readonly extensionList = extensions;' ]
+      : []),
+    '',
+    '  readonly config = (): VirtualScrollComponentProps<Item> => ({',
+    ...configLines(state).filter((line) => line !== 'items,').map((line) => `    ${ line }`),
+    '    items: this.items(),',
+    '  });',
+    '',
+    '  constructor() {',
+    '    createItems(0, ITEM_COUNT).then((items) => this.items.set(items));',
+    '  }',
+    ...(derived.isGrid
+      ? [
+        '',
+        '  columnIndexes(range: { start: number; end: number }) {',
+        '    return Array.from({ length: range.end - range.start }, (_, i) => range.start + i);',
+        '  }',
+      ]
       : []),
     '}',
   ].join('\n');
 }
 
 function angularService(state: ConfiguratorState): string {
-  const extensions = extensionBlock(state, 'angular');
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'angular', 'Item');
   return [
-    "import { Component, effect, ElementRef, viewChild } from '@angular/core';",
-    "import { injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';",
+    "import { Component, effect, ElementRef, signal, viewChild } from '@angular/core';",
+    "import { calculateItemStyle, getPaddingX, getPaddingY, injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';",
+    "import type { RenderedItem, VirtualScrollExtension, VirtualScrollProps } from '@pdanpdan/virtual-scroll-angular';",
     ...(extensions
       ? [ extensions.importLine ]
       : []),
     '',
-    dataBlock(state),
-    ...(sectionsBlock(state)
+    ...dataSourceLines(state),
+    ...(staticSectionsBlock(state)
       ? [
-        sectionsBlock(state)!,
+        '',
+        staticSectionsBlock(state)!,
       ]
       : []),
     ...(extensions
@@ -569,23 +965,45 @@ function angularService(state: ConfiguratorState): string {
     "  selector: 'app-demo',",
     '  standalone: true,',
     '  template: `',
-    '    <div #host style="block-size: 400px; overflow: auto">',
-    '      <div style="position: relative">',
-    '        @for (item of scroll.snapshot().renderedItems; track item.index) {',
-    '          <div style="position: absolute; inline-size: 100%">{{ item.item.label }}</div>',
-    '        }',
+    '    <div class="vs-demo">',
+    '      <div #host class="vs-viewport" tabindex="0" [attr.role]="\'%s\'">'.replace('%s', derived.isGrid ? 'grid' : 'list'),
+    '        <div [style.position]="\'relative\'" [style.block-size.px]="scroll.snapshot().renderedVirtualHeight">',
+    '          @for (item of scroll.snapshot().renderedItems; track item.index) {',
+    '            <div [attr.data-index]="item.index" [attr.style]="getItemStyleText(item)">',
+    `              <div class="vs-item${ state.direction === 'horizontal'
+      ? ' vs-item--horizontal'
+      : '' }" [class.vs-item--active]="item.index === scroll.snapshot().activeIndex">`,
+    '                <span class="vs-badge">#{{ item.index }}</span>',
+    '                <span class="vs-item-text">{{ item.item?.text }}</span>',
+    '              </div>',
+    '            </div>',
+    '          }',
+    '        </div>',
     '      </div>',
     '    </div>',
     '  `,',
+    '  styles: [\`',
+    ...DEMO_CSS.split('\n').map((line) => `    ${ line }`),
+    '  \`],',
     '})',
     'export class DemoComponent {',
+    '  readonly demoCss = \'\';',
     "  readonly host = viewChild<ElementRef<HTMLDivElement>>('host');",
-    '  readonly config = () => ({',
-    ...configLines(state, false).map((line) => `    ${ line }`),
+    '  readonly items = signal<Item[]>([]);',
+    ...(state.infiniteScroll
+      ? [
+        '  // Set this while a page is in flight; the engine suppresses load events.',
+        '  readonly loading = false;',
+      ]
+      : []),
+    '',
+    '  readonly config = (): VirtualScrollProps<Item> => ({',
+    ...configLines(state, false).filter((line) => line !== 'items,').map((line) => `    ${ line }`),
+    '    items: this.items(),',
     '    container: this.host()?.nativeElement,',
     '    hostRef: this.host()?.nativeElement,',
     '  });',
-    '  readonly scroll = injectVirtualScroll({',
+    '  readonly scroll = injectVirtualScroll<Item>({',
     '    props: this.config,',
     ...(extensions
       ? [ '    extensions,' ]
@@ -593,8 +1011,23 @@ function angularService(state: ConfiguratorState): string {
     '  });',
     '',
     '  constructor() {',
+    '    createItems(0, ITEM_COUNT).then((items) => this.items.set(items));',
     '    // The host exists after the first render; push it into the engine.',
     '    effect(() => this.scroll.setProps(this.config()));',
+    '  }',
+    '',
+    '  getItemStyleText(item: RenderedItem<Item>) {',
+    '    const snapshot = this.scroll.snapshot();',
+    '    const style = calculateItemStyle({',
+    "      containerTag: 'div',",
+    "      direction: this.config().direction ?? 'vertical',",
+    '      isHydrated: snapshot.isHydrated,',
+    '      item,',
+    '      itemSize: this.config().itemSize,',
+    '      paddingStartX: getPaddingX(this.config().scrollPaddingStart, this.config().direction) + getPaddingX(this.config().stickyStart, this.config().direction),',
+    '      paddingStartY: getPaddingY(this.config().scrollPaddingStart, this.config().direction) + getPaddingY(this.config().stickyStart, this.config().direction),',
+    '      isRtl: snapshot.isRtl,',
+    '    });',
     '  }',
     '}',
   ].join('\n');
@@ -719,33 +1152,47 @@ function masonryJsxProps(state: ConfiguratorState): string[] {
 function reactTable(state: ConfiguratorState): string {
   return [
     "import { VirtualScrollTable } from '@pdanpdan/virtual-scroll-react';",
+    "import { useEffect, useState } from 'react';",
     '',
-    dataBlock(state),
+    ...dataSourceLines(state),
+    '',
+    ...indentedCss(''),
     '',
     'export function Demo() {',
+    '  const [items, setItems] = useState<Item[]>([]);',
     ...(state.infiniteScroll
       ? [ '  // Set this while a page is in flight; the engine suppresses load events.', '  const loading = false;' ]
       : []),
+    '',
+    '  useEffect(() => {',
+    '    let cancelled = false;',
+    '    createItems(0, ITEM_COUNT).then((next) => { if (!cancelled) setItems(next); });',
+    '    return () => { cancelled = true; };',
+    '  }, []);',
+    '',
     '  return (',
-    '    <VirtualScrollTable',
-    indented(tableJsxProps(state), 6),
-    `      style={{ blockSize: 400${ state.rtl ? ', direction: \'rtl\'' : '' } }}`,
-    '      header={<tr>{ [\'#\', \'Name\', \'Description\', \'Value\'].map((label) => <th key={label}>{label}</th>) }</tr>}',
+    '    <div className="vs-demo">',
+    '      <style>{demoCss}</style>',
+    '      <VirtualScrollTable',
+    indented(tableJsxProps(state), 8),
+    '        style={{ blockSize: \'100%\' }}',
+    '        header={<tr>{ [\'#\', \'Name\', \'Description\', \'Value\'].map((label) => <th className="vs-th" key={label}>{label}</th>) }</tr>}',
     ...(state.stickyFooter
-      ? [ '      footer={<tr><td colSpan={4}>Sticky footer</td></tr>}' ]
+      ? [ '        footer={<tr><td className="vs-td" colSpan={4}>Sticky footer</td></tr>}' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '      loadingContent={<tr><td colSpan={4}>Loading…</td></tr>}' ]
+      ? [ '        loadingContent={<tr><td className="vs-td" colSpan={4}>Loading…</td></tr>}' ]
       : []),
-    '      renderItem={(item, slot) => (',
-    '        <>',
-    '          <td>{slot.index + 1}</td>',
-    '          <td>{item?.label}</td>',
-    '          <td>{item?.label} description</td>',
-    '          <td>{slot.index * 7}</td>',
-    '        </>',
-    '      )}',
-    '    />',
+    '        renderItem={(item, slot) => (',
+    '          <>',
+    '            <td className="vs-td">{slot.index + 1}</td>',
+    '            <td className="vs-td">{item?.text}</td>',
+    '            <td className="vs-td">{item?.text}</td>',
+    '            <td className="vs-td">{slot.index * 7}</td>',
+    '          </>',
+    '        )}',
+    '      />',
+    '    </div>',
     '  );',
     '}',
   ].join('\n');
@@ -754,30 +1201,43 @@ function reactTable(state: ConfiguratorState): string {
 function solidTable(state: ConfiguratorState): string {
   return [
     "import { VirtualScrollTable } from '@pdanpdan/virtual-scroll-solid';",
+    "import { createSignal, onSettled } from 'solid-js';",
     '',
-    dataBlock(state),
+    ...dataSourceLines(state),
+    '',
+    ...indentedCss(''),
     '',
     'export function Demo() {',
+    '  const [items, setItems] = createSignal<Item[]>([]);',
     ...(state.infiniteScroll
       ? [ '  // Set this while a page is in flight; the engine suppresses load events.', '  const loading = false;' ]
       : []),
+    '',
+    '  onSettled(() => {',
+    '    createItems(0, ITEM_COUNT).then((next) => setItems(next));',
+    '  });',
+    '',
     '  return (',
-    `    <div style="block-size: 400px${ state.rtl ? '; direction: rtl' : '' }">`,
+    '    <div className="vs-demo">',
+    '      <style>{demoCss}</style>',
     '      <VirtualScrollTable',
-    indented(tableJsxProps(state), 8),
-    '        header={<tr>{ [\'#\', \'Name\', \'Description\', \'Value\'].map((label) => <th>{label}</th>) }</tr>}',
+    indented(tableJsxProps(state).map((line) => (line === 'items={items}'
+      ? 'items={items()}'
+      : line)), 8),
+    '        style={{ \'block-size\': \'100%\' }}',
+    '        header={<tr>{ [\'#\', \'Name\', \'Description\', \'Value\'].map((label) => <th class="vs-th">{label}</th>) }</tr>}',
     ...(state.stickyFooter
-      ? [ '        footer={<tr><td colSpan={4}>Sticky footer</td></tr>}' ]
+      ? [ '        footer={<tr><td class="vs-td" colSpan={4}>Sticky footer</td></tr>}' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '        loadingContent={<tr><td colSpan={4}>Loading…</td></tr>}' ]
+      ? [ '        loadingContent={<tr><td class="vs-td" colSpan={4}>Loading…</td></tr>}' ]
       : []),
     '        renderItem={(item, slot) => (',
     '          <>',
-    '            <td>{slot.index + 1}</td>',
-    '            <td>{item?.label}</td>',
-    '            <td>{item?.label} description</td>',
-    '            <td>{slot.index * 7}</td>',
+    '            <td class="vs-td">{slot.index + 1}</td>',
+    '            <td class="vs-td">{item?.text}</td>',
+    '            <td class="vs-td">{item?.text}</td>',
+    '            <td class="vs-td">{slot.index * 7}</td>',
     '          </>',
     '        )}',
     '      />',
@@ -792,92 +1252,141 @@ function svelteTable(state: ConfiguratorState): string {
     '<script lang="ts">',
     "  import { VirtualScrollTable } from '@pdanpdan/virtual-scroll-svelte';",
     "  import type { VirtualScrollTableComponentProps } from '@pdanpdan/virtual-scroll-svelte';",
+    "  import { onMount } from 'svelte';",
     '',
-    ...dataBlock(state).split('\n').map((line) => `  ${ line }`),
+    ...indentedData(state, '  '),
     ...(state.infiniteScroll
       ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = false;' ]
       : []),
     '',
-    '  const config: VirtualScrollTableComponentProps<Item> = {',
+    '  let items: Item[] = [];',
+    '',
+    '  onMount(async () => {',
+    '    items = await createItems(0, ITEM_COUNT);',
+    '  });',
+    '',
+    '  $: config = {',
     ...tableConfigLines(state).map((line) => `    ${ line }`),
-    '  };',
+    '  } as VirtualScrollTableComponentProps<Item>;',
+    '',
+    ...indentedCss('  '),
     '</script>',
     '',
-    `<div style="block-size: 400px${ state.rtl ? '; direction: rtl' : '' }">`,
+    `<div class="vs-demo"${ state.rtl ? ' dir="rtl"' : '' }>`,
     '  <VirtualScrollTable props={config}>',
-    '    <tr slot="header"><th>#</th><th>Name</th><th>Description</th><th>Value</th></tr>',
+    '    <tr slot="header"><th class="vs-th">#</th><th class="vs-th">Name</th><th class="vs-th">Description</th><th class="vs-th">Value</th></tr>',
     ...(state.stickyFooter
-      ? [ '    <tr slot="footer"><td colspan="4">Sticky footer</td></tr>' ]
+      ? [ '    <tr slot="footer"><td class="vs-td" colspan="4">Sticky footer</td></tr>' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '    <tr slot="loading"><td colspan="4">Loading…</td></tr>' ]
+      ? [ '    <tr slot="loading"><td class="vs-td" colspan="4">Loading…</td></tr>' ]
       : []),
     '    <svelte:fragment slot="item" let:item let:index>',
-    '      <td>{index + 1}</td>',
-    '      <td>{item?.label}</td>',
-    '      <td>{item?.label} description</td>',
-    '      <td>{index * 7}</td>',
+    '      <td class="vs-td">{index + 1}</td>',
+    '      <td class="vs-td">{item?.text}</td>',
+    '      <td class="vs-td">{item?.text}</td>',
+    '      <td class="vs-td">{index * 7}</td>',
     '    </svelte:fragment>',
     '  </VirtualScrollTable>',
     '</div>',
+    '',
+    '<svelte:head>',
+    '  <style>{demoCss}</style>',
+    '</svelte:head>',
   ].join('\n');
 }
 
 function angularTable(state: ConfiguratorState): string {
   return [
-    "import { Component } from '@angular/core';",
-    "import { VirtualScrollTableComponent } from '@pdanpdan/virtual-scroll-angular';",
+    "import { Component, signal } from '@angular/core';",
+    "import { VirtualScrollTableComponent, type VirtualScrollTableComponentProps } from '@pdanpdan/virtual-scroll-angular';",
     '',
-    dataBlock(state),
+    ...dataSourceLines(state),
     '',
     '@Component({',
     "  selector: 'app-demo',",
     '  standalone: true,',
     '  imports: [VirtualScrollTableComponent],',
     '  template: `',
-    `    <div style="block-size: 400px${ state.rtl ? '; direction: rtl' : '' }">`,
-    '      <virtual-scroll-table [props]="config">',
-    '        <ng-template #header><tr><th>#</th><th>Name</th><th>Description</th><th>Value</th></tr></ng-template>',
+    `<div class="vs-demo"${ state.rtl ? ' dir="rtl"' : '' }>`,
+    '      <virtual-scroll-table [props]="config()">',
+    '        <ng-template #header><tr><th class="vs-th">#</th><th class="vs-th">Name</th><th class="vs-th">Description</th><th class="vs-th">Value</th></tr></ng-template>',
     ...(state.stickyFooter
-      ? [ '        <ng-template #footer><tr><td colspan="4">Sticky footer</td></tr></ng-template>' ]
+      ? [ '        <ng-template #footer><tr><td class="vs-td" colspan="4">Sticky footer</td></tr></ng-template>' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '        <ng-template #loading><tr><td colspan="4">Loading…</td></tr></ng-template>' ]
+      ? [ '        <ng-template #loading><tr><td class="vs-td" colspan="4">Loading…</td></tr></ng-template>' ]
       : []),
     '        <ng-template #item let-item let-index="index">',
-    '          <td>{{ index + 1 }}</td>',
-    '          <td>{{ item?.label }}</td>',
-    '          <td>{{ item?.label }} description</td>',
-    '          <td>{{ index * 7 }}</td>',
+    '          <td class="vs-td">{{ index + 1 }}</td>',
+    '          <td class="vs-td">{{ item?.text }}</td>',
+    '          <td class="vs-td">{{ item?.text }}</td>',
+    '          <td class="vs-td">{{ index * 7 }}</td>',
     '        </ng-template>',
     '      </virtual-scroll-table>',
     '    </div>',
     '  `,',
+    '  styles: [\`',
+    ...DEMO_CSS.split('\n').map((line) => `    ${ line }`),
+    '  \`],',
     '})',
     'export class DemoComponent {',
+    '  readonly items = signal<Item[]>([]);',
     ...(state.infiniteScroll
       ? [ '  // Set this while a page is in flight; the engine suppresses load events.', '  readonly loading = false;' ]
       : []),
-    '  readonly config = {',
-    ...tableConfigLines(state).map((line) => `    ${ line }`),
-    '  };',
+    '',
+    '  readonly config = (): VirtualScrollTableComponentProps<Item> => ({',
+    ...tableConfigLines(state).map((line) => (line === 'items,'
+      ? '    items: this.items(),'
+      : `    ${ line }`)),
+    '  });',
+    '',
+    '  constructor() {',
+    '    createItems(0, ITEM_COUNT).then((items) => this.items.set(items));',
+    '  }',
     '}',
   ].join('\n');
+}
+
+function masonryCardsJsx(state: ConfiguratorState, pad: string): string[] {
+  return [
+    `${ pad }<div className="vs-card">`,
+    `${ pad }  <span className="vs-card-badge">#{card.index}</span>`,
+    `${ pad }  <p className="vs-card-text">{card.item?.text}</p>`,
+    `${ pad }  <span className="vs-card-meta">{Math.round(card.height)}px</span>`,
+    `${ pad }</div>`,
+  ];
 }
 
 function reactMasonry(state: ConfiguratorState): string {
   return [
     "import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll-react';",
+    "import { useEffect, useState } from 'react';",
     '',
-    dataBlock(state),
+    ...dataSourceLines(state),
+    '',
+    ...indentedCss(''),
     '',
     'export function Demo() {',
+    '  const [items, setItems] = useState<Item[]>([]);',
+    '',
+    '  useEffect(() => {',
+    '    let cancelled = false;',
+    '    createItems(0, ITEM_COUNT).then((next) => { if (!cancelled) setItems(next); });',
+    '    return () => { cancelled = true; };',
+    '  }, []);',
+    '',
     '  return (',
-    '    <VirtualScrollMasonry',
-    indented(masonryJsxProps(state), 6),
-    '      style={{ blockSize: 400 }}',
-    '      renderItem={(card) => <div style={{ blockSize: card.height }}>{card.item?.label}</div>}',
-    '    />',
+    '    <div className="vs-demo">',
+    '      <style>{demoCss}</style>',
+    '      <VirtualScrollMasonry',
+    indented(masonryJsxProps(state), 8),
+    '        renderItem={(card) => (',
+    ...masonryCardsJsx(state, '          '),
+    '        )}',
+    '      />',
+    '    </div>',
     '  );',
     '}',
   ].join('\n');
@@ -886,15 +1395,29 @@ function reactMasonry(state: ConfiguratorState): string {
 function solidMasonry(state: ConfiguratorState): string {
   return [
     "import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll-solid';",
+    "import { createSignal, onSettled } from 'solid-js';",
     '',
-    dataBlock(state),
+    ...dataSourceLines(state),
+    '',
+    ...indentedCss(''),
     '',
     'export function Demo() {',
+    '  const [items, setItems] = createSignal<Item[]>([]);',
+    '',
+    '  onSettled(() => {',
+    '    createItems(0, ITEM_COUNT).then((next) => setItems(next));',
+    '  });',
+    '',
     '  return (',
-    '    <div style="block-size: 400px">',
+    '    <div className="vs-demo">',
+    '      <style>{demoCss}</style>',
     '      <VirtualScrollMasonry',
-    indented(masonryJsxProps(state), 8),
-    '        renderItem={(card) => <div style={{ blockSize: `${card.height}px` }}>{card.item?.label}</div>}',
+    indented(masonryJsxProps(state).map((line) => (line === 'items={items}'
+      ? 'items={items()}'
+      : line)), 8),
+    '        renderItem={(card) => (',
+    ...masonryCardsJsx(state, '          ').map((line) => line.replaceAll('className=', 'class=')),
+    '        )}',
     '      />',
     '    </div>',
     '  );',
@@ -907,47 +1430,81 @@ function svelteMasonry(state: ConfiguratorState): string {
     '<script lang="ts">',
     "  import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll-svelte';",
     "  import type { VirtualScrollMasonryProps } from '@pdanpdan/virtual-scroll-svelte';",
+    "  import { onMount } from 'svelte';",
     '',
-    ...dataBlock(state).split('\n').map((line) => `  ${ line }`),
+    ...indentedData(state, '  '),
     '',
-    '  const config: VirtualScrollMasonryProps<Item> = {',
+    '  let items: Item[] = [];',
+    '',
+    '  onMount(async () => {',
+    '    items = await createItems(0, ITEM_COUNT);',
+    '  });',
+    '',
+    '  $: config = {',
     ...masonryConfigLines(state).map((line) => `    ${ line }`),
-    '  };',
+    '  } as VirtualScrollMasonryProps<Item>;',
+    '',
+    ...indentedCss('  '),
     '</script>',
     '',
-    '<div style="block-size: 400px">',
-    '  <VirtualScrollMasonry props={config} let:item let:height>',
-    '    <div style="block-size: {height}px">{item?.label}</div>',
+    '<div class="vs-demo">',
+    '  <VirtualScrollMasonry props={config}>',
+    '    <svelte:fragment slot="item" let:item let:index let:height>',
+    '      <div class="vs-card" style="block-size: {height}px">',
+    '        <span class="vs-card-badge">#{index}</span>',
+    '        <p class="vs-card-text">{item?.text}</p>',
+    '        <span class="vs-card-meta">{Math.round(height)}px</span>',
+    '      </div>',
+    '    </svelte:fragment>',
     '  </VirtualScrollMasonry>',
     '</div>',
+    '',
+    '<svelte:head>',
+    '  <style>{demoCss}</style>',
+    '</svelte:head>',
   ].join('\n');
 }
 
 function angularMasonry(state: ConfiguratorState): string {
   return [
-    "import { Component } from '@angular/core';",
-    "import { VirtualScrollMasonryComponent } from '@pdanpdan/virtual-scroll-angular';",
+    "import { Component, signal } from '@angular/core';",
+    "import { VirtualScrollMasonryComponent, type VirtualScrollMasonryComponentProps } from '@pdanpdan/virtual-scroll-angular';",
     '',
-    dataBlock(state),
+    ...dataSourceLines(state),
     '',
     '@Component({',
     "  selector: 'app-demo',",
     '  standalone: true,',
     '  imports: [VirtualScrollMasonryComponent],',
     '  template: `',
-    '    <div style="block-size: 400px">',
-    '      <virtual-scroll-masonry [props]="config">',
-    '        <ng-template #item let-item let-height="height">',
-    '          <div [style.block-size.px]="height">{{ item?.label }}</div>',
+    '    <div class="vs-demo">',
+    '      <virtual-scroll-masonry [props]="config()">',
+    '        <ng-template #item let-item let-index="index" let-height="height">',
+    '          <div class="vs-card" [style.block-size.px]="height">',
+    '            <span class="vs-card-badge">#{{ index }}</span>',
+    '            <p class="vs-card-text">{{ item?.text }}</p>',
+    '            <span class="vs-card-meta">{{ height | number: \'1.0-0\' }}px</span>',
+    '          </div>',
     '        </ng-template>',
     '      </virtual-scroll-masonry>',
     '    </div>',
     '  `,',
+    '  styles: [\`',
+    ...DEMO_CSS.split('\n').map((line) => `    ${ line }`),
+    '  \`],',
     '})',
     'export class DemoComponent {',
-    '  readonly config = {',
-    ...masonryConfigLines(state).map((line) => `    ${ line }`),
-    '  };',
+    '  readonly items = signal<Item[]>([]);',
+    '',
+    '  readonly config = (): VirtualScrollMasonryComponentProps<Item> => ({',
+    ...masonryConfigLines(state).map((line) => (line === 'items,'
+      ? '    items: this.items(),'
+      : `    ${ line }`)),
+    '  });',
+    '',
+    '  constructor() {',
+    '    createItems(0, ITEM_COUNT).then((items) => this.items.set(items));',
+    '  }',
     '}',
   ].join('\n');
 }
@@ -967,15 +1524,13 @@ export function generateFrameworkSfc(state: ConfiguratorState, mode: GenerateMod
         ? reactComponent(state)
         : reactHook(state);
     case 'solid':
-      if (derived.isTable) {
-        return solidTable(state);
-      }
-      if (derived.isMasonry) {
-        return solidMasonry(state);
-      }
-      return mode === 'component'
-        ? solidComponent(state)
-        : solidHook(state);
+      return (derived.isTable
+        ? solidTable(state)
+        : derived.isMasonry
+          ? solidMasonry(state)
+          : mode === 'component'
+            ? solidComponent(state)
+            : solidHook(state)).replaceAll('className=', 'class=');
     case 'svelte':
       if (derived.isTable) {
         return svelteTable(state);

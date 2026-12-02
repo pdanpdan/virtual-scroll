@@ -736,32 +736,6 @@ function itemContentScript(
   ]);
 }
 
-function toolbarTemplate(state: ConfiguratorState, composable: boolean): string {
-  const t = '    ';
-  const lines: string[] = [
-    `${ t }<header class="vs-toolbar">`,
-    `${ t }  <h1 class="vs-title">Virtual Scroll Demo</h1>`,
-    composable
-      ? `${ t }  <div class="vs-status">\n${ t }    <span>{{ ${ statusExpression(state) } }}</span>\n${ t }  </div>`
-      : `${ t }  <div v-if="scrollDetails" class="vs-status">\n${ t }    <span>{{ ${ statusExpression(state) } }}</span>\n${ t }  </div>`,
-    `${ t }  <div class="vs-actions">`,
-    `${ t }    <label class="vs-field">`,
-    `${ t }      <span>Scroll to</span>`,
-    `${ t }      <input v-model.number="scrollTarget" type="number" class="vs-input" />`,
-    `${ t }    </label>`,
-    `${ t }    <button type="button" class="vs-btn vs-btn--primary" @click="scrollToTarget">Go</button>`,
-  ];
-
-  if (state.restoreOnPrepend) {
-    lines.push(`${ t }    <button type="button" class="vs-btn" @click="prependItems">Prepend 5</button>`);
-  }
-  if (state.infiniteScroll) {
-    lines.push(`${ t }    <button type="button" class="vs-btn" :disabled="loading" @click="loadMore">Load more</button>`);
-  }
-  lines.push(`${ t }  </div>`, `${ t }</header>`);
-  return join(lines);
-}
-
 function scrollbarSlotTemplate(state: ConfiguratorState): string {
   if (state.scrollbarStyle !== 'custom') {
     return '';
@@ -946,7 +920,7 @@ function virtualScrollTemplate(state: ConfiguratorState, derived: ConfiguratorDe
 // styles (shared)
 // ---------------------------------------------------------------------------
 
-function stylesBlock(state: ConfiguratorState, derived: ConfiguratorDerived, composable: boolean, includeControls = true): string {
+function stylesBlock(state: ConfiguratorState, derived: ConfiguratorDerived, composable: boolean, includeControls = false): string {
   const windowMode = state.containerMode === 'window';
   const lines: string[] = [];
 
@@ -954,97 +928,114 @@ function stylesBlock(state: ConfiguratorState, derived: ConfiguratorDerived, com
     'body {',
     '  margin: 0;',
     '}',
-    '.vs-app {',
-    '  display: flex;',
-    '  flex-direction: column;',
-    windowMode ? '  min-block-size: 100dvh;' : '  block-size: 100dvh;',
+    '.vs-demo {',
     '  background: #fafafa;',
     '  color: #18181b;',
     '  font-family: system-ui, sans-serif;',
+    windowMode ? '  min-block-size: 100dvh;' : '  block-size: 400px;',
     '}',
     '',
-    '.vs-toolbar {',
-    '  display: flex;',
-    '  flex-wrap: wrap;',
-    '  align-items: center;',
-    '  gap: 0.75rem 1rem;',
-    '  padding: 0.5rem 1rem;',
-    '  background: #e4e4e7;',
-    '  border-bottom: 1px solid #d4d4d8;',
-    '  flex: none;',
-    '}',
-    '',
-    '.vs-title {',
-    '  font-size: 0.875rem;',
-    '  font-weight: 800;',
-    '  text-transform: uppercase;',
-    '  letter-spacing: 0.1em;',
-    '}',
-    '',
-    '.vs-status {',
-    '  display: flex;',
-    '  gap: 1rem;',
-    '  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;',
-    '  font-size: 0.6875rem;',
-    '  opacity: 0.6;',
-    '}',
-    '',
-    ...(includeControls
-      ? [
-        '.vs-actions {',
-        '  display: flex;',
-        '  align-items: center;',
-        '  gap: 0.5rem;',
-        '  margin-inline-start: auto;',
-        '}',
-        '',
-        '.vs-field {',
-        '  display: flex;',
-        '  align-items: center;',
-        '  gap: 0.375rem;',
-        '  font-size: 0.75rem;',
-        '  font-weight: 600;',
-        '}',
-        '',
-        '.vs-input {',
-        '  inline-size: 5rem;',
-        '  padding: 0.25rem 0.5rem;',
-        '  border: 1px solid #d4d4d8;',
-        '  border-radius: 6px;',
-        '  background: #ffffff;',
-        '  font: inherit;',
-        '}',
-        '',
-        '.vs-btn {',
-        '  padding: 0.3125rem 0.75rem;',
-        '  border: 1px solid #d4d4d8;',
-        '  border-radius: 6px;',
-        '  background: #ffffff;',
-        '  font-size: 0.75rem;',
-        '  font-weight: 600;',
-        '  cursor: pointer;',
-        '}',
-        '',
-        '.vs-btn:hover {',
-        '  background: #f4f4f5;',
-        '}',
-        '',
-        '.vs-btn--primary {',
-        '  background: #18181b;',
-        '  border-color: #18181b;',
-        '  color: #fafafa;',
-        '}',
-        '',
-        '.vs-btn:disabled {',
-        '  opacity: 0.5;',
-        '  cursor: default;',
-        '}',
-        '',
-      ]
-      : []),
+  );
+
+  if (includeControls) {
+    lines.push(
+      '.vs-app {',
+      '  display: flex;',
+      '  flex-direction: column;',
+      windowMode ? '  min-block-size: 100dvh;' : '  block-size: 100dvh;',
+      '  background: #fafafa;',
+      '  color: #18181b;',
+      '  font-family: system-ui, sans-serif;',
+      '}',
+      '',
+      '.vs-toolbar {',
+      '  display: flex;',
+      '  flex-wrap: wrap;',
+      '  align-items: center;',
+      '  gap: 0.75rem 1rem;',
+      '  padding: 0.5rem 1rem;',
+      '  background: #e4e4e7;',
+      '  border-bottom: 1px solid #d4d4d8;',
+      '  flex: none;',
+      '}',
+      '',
+      '.vs-title {',
+      '  font-size: 0.875rem;',
+      '  font-weight: 800;',
+      '  text-transform: uppercase;',
+      '  letter-spacing: 0.1em;',
+      '}',
+      '',
+      '.vs-status {',
+      '  display: flex;',
+      '  gap: 1rem;',
+      '  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;',
+      '  font-size: 0.6875rem;',
+      '  opacity: 0.6;',
+      '}',
+      '',
+      '.vs-actions {',
+      '  display: flex;',
+      '  align-items: center;',
+      '  gap: 0.5rem;',
+      '  margin-inline-start: auto;',
+      '}',
+      '',
+      '.vs-field {',
+      '  display: flex;',
+      '  align-items: center;',
+      '  gap: 0.375rem;',
+      '  font-size: 0.75rem;',
+      '  font-weight: 600;',
+      '}',
+      '',
+      '.vs-input {',
+      '  inline-size: 5rem;',
+      '  padding: 0.25rem 0.5rem;',
+      '  border: 1px solid #d4d4d8;',
+      '  border-radius: 6px;',
+      '  background: #ffffff;',
+      '  font: inherit;',
+      '}',
+      '',
+      '.vs-btn {',
+      '  padding: 0.3125rem 0.75rem;',
+      '  border: 1px solid #d4d4d8;',
+      '  border-radius: 6px;',
+      '  background: #ffffff;',
+      '  font-size: 0.75rem;',
+      '  font-weight: 600;',
+      '  cursor: pointer;',
+      '}',
+      '',
+      '.vs-btn:hover {',
+      '  background: #f4f4f5;',
+      '}',
+      '',
+      '.vs-btn--primary {',
+      '  background: #18181b;',
+      '  border-color: #18181b;',
+      '  color: #fafafa;',
+      '}',
+      '',
+      '.vs-btn:disabled {',
+      '  opacity: 0.5;',
+      '  cursor: default;',
+      '}',
+      '',
+      '.vs-link {',
+      '  font-size: 0.75rem;',
+      '  font-weight: 600;',
+      '  color: inherit;',
+      '}',
+      '',
+    );
+  }
+
+  lines.push(
     '.vs-viewport {',
-    '  flex: 1 1 auto;',
-    '  min-block-size: 0;',
+    '  block-size: 400px;',
+    '  inline-size: 100%;',
     '}',
   );
 
@@ -1387,15 +1378,6 @@ function componentScript(state: ConfiguratorState, derived: ConfiguratorDerived)
     lines.push('');
   }
 
-  lines.push('// --- Scroll target ---');
-  lines.push('const scrollTarget = ref(100);');
-  lines.push('');
-  lines.push('function scrollToTarget() {');
-  lines.push(state.direction === 'horizontal'
-    ? "  virtualScrollRef.value?.scrollToIndex(null, scrollTarget.value, { behavior: 'smooth' });"
-    : "  virtualScrollRef.value?.scrollToIndex(scrollTarget.value, null, { behavior: 'smooth' });");
-  lines.push('}');
-  lines.push('');
   lines.push(configScriptComponent(state, derived));
   lines.push('</script>');
 
@@ -1582,15 +1564,6 @@ function composableScript(state: ConfiguratorState, derived: ConfiguratorDerived
   lines.push('}');
   lines.push('');
 
-  lines.push('// --- Scroll target ---');
-  lines.push('const scrollTarget = ref(100);');
-  lines.push('');
-  lines.push('function scrollToTarget() {');
-  lines.push(state.direction === 'horizontal'
-    ? "  scrollToIndex(null, scrollTarget.value, { behavior: 'smooth' });"
-    : "  scrollToIndex(scrollTarget.value, null, { behavior: 'smooth' });");
-  lines.push('}');
-
   if (state.itemSizeMode === 'dynamic' && state.direction !== 'horizontal') {
     lines.push('');
     lines.push('// --- Measure dynamic item sizes with ResizeObserver ---');
@@ -1641,9 +1614,8 @@ function composableScript(state: ConfiguratorState, derived: ConfiguratorDerived
 function sfcTemplate(state: ConfiguratorState, derived: ConfiguratorDerived, composable: boolean): string {
   const lines: string[] = [
     '<template>',
-    '  <div class="vs-app">',
+    '  <div class="vs-demo">',
   ];
-  lines.push(toolbarTemplate(state, composable));
   lines.push(virtualScrollTemplate(state, derived, composable));
   lines.push('  </div>', '</template>');
   return join(lines);
@@ -2188,7 +2160,7 @@ function penBasePayload(state: ConfiguratorState, js: string, jsPreProcessor: Co
   return {
     title: 'Virtual Scroll - Configurator Demo',
     html: penTemplate(state, derived),
-    css: stylesBlock(state, derived, false, false),
+    css: stylesBlock(state, derived, false, true),
     js,
     jsPreProcessor,
     jsExternal: [ CDN_VUE, CDN_VS_JS ],
@@ -2576,21 +2548,7 @@ function generateTableSfc(state: ConfiguratorState, composableTab: boolean): str
   lines.push('</script>');
   lines.push('');
   lines.push('<template>');
-  lines.push('  <div class="vs-app">');
-  lines.push('    <header class="vs-toolbar">');
-  lines.push('      <h1 class="vs-title">Virtual Scroll Table Demo</h1>');
-  lines.push('      <div v-if="scrollDetails" class="vs-status">');
-  lines.push(`        <span>{{ ${ statusExpression({ ...state, direction: 'vertical' }) } }}</span>`);
-  lines.push('      </div>');
-  lines.push('      <div class="vs-actions">');
-  if (state.restoreOnPrepend) {
-    lines.push('        <button type="button" class="vs-btn" @click="prependItems">Prepend 5</button>');
-  }
-  lines.push('        <button type="button" class="vs-btn" @click="virtualScrollRef?.scrollToIndex(ITEM_COUNT - 1, null, { align: \'end\' })">Jump to end</button>');
-  lines.push(`        <a href="${ GITHUB_REPO }" target="_blank" rel="noopener" class="vs-link">GitHub</a>`);
-  lines.push('      </div>');
-  lines.push('    </header>');
-  lines.push('');
+  lines.push('  <div class="vs-demo">');
   lines.push('    <VirtualScrollTable');
   lines.push('      ref="virtualScrollRef"');
   lines.push('      v-bind="config"');
@@ -2639,31 +2597,14 @@ function generateTableSfc(state: ConfiguratorState, composableTab: boolean): str
   lines.push('');
   lines.push('<style scoped>');
   lines.push('body { margin: 0; }');
-  lines.push('.vs-app {');
-  lines.push('  display: flex;');
-  lines.push('  flex-direction: column;');
-  lines.push('  block-size: 100dvh;');
+  lines.push('.vs-demo {');
+  lines.push('  block-size: 400px;');
   lines.push('  background: #fafafa;');
   lines.push('  color: #18181b;');
   lines.push('  font-family: system-ui, sans-serif;');
   lines.push('}');
-  lines.push('.vs-toolbar {');
-  lines.push('  display: flex;');
-  lines.push('  align-items: center;');
-  lines.push('  gap: 0.75rem 1rem;');
-  lines.push('  padding: 0.5rem 1rem;');
-  lines.push('  background: #e4e4e7;');
-  lines.push('  border-bottom: 1px solid #d4d4d8;');
-  lines.push('  flex: none;');
-  lines.push('}');
-  lines.push('.vs-title { font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }');
-  lines.push('.vs-status { font-family: ui-monospace, monospace; font-size: 0.6875rem; opacity: 0.6; }');
-  lines.push('.vs-actions { margin-inline-start: auto; display: flex; gap: 0.5rem; align-items: center; }');
-  lines.push('.vs-btn { padding: 0.25rem 0.75rem; border: 1px solid #a1a1aa; border-radius: 0.375rem; background: #fff; font-size: 0.75rem; font-weight: 600; cursor: pointer; }');
-  lines.push('.vs-link { font-size: 0.75rem; font-weight: 700; color: #2563eb; text-decoration: none; }');
   lines.push('.vs-table {');
-  lines.push('  flex: 1;');
-  lines.push('  min-block-size: 0;');
+  lines.push('  block-size: 400px;');
   lines.push('  border-collapse: separate;');
   lines.push('  border-spacing: 0;');
   lines.push('  background: #fff;');
@@ -2888,6 +2829,16 @@ function generateTablePen(state: ConfiguratorState, isTs = false): CodePenPayloa
 // ---------------------------------------------------------------------------
 
 /** Shared demo card styles (SFC scoped block and CodePen CSS). */
+const MASONRY_SFC_CSS = [
+  'body { margin: 0; }',
+  '.vs-demo { block-size: 400px; background: #fafafa; color: #18181b; font-family: system-ui, sans-serif; }',
+  '.vs-masonry { block-size: 400px; }',
+  '.vs-card { position: relative; box-sizing: border-box; block-size: 100%; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.625rem; border-radius: 0.5rem; border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); overflow: hidden; }',
+  '.vs-card-badge { align-self: flex-start; padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: rgba(255, 255, 255, 0.55); font-family: ui-monospace, monospace; font-size: 0.625rem; font-weight: 800; }',
+  '.vs-card-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.75rem; line-height: 1.4; }',
+  '.vs-card-meta { margin-block-start: auto; font-family: ui-monospace, monospace; font-size: 0.625rem; opacity: 0.75; }',
+].join('\n');
+
 const MASONRY_DEMO_CSS = [
   'body { margin: 0; }',
   '.vs-app { display: flex; flex-direction: column; block-size: 100dvh; background: #fafafa; color: #18181b; font-family: system-ui, sans-serif; }',
@@ -2963,18 +2914,7 @@ function generateMasonrySfc(state: ConfiguratorState, composableTab: boolean): s
   lines.push('</script>');
   lines.push('');
   lines.push('<template>');
-  lines.push('  <div class="vs-app">');
-  lines.push('    <header class="vs-toolbar">');
-  lines.push('      <h1 class="vs-title">Virtual Scroll Masonry Demo</h1>');
-  lines.push('      <div v-if="scrollDetails" class="vs-status">');
-  lines.push('        <span>cards {{ scrollDetails.range.start }}-{{ scrollDetails.range.end }} · {{ scrollDetails.items.length }} mounted</span>');
-  lines.push('      </div>');
-  lines.push('      <div class="vs-actions">');
-  lines.push('        <button type="button" class="vs-btn" @click="masonryRef?.scrollToIndex(ITEM_COUNT - 1, { align: \'end\' })">Jump to end</button>');
-  lines.push(`        <a href="${ GITHUB_REPO }" target="_blank" rel="noopener" class="vs-link">GitHub</a>`);
-  lines.push('      </div>');
-  lines.push('    </header>');
-  lines.push('');
+  lines.push('  <div class="vs-demo">');
   lines.push('    <VirtualScrollMasonry ref="masonryRef" v-bind="config" class="vs-masonry" @scroll="onScroll">');
   lines.push('      <template #item="{ item, index, height }">');
   lines.push(`        <div class="vs-card" :style="{ backgroundColor: \`hsl(\${ (index * 137.5) % 360 }, 60%, 78%)\` }">`);
@@ -2988,7 +2928,7 @@ function generateMasonrySfc(state: ConfiguratorState, composableTab: boolean): s
   lines.push('</template>');
   lines.push('');
   lines.push('<style scoped>');
-  lines.push(MASONRY_DEMO_CSS);
+  lines.push(MASONRY_SFC_CSS);
   lines.push('</style>');
   lines.push('');
   return join(lines);

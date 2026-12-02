@@ -1,20 +1,18 @@
 <script lang="ts" generics="T">
   import type {
-    ItemSlotProps,
-    RenderedItem,
+    LoadDetails,
+    ScrollDetails,
     VirtualScrollComponentProps,
     VirtualScrollExtension,
-    VirtualScrollProps,
   } from '@pdanpdan/virtual-scroll-core';
+  import type { VirtualScrollbarView } from '@pdanpdan/virtual-scroll-core/internal';
 
-  import { createRenderModel } from '@pdanpdan/virtual-scroll-core';
-  import { ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
-  import { onMount } from 'svelte';
-
-  import { createVirtualScrollStore } from './store';
+  import { createVirtualScrollList, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
+  import { createEventDispatcher, onMount } from 'svelte';
+  import { writable } from 'svelte/store';
 
   /** Engine props; `container`/`hostRef` default to this component's host. */
-  export let props: VirtualScrollProps<T>;
+  export let props: VirtualScrollComponentProps<T>;
   /** Extra extensions, fixed for the lifetime of the engine. */
   export let extensions: VirtualScrollExtension<T>[] = [];
   /** Class applied to the scroll container. */
@@ -26,13 +24,30 @@
   /** Content rendered instead of the items while `loading` is true. */
   export let loadingContent: unknown = undefined;
 
-  let host: HTMLDivElement | undefined;
+  const dispatch = createEventDispatcher<{
+    scroll: ScrollDetails<T>;
+    visibleRangeChange: { start: number; end: number; colStart: number; colEnd: number; };
+    itemActivate: { index: number; item: T | undefined; };
+    load: { direction: 'vertical' | 'horizontal'; details: LoadDetails; };
+  }>();
 
-  const store = createVirtualScrollStore<T>({
-    props: () => engineProps(),
-    extensions,
+  const controller = createVirtualScrollList<T>({
+    props,
+    ...(extensions.length > 0
+      ? { extensions }
+      : {}),
+    onScroll: (details) => dispatch('scroll', details),
+    onVisibleRangeChange: (range) => dispatch('visibleRangeChange', range),
+    onItemActivate: (index, item) => dispatch('itemActivate', { index, item }),
+    onLoad: (direction, details) => dispatch('load', { direction, details }),
   });
 
+  const snapshotStore = writable(controller.getSnapshot());
+  const unsubscribe = controller.subscribe(() => {
+    snapshotStore.set(controller.getSnapshot());
+  });
+
+  /** The overlay scrollbars stay a view over the current snapshot. */
   const scrollbars = new VirtualScrollListScrollbars({
     direction: 'vertical',
     virtualScrollbar: undefined,
@@ -43,27 +58,25 @@
     scaleY: 1,
     componentOffset: { x: 0, y: 0 },
     isRtl: false,
-    containerId: 'virtual-scroll',
+    containerId: controller.containerId,
     scrollDetails: {
       displayScrollOffset: { x: 0, y: 0 },
       displayViewportSize: { width: 0, height: 0 },
     },
-    scrollToOffset: () => {},
+    scrollToOffset: controller.scrollToOffset,
   });
 
   let scrollbarState: {
     show: boolean;
-    vertical: import('@pdanpdan/virtual-scroll-core/internal').VirtualScrollbarView | null;
-    horizontal: import('@pdanpdan/virtual-scroll-core/internal').VirtualScrollbarView | null;
+    vertical: VirtualScrollbarView | null;
+    horizontal: VirtualScrollbarView | null;
   } = { show: false, vertical: null, horizontal: null };
 
-  function engineProps(): VirtualScrollProps<T> {
-    return {
-      ...props,
-      container: props.container ?? host,
-      hostRef: host,
-    };
-  }
+  let host: HTMLElement | undefined;
+  let wrapper: HTMLElement | undefined;
+  let headerNode: HTMLElement | undefined;
+  let footerNode: HTMLElement | undefined;
+  let loadingNode: HTMLElement | undefined;
 
   function css(style: Record<string, string | number | undefined>): string {
     return Object.entries(style)
@@ -72,57 +85,54 @@
       .join(';');
   }
 
-  function slotProps(item: RenderedItem<T>): ItemSlotProps<T> {
+  function itemAction(node: Element, index: number) {
+    controller.setItemRef(node, index);
     return {
-      item: item.item,
-      index: item.index,
-      offset: item.offset,
-      columnRange: store.engine.columnRange.value,
-      gap: props.gap ?? 0,
-      columnGap: props.columnGap ?? 0,
-      getItemAriaProps: () => ({
-        'aria-posinset': item.index + 1,
-        'aria-setsize': props.items.length,
-      }),
-      getColumnWidth: store.engine.getColumnWidth,
-      getCellAriaProps: (colIndex: number) => ({
-        'aria-colindex': colIndex + 1,
-      }),
-      isSticky: item.isSticky,
-      isStickyActive: item.isStickyActive,
-      isStickyActiveX: item.isStickyActiveX,
-      isStickyActiveY: item.isStickyActiveY,
+      update(nextIndex: number) {
+        if (nextIndex === index) {
+          return;
+        }
+        controller.setItemRef(null, index);
+        index = nextIndex;
+        controller.setItemRef(node, index);
+      },
+      destroy() {
+        controller.setItemRef(null, index);
+      },
     };
   }
 
-  // Keep the engine in sync with props and the bound host.
-  $: store.setProps(engineProps());
-
-  $: model = createRenderModel<T>({
-    props: engineProps(),
-    renderedItems: $store.renderedItems,
-    renderedVirtualWidth: $store.renderedVirtualWidth,
-    renderedVirtualHeight: $store.renderedVirtualHeight,
-    isHydrated: $store.isHydrated,
-    isRtl: $store.isRtl,
-    scrollDetails: $store.scrollDetails,
-  });
+  // Keep the controller in sync with prop changes.
+  $: controller.updateProps({ ...props });
 
   $: {
-    const snapshot = $store;
+    host;
+    wrapper;
+    headerNode;
+    footerNode;
+    loadingNode;
+    controller.setHost(host ?? null);
+    controller.setWrapper(wrapper ?? null);
+    controller.setHeader(headerNode ?? null);
+    controller.setFooter(footerNode ?? null);
+    controller.setLoading(loadingNode ?? null);
+  }
+
+  $: {
+    const snapshot = $snapshotStore;
     scrollbars.update({
       direction: props.direction ?? 'vertical',
-      virtualScrollbar: (props as VirtualScrollComponentProps<T>).virtualScrollbar,
+      virtualScrollbar: props.virtualScrollbar,
       isWindowContainer: snapshot.isWindowContainer,
       renderedWidth: snapshot.renderedWidth,
       renderedHeight: snapshot.renderedHeight,
-      scaleX: snapshot.scaleX,
-      scaleY: snapshot.scaleY,
+      scaleX: controller.engine.scaleX.value,
+      scaleY: controller.engine.scaleY.value,
       componentOffset: snapshot.componentOffset,
       isRtl: snapshot.isRtl,
-      containerId: 'virtual-scroll',
+      containerId: controller.containerId,
       scrollDetails: snapshot.scrollDetails,
-      scrollToOffset: store.engine.scrollToOffset,
+      scrollToOffset: controller.scrollToOffset,
     });
     scrollbarState = {
       show: scrollbars.show,
@@ -133,22 +143,30 @@
 
   onMount(() => {
     ensureVirtualScrollbarStyles();
-    // Bind the host before mounting: the engine attaches its scroll listener to
-    // the container that exists at mount time.
-    store.setProps(engineProps());
-    store.mount();
-    return store.destroy;
+    controller.updateProps({ ...props });
+    controller.mount();
+    return () => {
+      unsubscribe();
+      controller.unmount();
+    };
   });
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- the scrollport itself must be focusable for keyboard scrolling -->
-<div
+<svelte:element
+  this={$snapshotStore.containerTag}
   bind:this={host}
+  id={$snapshotStore.containerId}
   class={[ className, scrollbarState.show ? 'virtual-scroll--hide-scrollbar' : '' ].filter(Boolean).join(' ') || undefined}
-  style={css(model.containerStyle)}
-  role="region"
-  aria-label={props.ariaLabel}
+  style={css($snapshotStore.containerStyle)}
+  role={$snapshotStore.containerRole}
   tabindex="0"
+  {...$snapshotStore.rootAriaProps}
+  on:keydown={(event: KeyboardEvent) => controller.handleKeyDown(event)}
+  on:pointerdown={(event: PointerEvent) => controller.handlePointerDown(event)}
+  on:pointermove={(event: PointerEvent) => controller.handlePointerMove(event)}
+  on:pointerup={(event: PointerEvent) => controller.handlePointerUp(event)}
+  on:pointercancel={(event: PointerEvent) => controller.handlePointerUp(event)}
 >
   {#if scrollbarState.show}
     <div
@@ -156,7 +174,7 @@
       style="position: sticky; inset-block-start: 0; inset-inline-start: 0; inline-size: 100%; block-size: 0; z-index: 30; pointer-events: none; overflow: visible"
     >
       <div
-        style="position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: {$store.scrollDetails.displayViewportSize.width}px; block-size: {$store.scrollDetails.displayViewportSize.height}px; transform: translate({-$store.componentOffset.x}px, {-$store.componentOffset.y}px); pointer-events: none"
+        style="position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: {$snapshotStore.scrollDetails.displayViewportSize.width}px; block-size: {$snapshotStore.scrollDetails.displayViewportSize.height}px; transform: translate({-$snapshotStore.componentOffset.x}px, {-$snapshotStore.componentOffset.y}px); pointer-events: none"
       >
         {#if scrollbarState.vertical}
           <div
@@ -197,29 +215,63 @@
       </div>
     </div>
   {/if}
-  {#if $$slots.header}
-    <slot name="header" />
-  {:else if header !== undefined}
-    {header}
+  {#if $$slots.header || header !== undefined}
+    <svelte:element this={$snapshotStore.headerTag} bind:this={headerNode} style={css($snapshotStore.headerStyle)}>
+      {#if $$slots.header}
+        <slot name="header" />
+      {:else}
+        {header}
+      {/if}
+    </svelte:element>
   {/if}
-  <div style={css(model.wrapperStyle)} role="list">
-    {#if props.loading && ($$slots.loading || loadingContent !== undefined)}
+  <svelte:element
+    this={$snapshotStore.wrapperTag}
+    bind:this={wrapper}
+    style={css($snapshotStore.wrapperStyle)}
+    role={$snapshotStore.wrapperRole}
+    {...$snapshotStore.wrapperAriaProps}
+  >
+    {#each $snapshotStore.renderedItems as item (item.index)}
+      <svelte:element
+        this={$snapshotStore.itemTag}
+        use:itemAction={item.index}
+        style={css(controller.getItemStyle(item))}
+        {...controller.getItemAttrs(item.index)}
+      >
+        <slot
+          {item}
+          index={item.index}
+          isActive={item.index === $snapshotStore.activeIndex}
+          columnRange={$snapshotStore.slotColumnRange}
+          getColumnWidth={controller.getColumnWidth}
+          columnGap={props.columnGap ?? 0}
+          slotProps={controller.getItemSlotProps(item)}
+        />
+      </svelte:element>
+    {/each}
+  </svelte:element>
+  {#if $$slots.loading || loadingContent !== undefined}
+    <svelte:element
+      this={'div'}
+      bind:this={loadingNode}
+      style={css($snapshotStore.loadingStyle)}
+      aria-live="polite"
+      aria-atomic="true"
+    >
       {#if $$slots.loading}
         <slot name="loading" />
       {:else}
         {loadingContent}
       {/if}
-    {:else}
-      {#each $store.renderedItems as item (item.index)}
-        <div style={css(model.getItemStyle(item))} {...model.getItemAttrs(item)}>
-          <slot {item} index={item.index} slotProps={slotProps(item)} />
-        </div>
-      {/each}
-    {/if}
-  </div>
-  {#if $$slots.footer}
-    <slot name="footer" />
-  {:else if footer !== undefined}
-    {footer}
+    </svelte:element>
   {/if}
-</div>
+  {#if $$slots.footer || footer !== undefined}
+    <svelte:element this={$snapshotStore.footerTag} bind:this={footerNode} style={css($snapshotStore.footerStyle)}>
+      {#if $$slots.footer}
+        <slot name="footer" />
+      {:else}
+        {footer}
+      {/if}
+    </svelte:element>
+  {/if}
+</svelte:element>

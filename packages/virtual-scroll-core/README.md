@@ -9,7 +9,7 @@ Framework-independent virtual scrolling engine. The Vue, React, Solid, Svelte an
 - The render window, sticky/snapping/infinite-loading/prepend-restoration extensions.
 - Keyboard navigation, inertia, scrollbar geometry and the shared render model (styles + ARIA).
 
-It renders nothing. Adapters render the container, wrapper and items and spread the bags from `createRenderModel`.
+It renders nothing. Adapters render the container, wrapper and items from the snapshot of the shared component controllers (`createVirtualScrollList`, `createVirtualScrollTable`, `createVirtualScrollMasonry`), which build their styles and ARIA bags on `createRenderModel`.
 
 ## Install
 

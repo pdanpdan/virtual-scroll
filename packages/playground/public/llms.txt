@@ -30,14 +30,16 @@ pnpm add @pdanpdan/virtual-scroll-vue  # or -react, -solid, -svelte, -angular
 
 The adapters take the same core props and the same extension factories. Vue returns Vue refs; React uses
 `useSyncExternalStore`; Solid uses a snapshot signal; Svelte exposes a store; Angular exposes signals.
-Every adapter ships list, table and masonry components, virtual scrollbars and keyboard navigation; the
-list component remains a render-prop surface, while table and masonry are dedicated components.
+Every adapter ships list, table and masonry components, virtual scrollbars and keyboard navigation. The
+list component is the render-prop surface; table and masonry are dedicated components. All of them are
+built on the same core controllers, so the props, ARIA model and keyboard behavior match package to package.
 
-The Vue adapter needs its stylesheet once in the app entry. The React, Solid, Svelte and Angular
-components carry their layout in inline styles and inject the table and masonry rules themselves:
+The Vue adapter needs its stylesheet once in the app entry:
 ```ts
 import '@pdanpdan/virtual-scroll-vue/style.css';
 ```
+The React, Solid, Svelte and Angular components carry their layout in inline styles and inject the
+scrollbar and table rules themselves, so they need no stylesheet import.
 
 `@pdanpdan/virtual-scroll-vue/core` is the Vue lean entry for apps that only need virtualization: the
 same API compiled without the optional wiring (keyboard navigation, custom scrollbars, snapping, sticky

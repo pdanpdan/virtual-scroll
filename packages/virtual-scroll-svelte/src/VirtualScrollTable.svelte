@@ -244,7 +244,7 @@
             style={css(snapshot.getItemStyle(item, true))}
             {...snapshot.getItemAttrs(item.index)}
           >
-            <slot name="item" {item} index={item.index} slotProps={snapshot.getItemSlotProps(item)} isActive={item.index === snapshot.activeIndex} />
+            <slot name="item" item={item.item} index={item.index} slotProps={snapshot.getItemSlotProps(item)} isActive={item.index === snapshot.activeIndex} />
             {#if snapshot.isDebug}<td class="virtual-scroll-debug-info">#{item.index} ({Math.round(item.offset.x)}, {Math.round(item.offset.y)})</td>{/if}
           </tr>
         {/each}
@@ -281,7 +281,7 @@
           style={css(snapshot.getItemStyle(item, false))}
           {...snapshot.getItemAttrs(item.index)}
         >
-          <slot name="item" {item} index={item.index} slotProps={snapshot.getItemSlotProps(item)} isActive={item.index === snapshot.activeIndex} />
+          <slot name="item" item={item.item} index={item.index} slotProps={snapshot.getItemSlotProps(item)} isActive={item.index === snapshot.activeIndex} />
           {#if snapshot.isDebug}<td class="virtual-scroll-debug-info">#{item.index} ({Math.round(item.offset.x)}, {Math.round(item.offset.y)})</td>{/if}
         </tr>
       {/each}

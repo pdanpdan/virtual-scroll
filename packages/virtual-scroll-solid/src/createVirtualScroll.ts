@@ -5,7 +5,7 @@ import type {
   VirtualScrollSnapshot,
 } from '@pdanpdan/virtual-scroll-core';
 
-import { createVirtualScroll as createEngine } from '@pdanpdan/virtual-scroll-core';
+import { createVirtualScroll as createEngine, useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
 import { createEffect, createSignal, onSettled } from 'solid-js';
 
 /** Live snapshot plus the engine that produced it. */
@@ -26,7 +26,11 @@ export function createVirtualScroll<T = unknown>(
   props: () => VirtualScrollProps<T>,
   extensions: VirtualScrollExtension<T>[] = [],
 ): SolidVirtualScroll<T> {
-  const engine = createEngine<T>(props(), extensions);
+  const engine = createEngine<T>(props(), [
+    useRtlExtension<T>(),
+    useCoordinateScalingExtension<T>(),
+    ...extensions.filter((extension) => extension.name !== 'rtl' && extension.name !== 'coordinate-scaling'),
+  ]);
   const [ snapshot, setSnapshot ] = createSignal(engine.getSnapshot(), { equals: false });
 
   createEffect(() => props(), (next) => {

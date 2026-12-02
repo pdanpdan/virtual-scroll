@@ -24,6 +24,7 @@ export type {
   ScrollSnapshot,
   SnapshotsExtension,
   SnapshotsExtensionOptions,
+  VirtualScrollComponentProps,
   VirtualScrollEngine,
   VirtualScrollExtension,
   VirtualScrollMasonryComponentProps,
@@ -32,3 +33,5 @@ export type {
   VirtualScrollSnapshot,
   VirtualScrollTableComponentProps,
 } from '@pdanpdan/virtual-scroll-core';
+
+export { calculateItemStyle, getPaddingX, getPaddingY } from '@pdanpdan/virtual-scroll-core/internal';

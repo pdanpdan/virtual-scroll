@@ -58,6 +58,7 @@ export default defineConfig({
         // packages' type/build checks, not by the core engine threshold; keeping
         // them out mirrors the adapter packages themselves, which are outside
         // this coverage run.
+        'packages/virtual-scroll-core/src/list-controller.ts',
         'packages/virtual-scroll-core/src/table-controller.ts',
         'packages/virtual-scroll-core/src/masonry-controller.ts',
         'packages/virtual-scroll-core/src/table-styles.ts',

@@ -30,7 +30,7 @@ export function Demo() {
 }
 ```
 
-`renderItem(item, slot)` receives the data item and the engine slot props (`index`, `offset`, `columnRange`, sticky flags, ARIA helpers). The component renders a focusable scroll container, forwards a `ref` to the engine and emits `onScroll` / `onVisibleRangeChange`.
+`renderItem(item, slot)` receives the data item and the engine slot props (`index`, `offset`, `columnRange`, sticky flags, ARIA helpers). The component renders a focusable scroll container, forwards a `ref` to the engine and emits `onScroll`, `onVisibleRangeChange` and `onItemActivate`. The list also handles keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer` slots, the loading slot, snapping, infinite loading and prepend restoration; the built-in extensions are always on and an `extensions` prop appends to them.
 
 ## Hook
 
@@ -114,7 +114,7 @@ import { VirtualScrollbar } from '@pdanpdan/virtual-scroll-react';
 
 ## Extensions
 
-The package re-exports the core factories: `useRtlExtension`, `useSnappingExtension`, `useStickyExtension`, `useInfiniteLoadingExtension`, `usePrependRestorationExtension`, `useSnapshotsExtension`, `useCoordinateScalingExtension`.
+The package re-exports the core factories: `useRtlExtension`, `useSnappingExtension`, `useStickyExtension`, `useInfiniteLoadingExtension`, `usePrependRestorationExtension`, `useSnapshotsExtension`, `useCoordinateScalingExtension`. The component and the hook already include RTL, coordinate scaling, snapping, sticky, infinite-loading and prepend-restoration; pass `extensions` for anything else (snapshots, for example).
 
 ## License
 

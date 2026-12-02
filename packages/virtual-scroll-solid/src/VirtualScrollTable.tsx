@@ -117,6 +117,12 @@ export function VirtualScrollTable<T = unknown>(props: VirtualScrollTableProps<T
   });
 
   const direction = createMemo(() => engineProps().direction ?? 'vertical');
+  // Element identity depends only on flow mode; reading the whole snapshot in
+  // the body functions would recreate the <tbody> on every scroll and feed its
+  // ref back into the controller forever.
+  const isFlowTable = createMemo(() => snapshot().isFlowTable);
+  const flowSpacers = createMemo(() => snapshot().flowSpacers);
+  const flowColgroup = createMemo(() => snapshot().flowColgroup);
   const rootClass = createMemo(() => {
     const state = snapshot();
     return [
@@ -161,87 +167,79 @@ export function VirtualScrollTable<T = unknown>(props: VirtualScrollTableProps<T
     );
   };
 
-  const rows = () => (
-    <For each={snapshot().renderedItems}>
-      {(item) => (
-        <tr
-          ref={(node) => controller.setItemRef(node, item.index)}
-          class={[
-            'virtual-scroll-item',
-            item.isStickyActive ? 'virtual-scroll--sticky' : '',
-            item.index === snapshot().activeIndex
-              ? 'virtual-scroll--active'
-              : '',
-            snapshot().isDebug
-              ? 'virtual-scroll--debug'
-              : '',
-          ].filter(Boolean).join(' ')}
-          style={styleString(snapshot().getItemStyle(item, snapshot().isFlowTable))}
-          {...snapshot().getItemAttrs(item.index)}
-        >
-          {props.renderItem(item.item, snapshot().getItemSlotProps(item))}
-          {snapshot().isDebug && (
-            <div class="virtual-scroll-debug-info">
-              #
-              {item.index}
-              {' '}
-              (
-              {Math.round(item.offset.x)}
-              ,
-              {' '}
-              {Math.round(item.offset.y)}
-              )
-            </div>
-          )}
+  const body = () => (
+    <tbody
+      ref={(node) => controller.setWrapper(node)}
+      class={[ 'virtual-scroll-wrapper', props.wrapperClass ?? '' ].filter(Boolean).join(' ')}
+      style={styleString(snapshot().wrapperStyle)}
+    >
+      {!isFlowTable() && (
+        <tr class="virtual-scroll-spacer" style={styleString(snapshot().spacerStyle)}>
+          <td style="padding:0;border:none;height:inherit" />
         </tr>
       )}
-    </For>
-  );
-
-  const body = () => {
-    const state = snapshot();
-    const spacers = state.flowSpacers;
-    return (
-      <tbody
-        ref={(node) => controller.setWrapper(node)}
-        class={[ 'virtual-scroll-wrapper', props.wrapperClass ?? '' ].filter(Boolean).join(' ')}
-        style={styleString(state.wrapperStyle)}
-      >
-        {!state.isFlowTable && (
-          <tr class="virtual-scroll-spacer" style={styleString(state.spacerStyle)}>
-            <td style="padding:0;border:none;height:inherit" />
-          </tr>
-        )}
-        {state.isFlowTable && spacers && spacers.top > 0 && (
-          <tr class="virtual-scroll-spacer virtual-scroll-spacer--flow">
-            <td style={`height:${ spacers.top }px`} />
-          </tr>
-        )}
-        {rows()}
-        {state.isFlowTable && spacers && spacers.bottom > 0 && (
-          <tr class="virtual-scroll-spacer virtual-scroll-spacer--flow">
-            <td style={`height:${ spacers.bottom }px`} />
-          </tr>
-        )}
-        {props.loadingContent !== undefined && (
-          <div
-            ref={(node) => controller.setLoading(node)}
+      {isFlowTable() && (flowSpacers()?.top ?? 0) > 0 && (
+        <tr class="virtual-scroll-spacer virtual-scroll-spacer--flow">
+          <td style={`height:${ flowSpacers()!.top }px`} />
+        </tr>
+      )}
+      <For each={snapshot().renderedItems}>
+        {(item) => (
+          <tr
+            ref={(node) => controller.setItemRef(node, item.index)}
             class={[
-              'virtual-scroll-loading',
-              engineProps().loading
-                ? ''
-                : 'virtual-scroll-loading--hidden',
+              'virtual-scroll-item',
+              item.isStickyActive ? 'virtual-scroll--sticky' : '',
+              item.index === snapshot().activeIndex
+                ? 'virtual-scroll--active'
+                : '',
+              snapshot().isDebug
+                ? 'virtual-scroll--debug'
+                : '',
             ].filter(Boolean).join(' ')}
-            style={styleString(state.loadingStyle)}
-            aria-live="polite"
-            aria-atomic="true"
+            style={styleString(snapshot().getItemStyle(item, snapshot().isFlowTable))}
+            {...snapshot().getItemAttrs(item.index)}
           >
-            {props.loadingContent}
-          </div>
+            {props.renderItem(item.item, snapshot().getItemSlotProps(item))}
+            {snapshot().isDebug && (
+              <div class="virtual-scroll-debug-info">
+                #
+                {item.index}
+                {' '}
+                (
+                {Math.round(item.offset.x)}
+                ,
+                {' '}
+                {Math.round(item.offset.y)}
+                )
+              </div>
+            )}
+          </tr>
         )}
-      </tbody>
-    );
-  };
+      </For>
+      {isFlowTable() && (flowSpacers()?.bottom ?? 0) > 0 && (
+        <tr class="virtual-scroll-spacer virtual-scroll-spacer--flow">
+          <td style={`height:${ flowSpacers()!.bottom }px`} />
+        </tr>
+      )}
+      {props.loadingContent !== undefined && (
+        <div
+          ref={(node) => controller.setLoading(node)}
+          class={[
+            'virtual-scroll-loading',
+            engineProps().loading
+              ? ''
+              : 'virtual-scroll-loading--hidden',
+          ].filter(Boolean).join(' ')}
+          style={styleString(snapshot().loadingStyle)}
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {props.loadingContent}
+        </div>
+      )}
+    </tbody>
+  );
 
   const head = () => props.header !== undefined
     ? (
@@ -276,8 +274,7 @@ export function VirtualScrollTable<T = unknown>(props: VirtualScrollTableProps<T
     : null;
 
   const tableBody = () => {
-    const state = snapshot();
-    if (!state.isFlowTable) {
+    if (!isFlowTable()) {
       return (
         <>
           {head()}
@@ -292,13 +289,15 @@ export function VirtualScrollTable<T = unknown>(props: VirtualScrollTableProps<T
         class={[
           'virtual-scroll-flow-table',
           'virtual-scroll--flow',
-          state.flowColgroup ? 'virtual-scroll--flow-fixed' : '',
+          flowColgroup()
+            ? 'virtual-scroll--flow-fixed'
+            : '',
         ].filter(Boolean).join(' ')}
-        style={styleString(state.flowTableStyle)}
+        style={styleString(snapshot().flowTableStyle)}
       >
-        {state.flowColgroup && (
+        {flowColgroup() && (
           <colgroup>
-            <For each={state.flowColgroup}>
+            <For each={flowColgroup()!}>
               {(width) => <col style={`width:${ width }px`} />}
             </For>
           </colgroup>

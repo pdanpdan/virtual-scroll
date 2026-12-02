@@ -1,27 +1,28 @@
-import type { AfterViewInit, ElementRef, OnChanges, OnDestroy } from '@angular/core';
+import type { AfterViewChecked, AfterViewInit, OnChanges, OnDestroy } from '@angular/core';
 import type {
   ItemSlotProps,
+  LoadDetails,
   RenderedItem,
+  ScrollDetails,
   VirtualScrollComponentProps,
   VirtualScrollExtension,
-  VirtualScrollProps,
 } from '@pdanpdan/virtual-scroll-core';
+import type { VirtualScrollListController } from '@pdanpdan/virtual-scroll-core/internal';
 
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ContentChild,
-  inject,
-  Injector,
+  ElementRef,
+  EventEmitter,
   Input,
+  Output,
+  signal,
   TemplateRef,
   ViewChild,
 } from '@angular/core';
-import { createRenderModel } from '@pdanpdan/virtual-scroll-core';
-import { ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
-
-import { createVirtualScrollStore } from './store';
+import { createVirtualScrollList, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
 
 let nextId = 0;
 
@@ -42,10 +43,19 @@ let nextId = 0;
   template: `
     <div
       #host
-      [attr.id]="containerId"
+      [attr.id]="snapshot().containerId"
       [class]="rootClass()"
-      [attr.style]="styleString(renderModel().containerStyle)"
+      [attr.style]="styleString(snapshot().containerStyle)"
       tabindex="0"
+      [attr.role]="snapshot().containerRole"
+      [attr.aria-label]="snapshot().rootAriaProps['aria-label']"
+      [attr.aria-labelledby]="snapshot().rootAriaProps['aria-labelledby']"
+      [attr.aria-busy]="snapshot().rootAriaProps['aria-busy']"
+      (keydown)="controller.handleKeyDown($event)"
+      (pointerdown)="controller.handlePointerDown($event)"
+      (pointermove)="controller.handlePointerMove($event)"
+      (pointerup)="controller.handlePointerUp($event)"
+      (pointercancel)="controller.handlePointerUp($event)"
     >
       @if (scrollbarView.show) {
         <div
@@ -106,98 +116,157 @@ let nextId = 0;
           </div>
         </div>
       }
-      <ng-container *ngTemplateOutlet="headerTemplate ?? null"></ng-container>
+
+      @if (headerTemplate) {
+        <div #header [attr.style]="styleString(snapshot().headerStyle)">
+          <ng-container *ngTemplateOutlet="headerTemplate"></ng-container>
+        </div>
+      }
+
       <div
-        [attr.style]="styleString(renderModel().wrapperStyle)"
-        role="list"
-        [attr.aria-rowcount]="props.items.length"
+        #wrapper
+        [class]="wrapperClass()"
+        [attr.style]="styleString(snapshot().wrapperStyle)"
+        [attr.role]="snapshot().wrapperRole"
+        [attr.aria-activedescendant]="snapshot().wrapperAriaProps['aria-activedescendant']"
+        [attr.aria-orientation]="snapshot().wrapperAriaProps['aria-orientation']"
+        [attr.aria-rowcount]="snapshot().wrapperAriaProps['aria-rowcount']"
+        [attr.aria-colcount]="snapshot().wrapperAriaProps['aria-colcount']"
+        [attr.aria-setsize]="snapshot().wrapperAriaProps['aria-setsize']"
       >
-        @if (props.loading && loadingTemplate) {
-          <ng-container *ngTemplateOutlet="loadingTemplate"></ng-container>
-        } @else {
-          @for (item of snapshot().renderedItems; track item.index) {
-            <div
-              [attr.style]="styleString(renderModel().getItemStyle(item))"
-              [attr.data-index]="item.index"
-              role="listitem"
-            >
-              <ng-container
-                *ngTemplateOutlet="itemTemplate ?? null; context: { $implicit: item.item, index: item.index, slot: slotProps(item) }"
-              ></ng-container>
-            </div>
-          }
+        @for (item of snapshot().renderedItems; track item.index) {
+          <div
+            [attr.id]="itemAttrs(item.index)['id']"
+            [attr.data-index]="item.index"
+            [attr.role]="itemAttrs(item.index)['role']"
+            [attr.aria-setsize]="itemAttrs(item.index)['aria-setsize']"
+            [attr.aria-posinset]="itemAttrs(item.index)['aria-posinset']"
+            [attr.aria-rowindex]="itemAttrs(item.index)['aria-rowindex']"
+            [attr.style]="styleString(controller.getItemStyle(item))"
+          >
+            <ng-container
+              *ngTemplateOutlet="itemTemplate ?? null; context: { $implicit: item.item, item: item.item, index: item.index, slot: slotProps(item), isActive: item.index === snapshot().activeIndex, columnRange: snapshot().slotColumnRange, getColumnWidth: controller.getColumnWidth, columnGap: props.columnGap ?? 0 }"
+            ></ng-container>
+          </div>
         }
       </div>
-      <ng-container *ngTemplateOutlet="footerTemplate ?? null"></ng-container>
+
+      @if (loadingTemplate) {
+        <div
+          #loading
+          [attr.style]="styleString(snapshot().loadingStyle)"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <ng-container *ngTemplateOutlet="loadingTemplate"></ng-container>
+        </div>
+      }
+
+      @if (footerTemplate) {
+        <div #footer [attr.style]="styleString(snapshot().footerStyle)">
+          <ng-container *ngTemplateOutlet="footerTemplate"></ng-container>
+        </div>
+      }
     </div>
   `,
 })
-export class VirtualScrollComponent<T = unknown> implements AfterViewInit, OnChanges, OnDestroy {
-  /** Engine props; `container`/`hostRef` default to this component's host. */
-  @Input({ required: true }) props!: VirtualScrollProps<T>;
+export class VirtualScrollComponent<T = unknown> implements AfterViewInit, AfterViewChecked, OnChanges, OnDestroy {
+  /** Engine props; the controller binds its own host, wrapper, header and footer. */
+  @Input({ required: true }) props!: VirtualScrollComponentProps<T>;
   /** Extra extensions, fixed for the lifetime of the engine. */
   @Input() extensions: VirtualScrollExtension<T>[] = [];
+  /** Class applied to the scroll container. */
+  @Input() className = '';
+  /** Class applied to the items wrapper. */
+  @Input() wrapperClassName = '';
+
+  /** Emits after every scroll. */
+  @Output() readonly scroll = new EventEmitter<ScrollDetails<T>>();
+  /** Emits when the visible range changes. */
+  @Output() readonly visibleRangeChange = new EventEmitter<{ start: number; end: number; colStart: number; colEnd: number; }>();
+  /** Emits when an item is activated from the keyboard. */
+  @Output() readonly itemActivate = new EventEmitter<{ index: number; item: T | undefined; }>();
+  /** Emits when an infinite-loading threshold is crossed. */
+  @Output() readonly load = new EventEmitter<{ direction: 'vertical' | 'horizontal'; details: LoadDetails; }>();
 
   @ContentChild('item', { read: TemplateRef }) itemTemplate?: TemplateRef<{
     $implicit: T | undefined;
+    item: T | undefined;
     index: number;
     slot: ItemSlotProps<T>;
+    isActive: boolean;
   }>;
 
   @ContentChild('header', { read: TemplateRef }) headerTemplate?: TemplateRef<unknown>;
   @ContentChild('footer', { read: TemplateRef }) footerTemplate?: TemplateRef<unknown>;
   @ContentChild('loading', { read: TemplateRef }) loadingTemplate?: TemplateRef<unknown>;
 
-  @ViewChild('host') host?: ElementRef<HTMLDivElement>;
+  @ViewChild('host', { read: ElementRef }) host?: ElementRef<HTMLDivElement>;
+  @ViewChild('wrapper', { read: ElementRef }) wrapper?: ElementRef<HTMLDivElement>;
+  @ViewChild('header', { read: ElementRef }) headerEl?: ElementRef<HTMLDivElement>;
+  @ViewChild('footer', { read: ElementRef }) footerEl?: ElementRef<HTMLDivElement>;
+  @ViewChild('loading', { read: ElementRef }) loadingEl?: ElementRef<HTMLDivElement>;
 
   readonly containerId = `virtual-scroll-${ ++nextId }`;
 
-  private readonly injector = inject(Injector);
+  readonly controller: VirtualScrollListController<T>;
 
-  private readonly store = createVirtualScrollStore<T>({
-    props: { items: [] },
-    injector: this.injector,
-  });
+  readonly snapshot;
 
-  readonly snapshot = this.store.snapshot;
+  private readonly scrollbars: VirtualScrollListScrollbars;
 
-  private readonly scrollbars = new VirtualScrollListScrollbars({
-    direction: 'vertical',
-    virtualScrollbar: undefined,
-    isWindowContainer: false,
-    renderedWidth: 0,
-    renderedHeight: 0,
-    scaleX: 1,
-    scaleY: 1,
-    componentOffset: { x: 0, y: 0 },
-    isRtl: false,
-    containerId: this.containerId,
-    scrollDetails: {
-      displayScrollOffset: { x: 0, y: 0 },
-      displayViewportSize: { width: 0, height: 0 },
-    },
-    scrollToOffset: () => {},
-  });
+  private unsubscribe?: () => void;
+  private itemIndexes = new Set<number>();
 
   constructor() {
     ensureVirtualScrollbarStyles();
+    this.controller = createVirtualScrollList<T>({
+      props: { items: [] },
+      containerId: this.containerId,
+      ...(this.extensions.length > 0
+        ? { extensions: this.extensions }
+        : {}),
+      onScroll: (details) => this.scroll.emit(details),
+      onVisibleRangeChange: (range) => this.visibleRangeChange.emit(range),
+      onLoad: (direction, details) => this.load.emit({ direction, details }),
+      onItemActivate: (index, item) => this.itemActivate.emit({ index, item }),
+    });
+    this.snapshot = signal(this.controller.getSnapshot());
+    this.unsubscribe = this.controller.subscribe(() => this.snapshot.set(this.controller.getSnapshot()));
+    this.scrollbars = new VirtualScrollListScrollbars({
+      direction: 'vertical',
+      virtualScrollbar: undefined,
+      isWindowContainer: false,
+      renderedWidth: 0,
+      renderedHeight: 0,
+      scaleX: 1,
+      scaleY: 1,
+      componentOffset: { x: 0, y: 0 },
+      isRtl: false,
+      containerId: this.containerId,
+      scrollDetails: {
+        displayScrollOffset: { x: 0, y: 0 },
+        displayViewportSize: { width: 0, height: 0 },
+      },
+      scrollToOffset: () => {},
+    });
   }
 
   get scrollbarView() {
     const snapshot = this.snapshot();
     this.scrollbars.update({
-      direction: (this.props as VirtualScrollComponentProps<T>)?.direction ?? 'vertical',
-      virtualScrollbar: (this.props as VirtualScrollComponentProps<T>)?.virtualScrollbar,
+      direction: this.props?.direction ?? 'vertical',
+      virtualScrollbar: this.props?.virtualScrollbar,
       isWindowContainer: snapshot.isWindowContainer,
       renderedWidth: snapshot.renderedWidth,
       renderedHeight: snapshot.renderedHeight,
-      scaleX: snapshot.scaleX,
-      scaleY: snapshot.scaleY,
+      scaleX: this.controller.engine.scaleX.value,
+      scaleY: this.controller.engine.scaleY.value,
       componentOffset: snapshot.componentOffset,
       isRtl: snapshot.isRtl,
       containerId: this.containerId,
       scrollDetails: snapshot.scrollDetails,
-      scrollToOffset: this.store.engine.scrollToOffset,
+      scrollToOffset: this.controller.scrollToOffset,
     });
     return {
       show: this.scrollbars.show,
@@ -209,56 +278,43 @@ export class VirtualScrollComponent<T = unknown> implements AfterViewInit, OnCha
   rootClass(): string {
     return [
       this.scrollbarView.show ? 'virtual-scroll--hide-scrollbar' : '',
+      this.className,
     ].filter(Boolean).join(' ');
   }
 
+  wrapperClass(): string {
+    return [ 'virtual-scroll-wrapper', this.wrapperClassName ].filter(Boolean).join(' ');
+  }
+
   ngOnChanges(): void {
-    this.store.setProps(this.engineProps());
+    if (this.props) {
+      this.controller.updateProps(this.props);
+    }
   }
 
   ngAfterViewInit(): void {
-    this.store.setProps(this.engineProps());
+    this.syncRefs();
+    this.controller.updateProps(this.props ?? { items: [] } as VirtualScrollComponentProps<T>);
+    this.controller.mount();
+    this.syncItems();
+  }
+
+  ngAfterViewChecked(): void {
+    this.syncRefs();
+    this.syncItems();
   }
 
   ngOnDestroy(): void {
-    this.store.destroy();
+    this.unsubscribe?.();
+    this.controller.unmount();
   }
 
-  renderModel() {
-    const snapshot = this.snapshot();
-    return createRenderModel<T>({
-      props: this.engineProps(),
-      renderedItems: snapshot.renderedItems,
-      renderedVirtualWidth: snapshot.renderedVirtualWidth,
-      renderedVirtualHeight: snapshot.renderedVirtualHeight,
-      isHydrated: snapshot.isHydrated,
-      isRtl: snapshot.isRtl,
-      scrollDetails: snapshot.scrollDetails,
-    }, this.containerId);
+  itemAttrs(index: number): Record<string, string | number | undefined> {
+    return this.controller.getItemAttrs(index);
   }
 
   slotProps(item: RenderedItem<T>): ItemSlotProps<T> {
-    const props = this.engineProps();
-    return {
-      item: item.item,
-      index: item.index,
-      offset: item.offset,
-      columnRange: this.store.engine.columnRange.value,
-      gap: props.gap ?? 0,
-      columnGap: props.columnGap ?? 0,
-      getItemAriaProps: () => ({
-        'aria-posinset': item.index + 1,
-        'aria-setsize': props.items.length,
-      }),
-      getColumnWidth: this.store.engine.getColumnWidth,
-      getCellAriaProps: (colIndex: number) => ({
-        'aria-colindex': colIndex + 1,
-      }),
-      isSticky: item.isSticky,
-      isStickyActive: item.isStickyActive,
-      isStickyActiveX: item.isStickyActiveX,
-      isStickyActiveY: item.isStickyActiveY,
-    };
+    return this.controller.getItemSlotProps(item);
   }
 
   styleString(style: Record<string, string | number | undefined>): string {
@@ -268,17 +324,32 @@ export class VirtualScrollComponent<T = unknown> implements AfterViewInit, OnCha
       .join(';');
   }
 
-  private engineProps(): VirtualScrollProps<T> {
-    const props = this.props ?? { items: [] } as VirtualScrollProps<T>;
+  private syncRefs(): void {
+    this.controller.setHost(this.host?.nativeElement ?? null);
+    this.controller.setWrapper(this.wrapper?.nativeElement ?? null);
+    this.controller.setHeader(this.headerEl?.nativeElement ?? null);
+    this.controller.setFooter(this.footerEl?.nativeElement ?? null);
+    this.controller.setLoading(this.loadingEl?.nativeElement ?? null);
+  }
+
+  private syncItems(): void {
     const host = this.host?.nativeElement;
-    return {
-      ...props,
-      ...(props.container || !host
-        ? {}
-        : { container: host }),
-      ...(host
-        ? { hostRef: host }
-        : {}),
-    };
+    if (!host) {
+      return;
+    }
+    const seen = new Set<number>();
+    for (const element of host.querySelectorAll<HTMLElement>('.virtual-scroll-wrapper > [data-index]')) {
+      const index = Number(element.dataset.index);
+      if (Number.isInteger(index)) {
+        seen.add(index);
+        this.controller.setItemRef(element, index);
+      }
+    }
+    for (const index of this.itemIndexes) {
+      if (!seen.has(index)) {
+        this.controller.setItemRef(null, index);
+      }
+    }
+    this.itemIndexes = seen;
   }
 }

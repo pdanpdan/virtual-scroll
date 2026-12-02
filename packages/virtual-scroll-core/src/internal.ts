@@ -28,6 +28,12 @@ export type {
   VirtualScrollMasonryScrollbar,
   VirtualScrollMasonrySnapshot,
 } from './masonry-controller';
+export { createVirtualScrollList } from './list-controller';
+export type {
+  CreateVirtualScrollListOptions,
+  VirtualScrollListController,
+  VirtualScrollListSnapshot,
+} from './list-controller';
 export { createVirtualScrollTable } from './table-controller';
 export { ensureVirtualScrollTableStyles, VIRTUAL_SCROLL_TABLE_CSS } from './table-styles';
 export type {
