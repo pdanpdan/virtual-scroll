@@ -1,0 +1,1 @@
+function e(e){let t=e;return function(){return t=t*16807%0x7fffffff,t/0x7fffffff}}export{e as t};
