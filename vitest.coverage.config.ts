@@ -28,7 +28,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    isolate: false,
     testTimeout: 10000,
     include: [
       'packages/virtual-scroll-core/tests/**/*.test.ts',
