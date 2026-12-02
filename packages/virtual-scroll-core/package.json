@@ -1,7 +1,7 @@
 {
   "name": "@pdanpdan/virtual-scroll-core",
   "type": "module",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Framework-independent virtual scrolling engine used by the Vue, React, Solid, Svelte and Angular adapters",
   "author": {
     "name": "Dan Popescu",

@@ -1,7 +1,7 @@
 {
   "name": "@pdanpdan/virtual-scroll-solid",
   "type": "module",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Virtual scrolling for Solid, built on the framework-independent @pdanpdan/virtual-scroll-core engine.",
   "author": "Dan Popescu <pdan.popescu@gmail.com>",
   "license": "MIT",

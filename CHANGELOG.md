@@ -1,5 +1,16 @@
 # Changelog
 
+# [2.4.0](https://github.com/pdanpdan/virtual-scroll/compare/v2.3.0...v2.4.0) (2026-12-02)
+
+### Bug Fixes
+
+* drive every adapter list and table from the core scroll controller ([e70af01](https://github.com/pdanpdan/virtual-scroll/commit/e70af017047c7377b013b490792a94f9a66e975c))
+
+### Features
+
+* **adapters:** add React, Solid, Svelte and Angular support ([ca7683e](https://github.com/pdanpdan/virtual-scroll/commit/ca7683eb6f7ba803975fe441fd444f2d659f6565))
+* add a React CodePen output to the configurator ([37193fc](https://github.com/pdanpdan/virtual-scroll/commit/37193fc671443d442fd67bb9ac3683212cca9316))
+
 # [2.3.0](https://github.com/pdanpdan/virtual-scroll/compare/v2.2.0...v2.3.0) (2026-10-29)
 
 ### Bug Fixes
