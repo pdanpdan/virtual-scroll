@@ -79,7 +79,8 @@ describe('build output layout', () => {
     const publicTypes = readFileSync(resolve(distDir, 'index.d.ts'), 'utf8');
     const internalTypes = readFileSync(resolve(distDir, 'internal.d.ts'), 'utf8');
 
-    expect(internalTypes).toContain('\'./utils/virtual-scroll-logic\'');
+    expect(internalTypes).toContain('\'@pdanpdan/virtual-scroll-core/internal\'');
+    expect(internalTypes).not.toContain('../virtual-scroll-core/src');
     expect(publicTypes).not.toContain('virtual-scroll-logic');
     expect(publicTypes).not.toContain('ScrollTargetParams');
 
@@ -88,7 +89,8 @@ describe('build output layout', () => {
     expect(publicTypes).not.toContain('useVirtualScrollSizes');
 
     // ...but the structure it builds on stays public.
-    expect(publicTypes).toContain('fenwick-tree');
+    expect(publicTypes).toContain('FenwickTree');
+    expect(publicTypes).toContain('\'@pdanpdan/virtual-scroll-core\'');
   });
 
   it('publishes the engine internals from the internal bundle', async () => {

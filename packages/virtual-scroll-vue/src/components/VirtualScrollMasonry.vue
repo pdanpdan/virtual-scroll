@@ -1,11 +1,11 @@
 <script setup lang="ts" generic="T">
 import type { MasonryRenderedItem, MasonryScrollDetails, VirtualScrollbarProps, VirtualScrollMasonryComponentProps, VirtualScrollMasonryProps } from '../types';
 
+import { scrollbarOffsetToVirtual } from '@pdanpdan/virtual-scroll-core/internal';
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 
 import { useVirtualScrollMasonry } from '../composables/useVirtualScrollMasonry';
 import { DEFAULT_MASONRY_GAP, DEFAULT_MASONRY_MAX_COLUMNS, DEFAULT_MASONRY_MIN_COLUMNS, DEFAULT_MASONRY_SEGMENT_SIZE, DEFAULT_MASONRY_TARGET_COLUMN_WIDTH } from '../types';
-import { scrollbarOffsetToVirtual } from '../utils/virtual-scroll-logic';
 import VirtualScrollbar from './VirtualScrollbar.vue';
 
 /**

@@ -3,6 +3,7 @@ import type { VirtualScrollExtension } from '../../src/extensions';
 import type { ScrollDirection, VirtualScrollProps } from '../../src/types';
 import type { MockItem } from '../test-helper';
 
+import { BROWSER_MAX_SIZE } from '@pdanpdan/virtual-scroll-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
@@ -12,7 +13,6 @@ import { usePrependRestorationExtension } from '../../src/extensions/prepend-res
 import { useRtlExtension } from '../../src/extensions/rtl';
 import { useSnappingExtension } from '../../src/extensions/snapping';
 import { useStickyExtension } from '../../src/extensions/sticky';
-import { BROWSER_MAX_SIZE } from '../../src/utils/scroll';
 import { clearMocks, mockItems, setup, setupMocks } from '../test-helper';
 
 /**

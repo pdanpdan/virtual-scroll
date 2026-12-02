@@ -12,6 +12,7 @@ export default defineConfig({
     dts({
       tsconfigPath: resolve(import.meta.dirname, 'tsconfig.app.json'),
       entryRoot: resolve(import.meta.dirname, 'src'),
+      pathsToAliases: false,
     }),
   ],
   css: {

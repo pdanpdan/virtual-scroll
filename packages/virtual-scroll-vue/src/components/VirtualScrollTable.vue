@@ -20,12 +20,12 @@ import type {
 } from '../types';
 import type { VNodeChild } from 'vue';
 
+import { getPaddingY } from '@pdanpdan/virtual-scroll-core/internal';
 import { computed, nextTick, onBeforeUnmount, ref, toRefs, watch } from 'vue';
 
 import { buildScrollbarSlotProps, useVirtualScrollbar } from '../composables/useVirtualScrollbar';
 import { useVirtualScrollComponent } from '../composables/useVirtualScrollComponent';
 import { DEFAULT_BUFFER, DEFAULT_LOAD_DISTANCE } from '../types';
-import { getPaddingY } from '../utils/scroll';
 import VirtualScrollbar from './VirtualScrollbar.vue';
 
 export interface Props<T = unknown> extends VirtualScrollTableComponentProps<T> {}

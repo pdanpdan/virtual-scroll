@@ -21,6 +21,8 @@ jobs:
           runtime: node@24
           cache: true
       - run: pnpm test:all
+      - name: Build the engine for the size gate
+        run: pnpm --filter @pdanpdan/virtual-scroll-core build
       - name: Bundle size and tree-shaking gate
         run: pnpm --filter @pdanpdan/virtual-scroll-vue size
       - name: Vitest Coverage Report

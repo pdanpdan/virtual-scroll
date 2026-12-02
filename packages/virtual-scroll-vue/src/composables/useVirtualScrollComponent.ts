@@ -8,6 +8,7 @@ import type {
 } from '../types';
 import type { MaybeRefOrGetter } from 'vue';
 
+import { calculateItemStyle, getPaddingX, getPaddingY, isWindowLike, scrollbarOffsetToVirtual } from '@pdanpdan/virtual-scroll-core/internal';
 import { computed, nextTick, ref, toValue, useId, watch } from 'vue';
 
 import {
@@ -18,8 +19,6 @@ import {
   useSnappingExtension,
   useStickyExtension,
 } from '../extensions/all';
-import { getPaddingX, getPaddingY, isWindowLike } from '../utils/scroll';
-import { calculateItemStyle, scrollbarOffsetToVirtual } from '../utils/virtual-scroll-logic';
 import { useLiveRegion } from './useLiveRegion';
 import { useVirtualScroll } from './useVirtualScroll';
 import { buildScrollbarSlotProps, useVirtualScrollbar } from './useVirtualScrollbar';

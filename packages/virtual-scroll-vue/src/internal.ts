@@ -12,17 +12,59 @@
  */
 export { useVirtualScrollSizes } from './composables/useVirtualScrollSizes';
 export type { UseVirtualScrollSizesProps } from './composables/useVirtualScrollSizes';
-export * from './utils/fenwick-tree';
-export * from './utils/masonry-layout';
-export * from './utils/scroll';
-export * from './utils/virtual-scroll-logic';
+export {
+  BROWSER_MAX_SIZE,
+  calculateAxisSize,
+  calculateColumnRange,
+  calculateIndexAt,
+  calculateInertiaStep,
+  calculateInstantaneousVelocity,
+  calculateItemPosition,
+  calculateItemsChange,
+  calculateItemStyle,
+  calculateOffsetAt,
+  calculatePrependCount,
+  calculateRange,
+  calculateRangeSize,
+  calculateRenderedSize,
+  calculateScale,
+  calculateScrollTarget,
+  calculateSSROffsets,
+  calculateStickyItem,
+  calculateTotalSize,
+  displayToVirtual,
+  FenwickTree,
+  findItemIndex,
+  findPrevStickyIndex,
+  getPaddingX,
+  getPaddingY,
+  isBody,
+  isElement,
+  isItemVisible,
+  isScrollableElement,
+  isScrollToIndexOptions,
+  isWindow,
+  isWindowLike,
+  MasonryLayout,
+  resolveSnap,
+  scrollbarOffsetToVirtual,
+  scrollTo,
+  takeItemsSnapshot,
+  virtualToDisplay,
+} from '@pdanpdan/virtual-scroll-core/internal';
 export type {
+  ColumnGeometry,
   ColumnRangeParams,
   ItemPositionParams,
+  ItemsChange,
+  ItemsSnapshot,
   ItemStyleParams,
+  MasonryLayoutOptions,
+  PlacedItem,
   RangeParams,
   ScrollTargetParams,
   ScrollTargetResult,
+  SnapResult,
   StickyParams,
   TotalSizeParams,
 } from '@pdanpdan/virtual-scroll-core/internal';

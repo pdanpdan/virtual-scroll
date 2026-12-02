@@ -51,8 +51,7 @@ export type { ExtensionContext, VirtualScrollExtension } from './extensions/inde
 
 /* ------------------------------- Types & constants ------------------------------ */
 
-export { BROWSER_MAX_SIZE } from './utils/scroll';
-export { FenwickTree } from './utils/fenwick-tree';
+export { BROWSER_MAX_SIZE, FenwickTree } from '@pdanpdan/virtual-scroll-core';
 export {
   DEFAULT_BUFFER,
   DEFAULT_COLUMN_WIDTH,
