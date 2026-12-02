@@ -1,5 +1,8 @@
 # @pdanpdan/virtual-scroll-react
 
+[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-react.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react)
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-react.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+
 Render-prop virtual scroller for React, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll container, wrapper and item offsets; `renderItem` returns the markup for one row.
 
 ## Install
@@ -115,6 +118,13 @@ import { VirtualScrollbar } from '@pdanpdan/virtual-scroll-react';
 ## Extensions
 
 The package re-exports the core factories: `useRtlExtension`, `useSnappingExtension`, `useStickyExtension`, `useInfiniteLoadingExtension`, `usePrependRestorationExtension`, `useSnapshotsExtension`, `useCoordinateScalingExtension`. The component and the hook already include RTL, coordinate scaling, snapping, sticky, infinite-loading and prepend-restoration; pass `extensions` for anything else (snapshots, for example).
+
+## Links
+
+- **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-react](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react)
+- **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License
 

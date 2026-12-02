@@ -1,5 +1,8 @@
 # @pdanpdan/virtual-scroll-core
 
+[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-core.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-core.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+
 Framework-independent virtual scrolling engine. The Vue, React, Solid, Svelte and Angular packages wrap this engine; use it directly only when you are building another adapter.
 
 ## What it owns
@@ -76,6 +79,13 @@ Pass them as the second argument to `createVirtualScroll`. Extensions create the
 ## Internals
 
 The pure `calculate*` layer, DOM scroll helpers, masonry layout, sizing composable, observer wiring, keyboard/inertia/scrollbar controllers and their parameter types are published from `@pdanpdan/virtual-scroll-core/internal` without a compatibility guarantee.
+
+## Links
+
+- **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-core](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
+- **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License
 

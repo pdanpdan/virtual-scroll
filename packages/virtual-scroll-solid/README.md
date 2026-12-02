@@ -1,5 +1,8 @@
 # @pdanpdan/virtual-scroll-solid
 
+[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-solid.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid)
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-solid.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+
 Render-prop virtual scroller for Solid, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; `renderItem` returns the markup for one row. It also handles keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, the loading slot, snapping, infinite loading and prepend restoration; an `extensions` prop appends to the built-in set.
 
 ## Install
@@ -112,6 +115,13 @@ import { VirtualScrollbar } from '@pdanpdan/virtual-scroll-solid';
   scrollToOffset={(offset) => setScrollTop(offset)}
 />
 ```
+
+## Links
+
+- **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-solid](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid)
+- **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License
 

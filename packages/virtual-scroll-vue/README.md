@@ -1,9 +1,9 @@
 # @pdanpdan/virtual-scroll-vue
 
-Virtual scrolling for Vue 3, built on `@pdanpdan/virtual-scroll-core`: only the rows that are on screen are in the DOM, whether the list holds a hundred items or ten million.
+[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-vue.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-vue.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
 
-[![NPM Version](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-vue.svg)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)
-[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-vue.svg)](../../LICENSE)
+Virtual scrolling for Vue 3, built on `@pdanpdan/virtual-scroll-core`: only the rows that are on screen are in the DOM, whether the list holds a hundred items or ten million.
 
 **Documentation and live examples: [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)** - that site is the manual: every feature is a running example with the code next to it.
 
@@ -52,7 +52,7 @@ Ten thousand rows, with about twenty in the DOM at any moment. Replace `:item-si
 
 - **Configurator / code generator:** [pdanpdan.github.io/virtual-scroll/configurator](https://pdanpdan.github.io/virtual-scroll/configurator/)
 - **Comparison with other Vue 3 libraries:** [pdanpdan.github.io/virtual-scroll/compare](https://pdanpdan.github.io/virtual-scroll/compare/)
-- **Documentation for LLMs:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) ([in the repository](../playground/public/llms.txt))
+- **Documentation for LLMs:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) ([in the repository](https://github.com/pdanpdan/virtual-scroll/blob/main/packages/playground/public/llms.txt))
 - **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-vue](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)
 - **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 

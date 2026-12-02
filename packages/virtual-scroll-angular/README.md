@@ -1,5 +1,8 @@
 # @pdanpdan/virtual-scroll-angular
 
+[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-angular.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-angular.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+
 Standalone virtual scroller for Angular, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; an `#item` `ng-template` renders one row.
 
 ## Install
@@ -113,6 +116,13 @@ export class DemoComponent {}
   [scrollToOffset]="setScrollTop"
 />
 ```
+
+## Links
+
+- **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-angular](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
+- **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License
 

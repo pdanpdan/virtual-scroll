@@ -1,17 +1,18 @@
 # virtual-scroll
 
+[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-vue.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-vue.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+
 Framework-independent virtual scrolling with adapters for Vue 3, React, Solid, Svelte and Angular. One engine owns the dual coordinate system, item measurement, render window and extensions; each adapter maps it to its framework's state primitive.
 
 | Package | Surface |
 |---|---|
-| [`@pdanpdan/virtual-scroll-core`](./packages/virtual-scroll-core) | Framework-independent engine, reactivity contract, extensions and render model |
-| [`@pdanpdan/virtual-scroll-vue`](./packages/virtual-scroll-vue) | Vue components, composables, table, masonry and scrollbar |
-| [`@pdanpdan/virtual-scroll-react`](./packages/virtual-scroll-react) | Render-prop component, `useVirtualScroll` and `VirtualScrollbar` |
-| [`@pdanpdan/virtual-scroll-solid`](./packages/virtual-scroll-solid) | Render-prop component, `createVirtualScroll` and `VirtualScrollbar` |
-| [`@pdanpdan/virtual-scroll-svelte`](./packages/virtual-scroll-svelte) | Component, `createVirtualScrollStore` and `VirtualScrollbar` |
-| [`@pdanpdan/virtual-scroll-angular`](./packages/virtual-scroll-angular) | Standalone component, `injectVirtualScroll` and `VirtualScrollbarComponent` |
-
-[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-vue.svg)](./LICENSE)
+| [`@pdanpdan/virtual-scroll-core`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core) | Framework-independent engine, reactivity contract, extensions and render model |
+| [`@pdanpdan/virtual-scroll-vue`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue) | Vue components, composables, table, masonry and scrollbar |
+| [`@pdanpdan/virtual-scroll-react`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react) | Render-prop component, `useVirtualScroll` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-solid`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid) | Render-prop component, `createVirtualScroll` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-svelte`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte) | Component, `createVirtualScrollStore` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-angular`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular) | Standalone component, `injectVirtualScroll` and `VirtualScrollbarComponent` |
 
 **Documentation and live examples: [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)** - every feature there is a running example with its code next to it. The [configurator](https://pdanpdan.github.io/virtual-scroll/configurator/) writes the snippet for the framework and options you pick.
 
@@ -57,12 +58,12 @@ What follows here is about working on this repository.
 
 This is a monorepo managed by `pnpm`.
 
-- **[`@pdanpdan/virtual-scroll-core`](./packages/virtual-scroll-core)**: Framework-independent engine, calculations and extensions.
-- **[`@pdanpdan/virtual-scroll-vue`](./packages/virtual-scroll-vue)**: Vue 3 adapter and components.
-- **[`@pdanpdan/virtual-scroll-react`](./packages/virtual-scroll-react)**: React adapter.
-- **[`@pdanpdan/virtual-scroll-solid`](./packages/virtual-scroll-solid)**: Solid adapter.
-- **[`@pdanpdan/virtual-scroll-svelte`](./packages/virtual-scroll-svelte)**: Svelte adapter.
-- **[`@pdanpdan/virtual-scroll-angular`](./packages/virtual-scroll-angular)**: Angular adapter.
+- **[`@pdanpdan/virtual-scroll-core`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)**: Framework-independent engine, calculations and extensions.
+- **[`@pdanpdan/virtual-scroll-vue`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)**: Vue 3 adapter and components.
+- **[`@pdanpdan/virtual-scroll-react`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react)**: React adapter.
+- **[`@pdanpdan/virtual-scroll-solid`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid)**: Solid adapter.
+- **[`@pdanpdan/virtual-scroll-svelte`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte)**: Svelte adapter.
+- **[`@pdanpdan/virtual-scroll-angular`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)**: Angular adapter.
 - **[`playground`](./packages/playground)**: Documentation and demonstration environment.
 
 ## Getting Started

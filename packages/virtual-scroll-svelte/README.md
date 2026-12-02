@@ -1,5 +1,8 @@
 # @pdanpdan/virtual-scroll-svelte
 
+[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-svelte.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte)
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-svelte.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+
 Virtual scroller for Svelte, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; the default slot renders one row.
 
 ## Install
@@ -99,6 +102,13 @@ The store drives the engine with Svelte's `tick()`, always runs RTL and coordina
   scrollToOffset={(offset) => (scrollTop = offset)}
 />
 ```
+
+## Links
+
+- **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-svelte](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte)
+- **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License
 
