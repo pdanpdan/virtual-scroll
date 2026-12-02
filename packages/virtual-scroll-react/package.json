@@ -1,7 +1,7 @@
 {
   "name": "@pdanpdan/virtual-scroll-react",
   "type": "module",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Virtual scrolling for React, built on the framework-independent @pdanpdan/virtual-scroll-core engine.",
   "author": "Dan Popescu <pdan.popescu@gmail.com>",
   "license": "MIT",

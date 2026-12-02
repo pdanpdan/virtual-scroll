@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.4.1](https://github.com/pdanpdan/virtual-scroll/compare/v2.4.0...v2.4.1) (2026-12-02)
+
+### Bug Fixes
+
+* isolate test files so global jsdom mocks cannot collide ([c356a9c](https://github.com/pdanpdan/virtual-scroll/commit/c356a9c472452a8e6b175958205bc0320f0f96b7))
+
 # [2.4.0](https://github.com/pdanpdan/virtual-scroll/compare/v2.3.0...v2.4.0) (2026-12-02)
 
 ### Bug Fixes
