@@ -39,6 +39,7 @@ export function VirtualScrollbar(props: VirtualScrollbarComponentProps) {
   }
   model.current.update(inputOf(props));
   const view = model.current.view;
+  const { tabindex, ...trackAttrs } = view.trackAttrs;
 
   useEffect(() => {
     ensureVirtualScrollbarStyles();
@@ -51,7 +52,10 @@ export function VirtualScrollbar(props: VirtualScrollbarComponentProps) {
         ...view.trackStyle,
         ...props.style,
       }}
-      {...view.trackAttrs}
+      {...trackAttrs}
+      tabIndex={typeof tabindex === 'number'
+        ? tabindex
+        : undefined}
       onMouseDown={(event) => view.onTrackMouseDown(event.nativeEvent)}
     >
       <div

@@ -43,15 +43,15 @@ export function VirtualScrollbar(props: VirtualScrollbarComponentProps) {
         ...props.style,
       }}
       {...view().trackAttrs}
-      onMouseDown={view().onTrackMouseDown}
+      onMouseDown={(event) => view().onTrackMouseDown(event)}
     >
       <div
         class={view().thumbClass}
         style={view().thumbStyle}
-        onPointerDown={view().onThumbPointerDown}
-        onPointerMove={view().onThumbPointerMove}
-        onPointerUp={view().onThumbPointerUp}
-        onPointerCancel={view().onThumbPointerCancel}
+        onPointerDown={(event) => view().onThumbPointerDown(event)}
+        onPointerMove={(event) => view().onThumbPointerMove(event)}
+        onPointerUp={(event) => view().onThumbPointerUp(event)}
+        onPointerCancel={(event) => view().onThumbPointerCancel(event)}
       />
     </div>
   );
