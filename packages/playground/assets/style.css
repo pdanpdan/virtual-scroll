@@ -351,6 +351,7 @@ body {
 }
 
 :not(pre) > code {
+  @apply bg-current/5 px-1 pt-[3px] pb-0 rounded-field;
   overflow-wrap: anywhere;
 }
 
@@ -451,7 +452,7 @@ body {
     }
   }
 }
-@utility docs-prop-header--accent {
+@utility docs-prop-header--slots {
   @apply border-accent/30 text-accent;
 }
 
@@ -470,16 +471,16 @@ body {
     }
   }
 }
-@utility docs-prop-subheader--primary {
+@utility docs-prop-subheader--properties {
   @apply text-primary opacity-100;
 }
-@utility docs-prop-subheader--secondary {
+@utility docs-prop-subheader--methods {
   @apply text-secondary opacity-100;
 }
 @utility docs-prop-name {
   @apply font-bold text-primary;
 }
-@utility docs-prop-name--secondary {
+@utility docs-method-name {
   @apply font-bold text-secondary;
 }
 
@@ -557,13 +558,19 @@ body {
   @apply app-card overflow-hidden;
 }
 
-@utility docs-usage-card--primary {
+@utility docs-usage-card--compiled {
   @apply border-primary/10;
 }
-@utility docs-usage-card--secondary {
+@utility docs-usage-card--source {
   @apply border-secondary/10;
 }
-@utility docs-usage-card--accent {
+@utility docs-usage-card--headless {
+  @apply border-secondary/10;
+}
+@utility docs-usage-card--cdn {
+  @apply border-accent/10;
+}
+@utility docs-usage-card--cdn-examples {
   @apply border-accent/10;
 }
 
@@ -574,13 +581,19 @@ body {
 @utility docs-usage-card-title {
   @apply card-title text-base @4xl:text-lg;
 }
-@utility docs-usage-card-title--primary {
+@utility docs-usage-card-title--compiled {
   @apply text-primary;
 }
-@utility docs-usage-card-title--secondary {
+@utility docs-usage-card-title--source {
   @apply text-secondary;
 }
-@utility docs-usage-card-title--accent {
+@utility docs-usage-card-title--headless {
+  @apply text-secondary;
+}
+@utility docs-usage-card-title--cdn {
+  @apply text-accent;
+}
+@utility docs-usage-card-title--cdn-examples {
   @apply text-accent;
 }
 
@@ -601,17 +614,11 @@ body {
 }
 
 @utility docs-method-card {
-  @apply app-card border-t-2 p-6 text-base-content/80;
-}
-@utility docs-method-card--secondary {
-  @apply border-secondary;
+  @apply app-card border-secondary p-6 text-base-content/80;
 }
 
 @utility docs-method-title {
-  @apply mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold;
-}
-@utility docs-method-title--secondary {
-  @apply text-secondary;
+  @apply mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold text-secondary;
 }
 
 @utility docs-link-grid {
@@ -622,30 +629,24 @@ body {
   @apply rounded-box border border-base-content/5 bg-base-300 p-4 transition-colors hover:bg-base-200;
 }
 
-@utility docs-link-title {
-  @apply text-xs font-bold;
-}
-@utility docs-link-title--primary {
-  @apply text-primary;
+@utility docs-property-name {
+  @apply text-xs font-bold text-primary;
 }
 @utility docs-link-description {
   @apply mt-1 text-[10px] opacity-60;
 }
 
 @utility docs-alert {
-  @apply card border-s-4 bg-base-300 p-6;
-}
-@utility docs-alert--warning {
-  @apply border-warning;
+  @apply card border-s-4 border-warning bg-base-300 p-6;
 }
 @utility docs-card {
   @apply card shadow-soft bg-base-300 p-4 @4xl:p-6;
 }
-@utility docs-card--accent {
-  @apply border-s-4 border-accent;
+@utility docs-card--slot {
+  @apply border-accent;
 }
-@utility docs-card--accent-thin {
-  @apply border-s-2 border-accent;
+@utility docs-card--utility {
+  @apply border-info;
 }
 
 /* --- Sheet --- */

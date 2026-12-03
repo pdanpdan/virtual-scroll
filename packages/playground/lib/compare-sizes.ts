@@ -15,7 +15,7 @@
 export const CONTENDERS_MEASURED_ON = '2026-10-29';
 
 /** This package's version, from its manifest, and the date the changelog gives it. */
-export const OURS_VERSION = '2.4.0';
+export const OURS_VERSION = '2.4.1';
 export const OURS_RELEASED = '2026-12-02';
 
 export const SIZES = {

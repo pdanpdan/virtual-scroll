@@ -61,7 +61,7 @@ export type UnwrapNestedRefs<T> = T extends Ref<infer V>
  * Host framework capabilities the engine uses.
  *
  * Every method is called during engine construction (or in the adapter's
- * lifecycle), so an instance can stay stateless — the Vue adapter passes Vue's
+ * lifecycle), so an instance can stay stateless; the Vue adapter passes Vue's
  * own functions directly.
  */
 export interface ReactivityInstance {

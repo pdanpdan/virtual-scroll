@@ -107,7 +107,7 @@ onUnmounted(() => {
         </p>
       </div>
 
-      <div class="docs-alert docs-alert--warning mb-8">
+      <div class="docs-alert mb-8">
         <h4 class="font-bold mb-2">Scroll performance &amp; scrollbar dragging</h4>
         <p class="opacity-90">
           Browsers throttle native scrollbar dragging: while the thumb is dragged, the scroll position advances in coarse per-frame steps. As a result, the content (and the virtualized items that follow it) can lag noticeably behind the thumb on large drags, even when the target area was already rendered.
@@ -601,9 +601,9 @@ export class DemoComponent {
         compiled component plus a hook, signal or store, and a `/source` TypeScript entry; their package READMEs show those entry points.
       </p>
       <div class="docs-usage-grid">
-        <div class="docs-usage-card docs-usage-card--primary">
+        <div class="docs-usage-card docs-usage-card--compiled">
           <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--primary">Compiled Component</h3>
+            <h3 class="docs-usage-card-title docs-usage-card-title--compiled">Compiled Component</h3>
             <p class="docs-usage-card-description">Recommended for most projects. Uses pre-compiled JavaScript.</p>
             <CodeBlock
               class="docs-code-block"
@@ -619,9 +619,9 @@ import &quot;@pdanpdan/virtual-scroll-vue/style.css&quot;;"
           </div>
         </div>
 
-        <div class="docs-usage-card docs-usage-card--secondary">
+        <div class="docs-usage-card docs-usage-card--source">
           <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--secondary">Original Vue SFC</h3>
+            <h3 class="docs-usage-card-title docs-usage-card-title--source">Original Vue SFC</h3>
             <p class="docs-usage-card-description">Import the source and compile it with your own toolchain.</p>
             <CodeBlock
               class="docs-code-block"
@@ -636,9 +636,9 @@ import &quot;@pdanpdan/virtual-scroll-vue/style.css&quot;;"
           </div>
         </div>
 
-        <div class="docs-usage-card docs-usage-card--secondary">
+        <div class="docs-usage-card docs-usage-card--headless">
           <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--secondary">Headless Composable</h3>
+            <h3 class="docs-usage-card-title docs-usage-card-title--headless">Headless Composable</h3>
             <p class="docs-usage-card-description">You render the markup: the composable hands back the window to mount and the scroll state.</p>
             <CodeBlock
               class="docs-code-block"
@@ -656,9 +656,9 @@ const { renderedItems, scrollDetails } = useVirtualScroll(props);"
           </div>
         </div>
 
-        <div class="docs-usage-card docs-usage-card--accent">
+        <div class="docs-usage-card docs-usage-card--cdn">
           <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--accent">CDN Usage</h3>
+            <h3 class="docs-usage-card-title docs-usage-card-title--cdn">CDN Usage</h3>
             <p class="docs-usage-card-description">Use directly in the browser without a build step.</p>
             <CodeBlock
               class="docs-code-block"
@@ -675,9 +675,9 @@ const { renderedItems, scrollDetails } = useVirtualScroll(props);"
           </div>
         </div>
 
-        <div class="docs-usage-card docs-usage-card--accent">
+        <div class="docs-usage-card docs-usage-card--cdn-examples">
           <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--accent">CDN Stand-alone Examples</h3>
+            <h3 class="docs-usage-card-title docs-usage-card-title--cdn-examples">CDN Stand-alone Examples</h3>
             <p class="docs-usage-card-description text-xs">Stand-alone HTML pages that load Vue and the library from a CDN.</p>
             <div class="flex-1 overflow-auto mt-2">
               <ul class="grid grid-cols-1 @3xl:grid-cols-2 gap-x-4 gap-y-1 text-sm @4xl:text-base">
@@ -986,7 +986,7 @@ const vs = useVirtualScroll(props, [
               <td><code class="docs-prop-name">itemRole</code></td>
               <td><code>string</code></td>
               <td>-</td>
-              <td>ARIA role for each item. Set to <code>'none'</code> to manually apply roles using <code>getItemAriaProps</code>.</td>
+              <td>ARIA role for each item. Set to <code>'none'</code> to manually apply roles using <code><a href="#method-getitemariaprops" class="link link-primary">getItemAriaProps</a></code>.</td>
             </tr>
           </tbody>
         </table>
@@ -1091,7 +1091,7 @@ const vs = useVirtualScroll(props, [
       </h3>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>Roles and attributes are set automatically, so screen readers can follow the virtualized content: lists, grids and also <code>tree</code>, <code>listbox</code> and <code>menu</code> roles.</p>
-        <p>With <a href="#props" class="link link-primary">keyboardActivation</a> in the item model - <code>'auto'</code> selects it for <code>listbox</code>, <code>menu</code> and <code>tree</code> - the container publishes <code>aria-activedescendant</code> pointing at the active item, and a polite live region announces the active position (<code>Item 21 of 100</code>) as it moves. <code>Enter</code>/<code>Space</code> and <code>handleItemActivate(index)</code> emit <code>itemActivate</code>. The attribute is set only while the active item is rendered; the index itself is kept and the reference returns when the item scrolls back into the window. When the list shrinks, the active index clamps to the last item. If a focused control inside a row unmounts, focus returns to the scroll container, unless another control already has focus.</p>
+        <p>With <a href="#props" class="link link-primary">keyboardActivation</a> in the item model - <code>'auto'</code> selects it for <code>listbox</code>, <code>menu</code> and <code>tree</code> - the container publishes <code>aria-activedescendant</code> pointing at the active item, and a polite live region announces the active position (<code>Item 21 of 100</code>) as it moves. <code>Enter</code>/<code>Space</code> and <code><a href="#method-handleitemactivate" class="link link-primary">handleItemActivate(index)</a></code> emit <code>itemActivate</code>. The attribute is set only while the active item is rendered; the index itself is kept and the reference returns when the item scrolls back into the window. When the list shrinks, the active index clamps to the last item. If a focused control inside a row unmounts, focus returns to the scroll container, unless another control already has focus.</p>
         <div class="docs-table-container">
           <table class="docs-table">
             <thead><tr><th>Role Prop</th><th>Default Item Role</th><th>Behavior</th></tr></thead>
@@ -1106,13 +1106,13 @@ const vs = useVirtualScroll(props, [
         </div>
       </div>
 
-      <h3 id="slots" class="docs-prop-header docs-prop-header--accent">
+      <h3 id="slots" class="docs-prop-header docs-prop-header--slots">
         <a href="#slots" aria-label="Link to Slots section">
           Slots
         </a>
       </h3>
       <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-4 mb-10">
-        <div class="docs-card docs-card--accent">
+        <div class="docs-card docs-card--slot">
           <h4 class="font-bold text-accent mb-2">#item</h4>
           <p class="text-xs @4xl:text-sm opacity-90 mb-2">Scoped slot for individual items.</p>
           <ul class="text-xs opacity-80 list-disc ps-5 space-y-1 text-base-content/80">
@@ -1121,7 +1121,7 @@ const vs = useVirtualScroll(props, [
             <li><code>isSticky: boolean</code>: <code>true</code> if the item is configured to be sticky via <code>stickyIndices</code>.</li>
             <li><code>isStickyActive: boolean</code>: <code>true</code> if the item is currently stuck at the threshold.</li>
             <li><code>isStickyActiveX / Y: boolean</code>: <code>true</code> if the item is stuck at the horizontal or vertical threshold.</li>
-            <li><code>isActive: boolean</code>: <code>true</code> for the item the keyboard navigation currently tracks as active (see <a href="#keyboard-navigation" class="link link-accent">Keyboard Navigation</a>). Nothing is active until the item model activates an item - the first arrow press does that - or <code>setActiveIndex</code> / <code>handleItemActivate</code> select one explicitly.</li>
+            <li><code>isActive: boolean</code>: <code>true</code> for the item the keyboard navigation currently tracks as active (see <a href="#keyboard-navigation" class="link link-accent">Keyboard Navigation</a>). Nothing is active until the item model activates an item - the first arrow press does that - or <code><a href="#method-setactiveindex" class="link link-primary">setActiveIndex</a></code> / <code><a href="#method-handleitemactivate" class="link link-primary">handleItemActivate</a></code> select one explicitly.</li>
             <li><code>offset: { x, y }</code>: Calculated physical position in display units (DU).</li>
             <li><code>columnRange: <a href="#column-range" class="link link-accent">ColumnRange</a></code>: Precise indices and paddings for visible columns.</li>
             <li><code>getColumnWidth: (index: number) => number</code>: Helper to get the calculated width of any column.</li>
@@ -1131,7 +1131,7 @@ const vs = useVirtualScroll(props, [
             <li><code>columnGap: number</code>: Horizontal gap between columns.</li>
           </ul>
         </div>
-        <div class="docs-card docs-card--accent">
+        <div class="docs-card docs-card--slot">
           <h4 class="font-bold text-accent mb-2">#scrollbar</h4>
           <p class="text-xs @4xl:text-sm opacity-90 mb-2">Scoped slot for custom scrollbar implementation.</p>
           <ul class="text-xs opacity-80 list-disc ps-5 space-y-1 text-base-content/80">
@@ -1158,11 +1158,11 @@ const vs = useVirtualScroll(props, [
             </li>
           </ul>
         </div>
-        <div class="docs-card docs-card--accent">
+        <div class="docs-card docs-card--slot">
           <h4 class="font-bold text-accent mb-2">#header / #footer</h4>
           <p class="text-xs @4xl:text-sm opacity-90">Content rendered above or below the virtualized items. Can be made sticky using the <code>stickyHeader</code> / <code>stickyFooter</code> props.</p>
         </div>
-        <div class="docs-card docs-card--accent">
+        <div class="docs-card docs-card--slot">
           <h4 class="font-bold text-accent mb-2">#loading</h4>
           <p class="text-xs @4xl:text-sm opacity-90">Always rendered when provided - hidden via the <code>virtual-scroll-loading--hidden</code> class (<code>visibility: hidden</code>) while <code>loading</code> is false - so it reserves its space and the <code>End</code> key can include its size in the scroll target. While <code>loading</code> is true, further <code>load</code> events are suppressed. Only provide the slot while a load is expected: once there is no more data, stop passing it (e.g. <code>v-if="hasMore"</code> on <code>&lt;template #loading&gt;</code>) so the reserved space disappears.</p>
         </div>
@@ -1440,150 +1440,150 @@ const vs = useVirtualScroll(props, [
         </p>
       </div>
 
-      <h4 id="properties" class="docs-prop-subheader docs-prop-subheader--primary">
+      <h4 id="properties" class="docs-prop-subheader docs-prop-subheader--properties">
         <a href="#properties" aria-label="Link to Properties section">
           Properties
         </a>
       </h4>
       <div class="docs-link-grid mb-8">
         <a href="#props" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">All Props</code>
+          <code class="docs-property-name">All Props</code>
           <p class="docs-link-description">All component props are available on the instance.</p>
         </a>
         <a href="#scroll-details" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">scrollDetails</code>
+          <code class="docs-property-name">scrollDetails</code>
           <p class="docs-link-description">Full reactive state of the virtualizer.</p>
         </a>
         <a href="#keyboard-navigation" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">activeIndex</code>
+          <code class="docs-property-name">activeIndex</code>
           <p class="docs-link-description">Index of the item tracked by keyboard navigation, <code>-1</code> when none.</p>
         </a>
         <a href="#column-range" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">columnRange</code>
+          <code class="docs-property-name">columnRange</code>
           <p class="docs-link-description">Visible column indices and paddings.</p>
         </a>
         <a href="#is-hydrated" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">isHydrated</code>
+          <code class="docs-property-name">isHydrated</code>
           <p class="docs-link-description">Mounted and ready for virtualization.</p>
         </a>
         <a href="#is-rtl" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">isRtl</code>
+          <code class="docs-property-name">isRtl</code>
           <p class="docs-link-description">Right-to-Left mode active.</p>
         </a>
         <a href="#scrollbar-slot-props" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">scrollbarPropsVertical</code>
+          <code class="docs-property-name">scrollbarPropsVertical</code>
           <p class="docs-link-description">Reactive vertical scrollbar properties.</p>
         </a>
         <a href="#scrollbar-slot-props" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">scrollbarPropsHorizontal</code>
+          <code class="docs-property-name">scrollbarPropsHorizontal</code>
           <p class="docs-link-description">Reactive horizontal scrollbar properties.</p>
         </a>
         <a href="#scale-factors" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">scaleX / scaleY</code>
+          <code class="docs-property-name">scaleX / scaleY</code>
           <p class="docs-link-description">Current coordinate scaling factors.</p>
         </a>
         <a href="#component-offset" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">componentOffset</code>
+          <code class="docs-property-name">componentOffset</code>
           <p class="docs-link-description">Absolute offset of the component within its container.</p>
         </a>
         <a href="#rendered-dimensions" class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">renderedWidth / renderedHeight</code>
+          <code class="docs-property-name">renderedWidth / renderedHeight</code>
           <p class="docs-link-description">Physical dimensions in DOM (clamped).</p>
         </a>
         <div class="docs-link-card">
-          <code class="docs-link-title docs-link-title--primary">wrapperRole / cellRole</code>
+          <code class="docs-property-name">wrapperRole / cellRole</code>
           <p class="docs-link-description">The ARIA roles currently applied to the wrapper and its cells.</p>
         </div>
       </div>
 
-      <h4 id="methods-2" class="docs-prop-subheader docs-prop-subheader--secondary">
+      <h4 id="methods-2" class="docs-prop-subheader docs-prop-subheader--methods">
         <a href="#methods-2" aria-label="Link to Methods section">
           Methods
         </a>
       </h4>
       <div class="docs-link-grid mb-10">
         <a href="#method-scrolltoindex" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">scrollToIndex()</code>
+          <code class="docs-method-name text-xs">scrollToIndex()</code>
           <p class="docs-link-description">Scroll to a specific row/column.</p>
         </a>
         <a href="#method-scrolltooffset" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">scrollToOffset()</code>
+          <code class="docs-method-name text-xs">scrollToOffset()</code>
           <p class="docs-link-description">Scroll to precise pixel position.</p>
         </a>
         <a href="#method-stopprogrammaticscroll" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">stopProgrammaticScroll()</code>
+          <code class="docs-method-name text-xs">stopProgrammaticScroll()</code>
           <p class="docs-link-description">Halt smooth scroll animations.</p>
         </a>
         <a href="#method-setactiveindex" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">setActiveIndex()</code>
+          <code class="docs-method-name text-xs">setActiveIndex()</code>
           <p class="docs-link-description">Set (<code>null</code> clears) the active item without scrolling.</p>
         </a>
         <a href="#method-handleitemactivate" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">handleItemActivate()</code>
+          <code class="docs-method-name text-xs">handleItemActivate()</code>
           <p class="docs-link-description">Mark an item active and emit <code>itemActivate</code>.</p>
         </a>
         <a href="#method-getcolumnwidth" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getColumnWidth()</code>
+          <code class="docs-method-name text-xs">getColumnWidth()</code>
           <p class="docs-link-description">Get calculated width of a column.</p>
         </a>
         <a href="#method-getrowheight" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getRowHeight()</code>
+          <code class="docs-method-name text-xs">getRowHeight()</code>
           <p class="docs-link-description">Get calculated height of a row.</p>
         </a>
         <a href="#method-getrowoffset" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getRowOffset()</code>
+          <code class="docs-method-name text-xs">getRowOffset()</code>
           <p class="docs-link-description">Get virtual offset of a row.</p>
         </a>
         <a href="#method-getcolumnoffset" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getColumnOffset()</code>
+          <code class="docs-method-name text-xs">getColumnOffset()</code>
           <p class="docs-link-description">Get virtual offset of a column.</p>
         </a>
         <a href="#method-getitemoffset" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getItemOffset()</code>
+          <code class="docs-method-name text-xs">getItemOffset()</code>
           <p class="docs-link-description">Get virtual offset of an item.</p>
         </a>
         <a href="#method-getitemsize" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getItemSize()</code>
+          <code class="docs-method-name text-xs">getItemSize()</code>
           <p class="docs-link-description">Get item size along scroll axis.</p>
         </a>
         <a href="#method-getrowindexat" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getRowIndexAt()</code>
+          <code class="docs-method-name text-xs">getRowIndexAt()</code>
           <p class="docs-link-description">Get row index at virtual offset.</p>
         </a>
         <a href="#method-getcolindexat" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getColumnIndexAt()</code>
+          <code class="docs-method-name text-xs">getColumnIndexAt()</code>
           <p class="docs-link-description">Get column index at virtual offset.</p>
         </a>
         <a href="#method-getitemariaprops" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getItemAriaProps()</code>
+          <code class="docs-method-name text-xs">getItemAriaProps()</code>
           <p class="docs-link-description">Get ARIA attributes for an item.</p>
         </a>
         <a href="#method-getcellariaprops" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">getCellAriaProps()</code>
+          <code class="docs-method-name text-xs">getCellAriaProps()</code>
           <p class="docs-link-description">Get ARIA attributes for a cell.</p>
         </a>
         <a href="#method-refresh" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">refresh()</code>
+          <code class="docs-method-name text-xs">refresh()</code>
           <p class="docs-link-description">Reset all dynamic measurements.</p>
         </a>
         <a href="#method-updatedirection" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">updateDirection()</code>
+          <code class="docs-method-name text-xs">updateDirection()</code>
           <p class="docs-link-description">Trigger RTL/LTR detection.</p>
         </a>
         <a href="#method-updatehostoffset" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">updateHostOffset()</code>
+          <code class="docs-method-name text-xs">updateHostOffset()</code>
           <p class="docs-link-description">Recalculate container position.</p>
         </a>
         <a href="#method-remeasureitem" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">remeasureItem()</code>
+          <code class="docs-method-name text-xs">remeasureItem()</code>
           <p class="docs-link-description">Re-read one rendered item.</p>
         </a>
         <a href="#method-updateitemsize" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">updateItemSize()</code>
+          <code class="docs-method-name text-xs">updateItemSize()</code>
           <p class="docs-link-description">Manually register measurement.</p>
         </a>
         <a href="#method-updateitemsizes" class="docs-link-card">
-          <code class="docs-prop-name--secondary text-xs">updateItemSizes()</code>
+          <code class="docs-method-name text-xs">updateItemSizes()</code>
           <p class="docs-link-description">Batch register measurements.</p>
         </a>
       </div>
@@ -1687,10 +1687,10 @@ const vs = useVirtualScroll(props, [
             <code>keyboardActivation: 'item'</code>). See <a href="#events" class="link link-primary font-bold">Events</a>.
           </li>
           <li>
-            <strong>Exposed instance (via ref)</strong>: the same methods and state - <code>scrollToIndex</code>,
-            <a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a>, <code>refresh</code>, <code>updateItemSizes</code>,
-            <code>stopProgrammaticScroll</code>, <code>scrollDetails</code>, <code>isHydrated</code>,
-            <code>getItemOffset</code>/<code>getItemSize</code> and the rest - plus table constants
+            <strong>Exposed instance (via ref)</strong>: the same methods and state - <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>,
+            <a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a>, <code><a href="#method-refresh" class="link link-primary">refresh</a></code>, <code><a href="#method-updateitemsizes" class="link link-primary">updateItemSizes</a></code>,
+            <code><a href="#method-stopprogrammaticscroll" class="link link-primary">stopProgrammaticScroll</a></code>, <code>scrollDetails</code>, <code>isHydrated</code>,
+            <code><a href="#method-getitemoffset" class="link link-primary">getItemOffset</a></code>/<code><a href="#method-getitemsize" class="link link-primary">getItemSize</a></code> and the rest - plus table constants
             (<code>isTable: true</code>, <code>itemTag: 'tr'</code>, <code>containerTag: 'table'</code>,
             <code>wrapperTag: 'tbody'</code>) and the table-only props it exposes
             (<code>flowTable</code>, <code>autoSizeColumns</code>, <code>columnWidths</code>) - not the tag props.
@@ -1731,7 +1731,7 @@ const vs = useVirtualScroll(props, [
         <p>
           <code>VirtualScrollMasonry</code> lays out a masonry grid inside a <strong>single</strong> native scroll
           container: columns are sized from the container width, each card goes to the shortest column, and only the
-          cards around the scroll position are mounted. A <code>scrollToIndex</code> target is computed without
+          cards around the scroll position are mounted. A <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code> target is computed without
           mounting the cards in between.
         </p>
         <p>
@@ -2380,8 +2380,8 @@ const {
             <a href="#virtual-scroll-masonry" class="link link-primary font-semibold">VirtualScrollMasonryProps</a>
             object (the component prop set plus <code>hostRef</code>). Returns <code>renderedCards</code>,
             <code>scrollDetails</code>, <code>columns</code>, <code>columnWidth</code>, <code>totalHeight</code>,
-            <code>totalHeightExact</code>, <code>scrollToIndex</code>, <code>scrollToOffset</code>,
-            <code>refresh</code> and the reactive <code>internalState</code> (scrollY, viewport size, scrolling
+            <code>totalHeightExact</code>, <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>, <code><a href="#method-scrolltooffset" class="link link-primary">scrollToOffset</a></code>,
+            <code><a href="#method-refresh" class="link link-primary">refresh</a></code> and the reactive <code>internalState</code> (scrollY, viewport size, scrolling
             flags) - see the
             <a href="#masonry-exposed" class="link link-primary font-semibold">component members</a> for the
             semantics of each member.
@@ -2744,8 +2744,8 @@ const {
             <li><a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a>: Scrolls to a pixel position. For the <code>End</code> key the composable requests extra range (<code>endExtraX</code> / <code>endExtraY</code> options) so the scroll clamp extends past the virtual content (the loading slot below the items).</li>
             <li><code>getLoadingSlotSize</code> (optional): Height of the loading slot. When provided, <code>End</code> includes it in the target so the last item plus the slot fit in the viewport.</li>
             <li><code>activationMode</code> (optional, accepts a ref or getter): <code>'viewport'</code> (default) scrolls the viewport only and tracks no active item; <code>'item'</code> moves a roving active item and exposes it through <code>activeIndex</code>/<code>isActive</code>/<code>aria-activedescendant</code>. The component derives it from the container role - see <a href="#props" class="link link-primary">keyboardActivation</a>.</li>
-            <li><code>onActivate</code> (optional): Called with the item index when the active item is activated - <code>Enter</code>/<code>Space</code> on the container, or an explicit <code>handleItemActivate</code> call. Never called in <code>'viewport'</code> mode.</li>
-            <li>The engine handles it drives - <code>props</code>, <code>scrollDetails</code>, <code>scrollToIndex</code>, <code>stopProgrammaticScroll</code> and the index/offset resolvers (<code>getRowHeight</code>, <code>getRowOffset</code>, <code>getItemOffset</code>, <code>getItemSize</code>, <code>getRowIndexAt</code>, <code>getColumnIndexAt</code>, etc.) - are the ones documented under <a href="#use-virtual-scroll" class="link link-primary">useVirtualScroll</a>.</li>
+            <li><code>onActivate</code> (optional): Called with the item index when the active item is activated - <code>Enter</code>/<code>Space</code> on the container, or an explicit <code><a href="#method-handleitemactivate" class="link link-primary">handleItemActivate</a></code> call. Never called in <code>'viewport'</code> mode.</li>
+            <li>The engine handles it drives - <code>props</code>, <code>scrollDetails</code>, <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>, <code><a href="#method-stopprogrammaticscroll" class="link link-primary">stopProgrammaticScroll</a></code> and the index/offset resolvers (<code><a href="#method-getrowheight" class="link link-primary">getRowHeight</a></code>, <code><a href="#method-getrowoffset" class="link link-primary">getRowOffset</a></code>, <code><a href="#method-getitemoffset" class="link link-primary">getItemOffset</a></code>, <code><a href="#method-getitemsize" class="link link-primary">getItemSize</a></code>, <code><a href="#method-getrowindexat" class="link link-primary">getRowIndexAt</a></code>, <code><a href="#method-getcolindexat" class="link link-primary">getColumnIndexAt</a></code>, etc.) - are the ones documented under <a href="#use-virtual-scroll" class="link link-primary">useVirtualScroll</a>.</li>
           </ul>
         </div>
 
@@ -2926,13 +2926,13 @@ const { setItemRef } = useVirtualScrollObservers({
             <code>internalScrollX</code>/<code>internalScrollY</code>, <code>isRtl</code>, <code>isScrolling</code>,
             <code>isProgrammaticScroll</code>, viewport size, <code>scaleX</code>/<code>scaleY</code>, scroll
             directions, relative scroll, and <code>isHydrated</code>); and the engine methods in
-            <code>methods</code> (<code>scrollToIndex</code>, <code>scrollToOffset</code>,
-            <code>updateDirection</code>, <code>getRowIndexAt</code>, <code>getColumnIndexAt</code>,
-            <code>getItemSize</code>, <code>getItemBaseSize</code>, <code>getItemOffset</code>,
-            <code>getColumnWidth</code>, <code>getColumnOffset</code>, <code>getItemRawOffset</code>,
-            <code>handleScrollCorrection</code>). On a grid the axis-specific resolvers differ:
-            <code>getItemSize</code>/<code>getItemOffset</code> describe rows and
-            <code>getColumnWidth</code>/<code>getColumnOffset</code> describe columns.
+            <code>methods</code> (<code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>, <code><a href="#method-scrolltooffset" class="link link-primary">scrollToOffset</a></code>,
+            <code><a href="#method-updatedirection" class="link link-primary">updateDirection</a></code>, <code><a href="#method-getrowindexat" class="link link-primary">getRowIndexAt</a></code>, <code><a href="#method-getcolindexat" class="link link-primary">getColumnIndexAt</a></code>,
+            <code><a href="#method-getitemsize" class="link link-primary">getItemSize</a></code>, <code><a href="#method-getitembasesize" class="link link-primary">getItemBaseSize</a></code>, <code><a href="#method-getitemoffset" class="link link-primary">getItemOffset</a></code>,
+            <code><a href="#method-getcolumnwidth" class="link link-primary">getColumnWidth</a></code>, <code><a href="#method-getcolumnoffset" class="link link-primary">getColumnOffset</a></code>, <code>getItemRawOffset</code>,
+            <code><a href="#method-handlescrollcorrection" class="link link-primary">handleScrollCorrection</a></code>). On a grid the axis-specific resolvers differ:
+            <code><a href="#method-getitemsize" class="link link-primary">getItemSize</a></code>/<code><a href="#method-getitemoffset" class="link link-primary">getItemOffset</a></code> describe rows and
+            <code><a href="#method-getcolumnwidth" class="link link-primary">getColumnWidth</a></code>/<code><a href="#method-getcolumnoffset" class="link link-primary">getColumnOffset</a></code> describe columns.
           </p>
         </div>
       </section>
@@ -3024,7 +3024,7 @@ const vs = useVirtualScroll(props, [
           <ul class="list-disc ps-5 space-y-1">
             <li>Hooks into <code>onScrollEnd</code> lifecycle event.</li>
             <li>Resolves the snap target with the <code>resolveSnap</code> utility.</li>
-            <li>Uses <code>scrollToIndex</code> with <code>behavior: 'smooth'</code> to perform the snap.</li>
+            <li>Uses <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code> with <code>behavior: 'smooth'</code> to perform the snap.</li>
             <li>Automatically ignores items larger than the viewport to prevent infinite jumping.</li>
           </ul>
         </div>
@@ -3193,7 +3193,7 @@ const vs = useVirtualScroll(props, [
           <ul class="list-disc ps-5 space-y-1">
             <li>Compares new items with previous items to detect prepended count.</li>
             <li>Calculates the height (or width) of prepended items.</li>
-            <li>Uses <code>handleScrollCorrection</code> to silently adjust the scroll position before the next frame.</li>
+            <li>Uses <code><a href="#method-handlescrollcorrection" class="link link-primary">handleScrollCorrection</a></code> to silently adjust the scroll position before the next frame.</li>
           </ul>
         </div>
       </section>
@@ -3558,7 +3558,7 @@ const vs = useVirtualScroll(props, [
               <tr><td><code>direction</code></td><td><code><a href="#scroll-direction" class="link link-primary">ScrollDirection</a></code></td><td><code>'vertical' | 'horizontal' | 'both'</code>.</td></tr>
               <tr><td><code>bufferBefore</code> / <code>bufferAfter</code></td><td><code>number</code></td><td>Items outside viewport. Default: {{ DEFAULT_BUFFER }}.</td></tr>
               <tr><td><code>container</code></td><td><code>HTMLElement | Window</code></td><td>Scroll container. Defaults to component root.</td></tr>
-              <tr><td><code>hostElement</code></td><td><code>HTMLElement</code></td><td>Reference for offset calculation (DU).</td></tr>
+              <tr><td><code>hostElement</code></td><td><code><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement" target="_blank" rel="noopener" class="link link-primary">HTMLElement</a></code></td><td>Reference for offset calculation (DU).</td></tr>
               <tr><td><code>ssrRange</code></td><td><code><a href="#ssr-support" class="link link-primary">SSRRange</a></code></td><td>Pre-rendered range for SSR.</td></tr>
               <tr><td><code>columnCount</code></td><td><code>number</code></td><td>Total columns for grid mode.</td></tr>
               <tr><td><code>columnWidth</code></td><td><code>num | arr | fn | null</code></td><td>Column sizing. Omitted/<code>null</code> measures columns; the estimate before measurement is <code>{{ DEFAULT_COLUMN_WIDTH }}</code>px.</td></tr>
@@ -3670,7 +3670,7 @@ const vs = useVirtualScroll(props, [
           </a>
         </h4>
         <div class="prose prose-sm max-w-none mb-4 text-base-content/80">
-          <p>Allows axis-specific alignment in <code>scrollToIndex</code>.</p>
+          <p>Allows axis-specific alignment in <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>.</p>
         </div>
         <div class="docs-table-container text-base-content/80">
           <table class="table table-sm @4xl:table-md table-zebra w-full">
@@ -3693,7 +3693,7 @@ const vs = useVirtualScroll(props, [
           </a>
         </h4>
         <div class="prose prose-sm max-w-none mb-4 text-base-content/80">
-          <p>Controls the item's final position in the viewport during <code>scrollToIndex</code>.</p>
+          <p>Controls the item's final position in the viewport during <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>.</p>
         </div>
         <div class="docs-table-container text-base-content/80">
           <table class="table table-sm @4xl:table-md table-zebra w-full">
@@ -3847,17 +3847,17 @@ const vs = useVirtualScroll(props, [
 
       <div class="space-y-8 mb-10">
         <!-- Method: scrollToIndex -->
-        <div id="method-scrolltoindex" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> scrollToIndex()
+        <div id="method-scrolltoindex" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> scrollToIndex()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4 font-mono text-xs"
             lang="ts"
             code="scrollToIndex(
-rowIndex?: number | null,
-colIndex?: number | null,
-options?: ScrollAlignment | ScrollAlignmentOptions | ScrollToIndexOptions
+  rowIndex?: number | null,
+  colIndex?: number | null,
+  options?: ScrollAlignment | ScrollAlignmentOptions | ScrollToIndexOptions
 ): ScrollToIndexResult"
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -3876,228 +3876,349 @@ options?: ScrollAlignment | ScrollAlignmentOptions | ScrollToIndexOptions
         </div>
 
         <!-- Method: scrollToOffset -->
-        <div id="method-scrolltooffset" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> scrollToOffset()
+        <div id="method-scrolltooffset" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> scrollToOffset()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4 font-mono text-xs"
             lang="ts"
             code="scrollToOffset(
-x?: number | null,
-y?: number | null,
-options?: ScrollToOffsetOptions // { behavior?: 'auto' | 'smooth', endExtraX?: number, endExtraY?: number }, behavior default: 'auto'
+  x?: number | null,
+  y?: number | null,
+  options?: ScrollToOffsetOptions
 ): void"
           />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Scrolls the container to an absolute pixel position. Clamped between <code>0</code> and the calculated total size; the target is re-clamped when measurements settle (dynamic items).</p>
             <p><code>endExtraX</code> / <code>endExtraY</code> append extra scrollable range (VU) after the content end on that axis, so a block rendered below the items - e.g. an always-rendered loading slot - stays reachable.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>x</code></td><td><code>number | null</code></td><td>Horizontal target in virtual units (VU). <code>null</code> keeps the current X. Optional.</td></tr>
+                  <tr><td><code>y</code></td><td><code>number | null</code></td><td>Vertical target in VU. <code>null</code> keeps the current Y. Optional.</td></tr>
+                  <tr><td><code>options</code></td><td><code>ScrollToOffsetOptions</code></td><td><code>behavior</code> (<code>'auto'</code> by default, or <code>'smooth'</code>) and <code>endExtraX</code> / <code>endExtraY</code> extra scrollable range in VU. Optional.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: refresh -->
-        <div id="method-refresh" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> refresh()
+        <div id="method-refresh" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> refresh()
           </h4>
+          <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="refresh(): void" />
           <div class="prose prose-sm max-w-none opacity-90">
             <p>Invalidates all cached measurements and triggers a full re-initialization. Use this if your item source data changes in a way that affects sizes without changing the <code>items</code> array reference.</p>
           </div>
         </div>
 
         <!-- Method: remeasureItem -->
-        <div id="method-remeasureitem" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> remeasureItem()
+        <div id="method-remeasureitem" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> remeasureItem()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4 font-mono text-xs"
             lang="ts"
             code="remeasureItem(index: number): boolean"
           />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Reads the current box of one rendered item and registers it as the item's size. Use it after content changes size without a resize the <code>ResizeObserver</code> can see, for example after replacing markup that was measured while hidden. The row keeps its DOM and focus. Returns <code>false</code> when the item is not rendered.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Index of the rendered item to measure. The method returns <code>false</code> when the item is not rendered.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: updateItemSize -->
-        <div id="method-updateitemsize" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> updateItemSize()
+        <div id="method-updateitemsize" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> updateItemSize()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4 font-mono text-xs"
             lang="ts"
             code="updateItemSize(
-index: number,
-inlineSize: number,
-blockSize: number,
-element?: HTMLElement
+  index: number,
+  inlineSize: number,
+  blockSize: number,
+  element?: HTMLElement
 ): void"
           />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Manually registers a new measurement for a single item. The <code>element</code> parameter allows the virtualizer to detect columns from any internal structure using <code>data-col-index</code> attributes.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Item index.</td></tr>
+                  <tr><td><code>inlineSize</code></td><td><code>number</code></td><td>Measured inline size in pixels (width for horizontal writing modes).</td></tr>
+                  <tr><td><code>blockSize</code></td><td><code>number</code></td><td>Measured block size in pixels (height).</td></tr>
+                  <tr><td><code>element</code></td><td><code><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement" target="_blank" rel="noopener" class="link link-primary">HTMLElement</a></code></td><td>Measured element; its <code>data-col-index</code> attribute or descendant cells update grid column widths. Optional.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: updateItemSizes -->
-        <div id="method-updateitemsizes" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> updateItemSizes()
+        <div id="method-updateitemsizes" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> updateItemSizes()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4 font-mono text-xs"
             lang="ts"
             code="updateItemSizes(updates: Array<{ index: number; inlineSize: number; blockSize: number; element?: HTMLElement }>): void"
           />
-          <div class="prose prose-sm max-w-none opacity-90">
-            <p>Batched version of <code>updateItemSize</code>. More efficient when many items are measured simultaneously.</p>
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
+            <p>Batched version of <code><a href="#method-updateitemsize" class="link link-primary">updateItemSize</a></code>. More efficient when many items are measured simultaneously.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>updates</code></td><td><code>Array&lt;{ index: number; inlineSize: number; blockSize: number; element?: HTMLElement }&gt;</code></td><td>One entry per measured item, with the same fields as <code><a href="#method-updateitemsize" class="link link-primary">updateItemSize</a></code>.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: updateHostOffset -->
-        <div id="method-updatehostoffset" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> updateHostOffset()
+        <div id="method-updatehostoffset" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> updateHostOffset()
           </h4>
+          <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="updateHostOffset(): void" />
           <div class="prose prose-sm max-w-none opacity-90">
             <p>Forces a recalculation of the host element's position relative to the scroll container. Call this if the layout changes in a way that shifts the component without triggering a resize event.</p>
           </div>
         </div>
 
         <!-- Method: updateDirection -->
-        <div id="method-updatedirection" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> updateDirection()
+        <div id="method-updatedirection" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> updateDirection()
           </h4>
+          <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="updateDirection(): void" />
           <div class="prose prose-sm max-w-none opacity-90">
             <p>Manually triggers the detection of the scroll direction (LTR or RTL). The component also performs this automatically on mount and whenever the <code>container</code> prop changes.</p>
           </div>
         </div>
 
         <!-- Method: getColumnWidth -->
-        <div id="method-getcolumnwidth" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getColumnWidth()
+        <div id="method-getcolumnwidth" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getColumnWidth()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getColumnWidth(index: number): number" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the currently calculated width for a specific column index, taking measurements and gaps into account.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Column index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getRowHeight -->
-        <div id="method-getrowheight" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getRowHeight()
+        <div id="method-getrowheight" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getRowHeight()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getRowHeight(index: number): number" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the currently calculated height for a specific row index, taking measurements and gaps into account.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Row (or item) index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getRowOffset -->
-        <div id="method-getrowoffset" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getRowOffset()
+        <div id="method-getrowoffset" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getRowOffset()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getRowOffset(index: number): number" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the virtual vertical offset (top) of a row in virtual units (VU).</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Row (or item) index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getColumnOffset -->
-        <div id="method-getcolumnoffset" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getColumnOffset()
+        <div id="method-getcolumnoffset" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getColumnOffset()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getColumnOffset(index: number): number" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the virtual horizontal offset (left) of a column in virtual units (VU).</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Column index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getItemOffset -->
-        <div id="method-getitemoffset" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getItemOffset()
+        <div id="method-getitemoffset" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getItemOffset()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getItemOffset(index: number): number" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the virtual offset of an item along the scroll axis in virtual units (VU).</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Item index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getItemSize -->
-        <div id="method-getitemsize" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getItemSize()
+        <div id="method-getitemsize" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getItemSize()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getItemSize(index: number): number" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the size of an item along the scroll axis in virtual units (VU).</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Item index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getRowIndexAt -->
-        <div id="method-getrowindexat" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getRowIndexAt()
+        <div id="method-getrowindexat" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getRowIndexAt()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getRowIndexAt(offset: number): number" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the row (or item) index at a specific vertical (or horizontal in horizontal mode) virtual offset (VU).</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>offset</code></td><td><code>number</code></td><td>Virtual offset (VU) along the vertical axis, or the horizontal axis in horizontal mode.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getColumnIndexAt -->
-        <div id="method-getcolindexat" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getColumnIndexAt()
+        <div id="method-getcolindexat" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getColumnIndexAt()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getColumnIndexAt(offset: number): number" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the column index at a specific horizontal virtual offset (VU).</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>offset</code></td><td><code>number</code></td><td>Virtual offset (VU) along the horizontal axis.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getItemAriaProps -->
-        <div id="method-getitemariaprops" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getItemAriaProps()
+        <div id="method-getitemariaprops" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getItemAriaProps()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getItemAriaProps(index: number): Record<string, string | number | undefined>" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the ARIA attributes for an item at the given index. Includes <code>role</code>, <code>aria-setsize</code>, and <code>aria-posinset</code> (or <code>aria-rowindex</code> for grids).</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Item index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: getCellAriaProps -->
-        <div id="method-getcellariaprops" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> getCellAriaProps()
+        <div id="method-getcellariaprops" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> getCellAriaProps()
           </h4>
           <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="getCellAriaProps(colIndex: number): Record<string, string | number | undefined>" />
-          <div class="prose prose-sm max-w-none opacity-90">
+          <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the ARIA attributes for a cell at the given column index. Only relevant for <code>direction="both"</code> or <code>role="grid"</code>. Includes <code>role="gridcell"</code> and <code>aria-colindex</code>.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>colIndex</code></td><td><code>number</code></td><td>Column index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Method: stopProgrammaticScroll -->
-        <div id="method-stopprogrammaticscroll" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> stopProgrammaticScroll()
+        <div id="method-stopprogrammaticscroll" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> stopProgrammaticScroll()
           </h4>
+          <CodeBlock class="docs-code-block mb-4 font-mono text-xs" lang="ts" code="stopProgrammaticScroll(): void" />
           <div class="prose prose-sm max-w-none opacity-90">
             <p>Immediately halts any active smooth scroll animation and clears pending scroll requests.</p>
           </div>
         </div>
         <!-- Method: setActiveIndex -->
-        <div id="method-setactiveindex" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> setActiveIndex()
+        <div id="method-setactiveindex" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> setActiveIndex()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4 font-mono text-xs"
@@ -4111,12 +4232,20 @@ element?: HTMLElement
               an index past the end clamps to the last item. The active item is exposed through <code>activeIndex</code>
               and the <code>isActive</code> item slot prop.
             </p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number | null</code></td><td>Item index to track; <code>null</code> (or a negative value) clears the selection. Past-the-end values clamp to the last item.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
         <!-- Method: handleItemActivate -->
-        <div id="method-handleitemactivate" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
-            <span class="badge badge-secondary">Method</span> handleItemActivate()
+        <div id="method-handleitemactivate" class="docs-method-card">
+          <h4 class="docs-method-title">
+            <span class="badge badge-secondary">useVirtualScroll</span> handleItemActivate()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4 font-mono text-xs"
@@ -4129,10 +4258,18 @@ element?: HTMLElement
               to a click handler in the item slot. No-op in the viewport activation model, where nothing is ever
               activated (see <a href="#keyboard-navigation" class="link link-secondary">Keyboard Navigation</a>).
             </p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Index of the item to activate and pass to the <code>itemActivate</code> event.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-handlescrollcorrection" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-handlescrollcorrection" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScroll</span> handleScrollCorrection()
           </h4>
           <CodeBlock
@@ -4142,10 +4279,19 @@ element?: HTMLElement
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Applies the delta accumulated by measurement changes above the viewport, keeping the visible content stable when item sizes settle.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>addedX</code></td><td><code>number</code></td><td>Horizontal correction delta in virtual units (VU).</td></tr>
+                  <tr><td><code>addedY</code></td><td><code>number</code></td><td>Vertical correction delta in VU.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-getitembasesize" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-getitembasesize" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollSizes</span> getItemBaseSize()
           </h4>
           <CodeBlock
@@ -4155,23 +4301,52 @@ element?: HTMLElement
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Returns the configured base size for an item (itemSize function result or the default size) used before measurement.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>item</code></td><td><code>T</code></td><td>The data item.</td></tr>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Item index (0-based).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-getsizeat" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-getsizeat" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollSizes</span> getSizeAt()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4 font-mono text-xs"
             lang="ts"
-            code="getSizeAt(index: number, sizeProp, defaultSize: number, gap: number, tree: FenwickTree, isX: boolean): number"
+            code="getSizeAt(
+  index: number,
+  sizeProp: number | (number | null | undefined)[] | ((...args: any[]) => number) | null | undefined,
+  defaultSize: number,
+  gap: number,
+  tree: FenwickTree,
+  isX: boolean
+): number"
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Queries the size of an index from a Fenwick tree, honoring the configured size source, defaults, gaps and tree updates.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Item or column index.</td></tr>
+                  <tr><td><code>sizeProp</code></td><td><code>number | (number | null | undefined)[] | ((...args: any[]) => number) | null | undefined</code></td><td>Size source from props: a fixed size, a repeating array, or a function.</td></tr>
+                  <tr><td><code>defaultSize</code></td><td><code>number</code></td><td>Fallback size when <code>sizeProp</code> yields no value.</td></tr>
+                  <tr><td><code>gap</code></td><td><code>number</code></td><td>Gap after the item or column.</td></tr>
+                  <tr><td><code>tree</code></td><td><code><a href="#fenwick-tree" class="link link-primary">FenwickTree</a></code></td><td>Fenwick tree for the axis.</td></tr>
+                  <tr><td><code>isX</code></td><td><code>boolean</code></td><td><code>true</code> to resolve the horizontal axis.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-initializesizes" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-initializesizes" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollSizes</span> initializeSizes()
           </h4>
           <CodeBlock
@@ -4183,8 +4358,8 @@ element?: HTMLElement
             <p>Rebuilds the size trees from the configured sizes and clears all measurement flags.</p>
           </div>
         </div>
-        <div id="method-handlepointerdown" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-handlepointerdown" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollInertia</span> handlePointerDown()
           </h4>
           <CodeBlock
@@ -4194,10 +4369,18 @@ element?: HTMLElement
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Starts scaled drag/inertia handling on pointer down.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>event</code></td><td><code><a href="https://developer.mozilla.org/en-US/docs/Web/API/PointerEvent" target="_blank" rel="noopener" class="link link-primary">PointerEvent</a></code></td><td>Pointer event that starts the drag; only the primary mouse button or touch begins emulation.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-handlepointermove" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-handlepointermove" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollInertia</span> handlePointerMove()
           </h4>
           <CodeBlock
@@ -4207,10 +4390,18 @@ element?: HTMLElement
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Tracks pointer movement while dragging (used by scaled touch/wheel inertia).</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>event</code></td><td><code><a href="https://developer.mozilla.org/en-US/docs/Web/API/PointerEvent" target="_blank" rel="noopener" class="link link-primary">PointerEvent</a></code></td><td>Pointer event carrying the current position while dragging.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-handlepointerup" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-handlepointerup" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollInertia</span> handlePointerUp()
           </h4>
           <CodeBlock
@@ -4220,10 +4411,18 @@ element?: HTMLElement
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Ends a drag sequence and launches inertia when needed.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>event</code></td><td><code><a href="https://developer.mozilla.org/en-US/docs/Web/API/PointerEvent" target="_blank" rel="noopener" class="link link-primary">PointerEvent</a></code></td><td>Pointer event that ends the drag.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-handlewheel" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-handlewheel" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollInertia</span> handleWheel()
           </h4>
           <CodeBlock
@@ -4233,10 +4432,18 @@ element?: HTMLElement
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Handles wheel input when coordinate scaling is active so 1:1 movement is preserved.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>event</code></td><td><code><a href="https://developer.mozilla.org/en-US/docs/Web/API/WheelEvent" target="_blank" rel="noopener" class="link link-primary">WheelEvent</a></code></td><td>Wheel event whose delta is applied while coordinate scaling is active.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-stopinertia" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-stopinertia" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollInertia</span> stopInertia()
           </h4>
           <CodeBlock
@@ -4248,8 +4455,8 @@ element?: HTMLElement
             <p>Immediately halts any running inertia animation.</p>
           </div>
         </div>
-        <div id="method-handlekeydown" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-handlekeydown" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollKeyboard</span> handleKeyDown()
           </h4>
           <CodeBlock
@@ -4259,10 +4466,18 @@ element?: HTMLElement
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Implements keyboard navigation (arrows, Home/End, PageUp/PageDown) with alignment support.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>event</code></td><td><code><a href="https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent" target="_blank" rel="noopener" class="link link-primary">KeyboardEvent</a></code></td><td>Keyboard event to interpret (navigation and activation keys).</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div id="method-setitemref" class="docs-method-card docs-method-card--secondary">
-          <h4 class="docs-method-title docs-method-title--secondary">
+        <div id="method-setitemref" class="docs-method-card">
+          <h4 class="docs-method-title">
             <span class="badge badge-secondary">useVirtualScrollObservers</span> setItemRef()
           </h4>
           <CodeBlock
@@ -4272,6 +4487,15 @@ element?: HTMLElement
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Callback ref used by rendered items: registers/unregisters elements for dynamic measurement.</p>
+            <div class="overflow-x-auto">
+              <table class="table table-xs w-full bg-base-200">
+                <thead class="text-base-content"><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>el</code></td><td><code>unknown</code></td><td>Item element to register for measurement; a falsy value unregisters the index.</td></tr>
+                  <tr><td><code>index</code></td><td><code>number</code></td><td>Item index.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -4279,23 +4503,23 @@ element?: HTMLElement
 
     <div class="divider opacity-30" />
 
-    <!-- 8. Utility Functions -->
+    <!-- 8. Engine Internals -->
     <section id="utility-functions">
       <h2 class="docs-section-header">
-        <a href="#utility-functions" aria-label="Link to Utility Functions section">
-          Utility Functions
+        <a href="#utility-functions" aria-label="Link to Engine Internals section">
+          Engine Internals
         </a>
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>
-          The helpers below are the engine layer the components are built on. They are imported from
+          The exports below are the engine layer the components are built on. They are imported from
           <code>@pdanpdan/virtual-scroll-vue/internal</code> - not from the package root - and carry
           <strong>no compatibility guarantee</strong>: shapes and signatures may change in any release,
           including a patch.
         </p>
       </div>
       <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
-        <div class="docs-card docs-card--accent-thin text-base-content/80">
+        <div class="docs-card docs-card--utility text-base-content/80">
           <h4 class="font-bold text-accent mb-2 flex items-center gap-2">
             Type Guards
           </h4>
@@ -4308,12 +4532,12 @@ element?: HTMLElement
             <p><code>isScrollToIndexOptions(val)</code>: Type guard for <code>ScrollToIndexOptions</code> object.</p>
           </div>
         </div>
-        <div class="docs-card docs-card--accent-thin text-base-content/80">
+        <div class="docs-card docs-card--utility text-base-content/80">
           <h4 class="font-bold text-accent mb-2">getPaddingX / getPaddingY</h4>
           <p class="text-[10px] opacity-60 mb-2"><code>(p?: number | { x?: number; y?: number } | null, direction?: ScrollDirection): number</code></p>
           <p class="text-xs @4xl:text-sm opacity-80">Resolves a scroll-padding value for the target axis: a number applies along the scroll axis, an object supplies per-axis <code>x</code>/<code>y</code>.</p>
         </div>
-        <div class="docs-card docs-card--accent-thin text-base-content/80">
+        <div class="docs-card docs-card--utility text-base-content/80">
           <h4 class="font-bold text-accent mb-2">Coordinate Mapping</h4>
           <div class="space-y-1 text-xs @4xl:text-sm opacity-80 mb-2">
             <p><code>displayToVirtual(displayPos, hostOffset, scale)</code>: Maps display pixels (DU) to virtual content position (VU).</p>
@@ -4323,7 +4547,7 @@ element?: HTMLElement
           <p class="text-[10px] opacity-60 mb-2"><code>(itemPos, itemSize, scrollPos, viewSize, stickyStart?, stickyEnd?): boolean</code></p>
           <p class="text-xs @4xl:text-sm opacity-80">Highly accurate visibility check (VU) used for auto-alignment and rendering ranges.</p>
         </div>
-        <div class="docs-card docs-card--accent-thin text-base-content/80">
+        <div class="docs-card docs-card--utility text-base-content/80">
           <h4 class="font-bold text-accent mb-2">Default Values & Constants</h4>
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
