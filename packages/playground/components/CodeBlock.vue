@@ -113,6 +113,8 @@ async function copyCode() {
 <style scoped>
 .code-block {
   overflow: auto;
+  /* One size for every code block on the site (Tailwind text-sm). */
+  font-size: 0.875rem;
 
   :deep(pre.shiki) {
     margin: 0;

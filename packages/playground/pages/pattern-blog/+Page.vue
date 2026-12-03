@@ -429,7 +429,7 @@ async function loadMore() {
 
 .example-blog-meta {
   margin-block: 0.5rem 1.25rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   opacity: 0.6;
 }
 
@@ -443,13 +443,13 @@ async function loadMore() {
 }
 
 .example-blog-intro {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   font-weight: 600;
   margin-block-end: 0.75rem;
 }
 
 .example-blog-content {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.6;
   white-space: pre-line;
   opacity: 0.85;
@@ -461,7 +461,7 @@ async function loadMore() {
   justify-content: center;
   gap: 0.75rem;
   padding: 2rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 </style>

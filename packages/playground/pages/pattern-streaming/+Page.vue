@@ -273,7 +273,7 @@ function jumpToRandom() {
           <div class="flex items-center gap-3 h-11 px-3 border-b border-base-content/5">
             <div class="w-24 shrink-0">
               <div class="font-bold text-xs leading-tight">{{ symbolOf(index) }}</div>
-              <div class="text-[10px] leading-tight opacity-50 truncate">{{ nameOf(index) }}</div>
+              <div class="text-xs leading-tight opacity-50 truncate">{{ nameOf(index) }}</div>
             </div>
 
             <div class="w-28 shrink-0 text-end">
@@ -284,7 +284,7 @@ function jumpToRandom() {
 
             <div class="w-20 shrink-0">
               <span
-                class="badge badge-xs tabular-nums"
+                class="badge badge-sm tabular-nums"
                 :class="changeOf(index) >= 0 ? 'badge-success' : 'badge-error'"
               >{{ changeOf(index) >= 0 ? '▲' : '▼' }} {{ Math.abs(changeOf(index)).toFixed(2) }}</span>
             </div>
@@ -305,7 +305,7 @@ function jumpToRandom() {
               />
             </svg>
 
-            <div class="hidden @4xl:block text-[10px] tabular-nums opacity-50 truncate flex-1 min-w-0">
+            <div class="hidden @4xl:block text-xs tabular-nums opacity-50 truncate flex-1 min-w-0">
               #{{ index }} · {{ nameOf(index) }} · vol {{ ((index * 7919) % 90000 + 1000).toLocaleString() }}
             </div>
           </div>

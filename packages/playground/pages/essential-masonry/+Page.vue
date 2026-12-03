@@ -304,14 +304,14 @@ function handleJump() {
                 <span class="bg-base-300/40 px-2 py-0.5 rounded text-xs font-bold small-caps tracking-wider text-base-content/70">
                   Card #{{ index }}
                 </span>
-                <span class="bg-base-300/40 px-2 py-0.5 rounded font-mono text-[10px] font-bold text-base-content/70">
+                <span class="bg-base-300/40 px-2 py-0.5 rounded font-mono text-xs font-bold text-base-content/70">
                   c{{ column }}
                 </span>
               </div>
               <p
                 v-for="row in item.lines + (extraLines.get(item.id) ?? 0)"
                 :key="row"
-                class="text-xs leading-5 text-base-content/80 m-0"
+                class="text-xs leading-5 text-neutral/80 m-0"
               >
                 {{ lineOf(item, row - 1) }}
               </p>

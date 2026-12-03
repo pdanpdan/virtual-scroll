@@ -198,7 +198,7 @@ function getDiffParts(oldStr: string | null | undefined, newStr: string | null |
         </div>
       </div>
 
-      <div class="diff-viewer font-mono text-[10px] sm:text-xs overflow-hidden">
+      <div class="diff-viewer font-mono text-xs overflow-hidden">
         <VirtualScroll
           ref="virtualScrollRef"
           class="example-container"
@@ -229,7 +229,7 @@ function getDiffParts(oldStr: string | null | undefined, newStr: string | null |
                   <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
                 </svg>
               </div>
-              <div class="px-2 text-[11px]">@@ Expand {{ item.count }} lines @@</div>
+              <div class="px-2 text-xs">@@ Expand {{ item.count }} lines @@</div>
             </button>
 
             <div v-else class="diff-row flex divide-x divide-base-300 hover:bg-base-200/50" :style="rowMinStyle">

@@ -266,10 +266,10 @@ function schedulePrefetch() {
               @error="onImageError(item)"
             />
             <div class="absolute inset-0 flex items-end justify-between p-2 pointer-events-none">
-              <span class="bg-base-300/70 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold text-base-content/80">
+              <span class="bg-base-300/70 px-1.5 py-0.5 rounded font-mono text-xs font-bold text-base-content/80">
                 #{{ index }}
               </span>
-              <span class="bg-base-300/70 px-1.5 py-0.5 rounded font-mono text-[10px] text-base-content/60">
+              <span class="bg-base-300/70 px-1.5 py-0.5 rounded font-mono text-xs text-base-content/60">
                 {{ item.aspect.toFixed(2) }}
               </span>
             </div>

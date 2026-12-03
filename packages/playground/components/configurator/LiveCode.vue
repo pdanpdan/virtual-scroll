@@ -62,7 +62,7 @@ watch(() => props.source, update);
 
 <template>
   <div
-    class="code-block text-sm overflow-auto"
+    class="code-block overflow-auto"
     data-theme="dark"
   >
     <div v-if="html" class="shiki-container" v-html="html" />
@@ -73,6 +73,9 @@ watch(() => props.source, update);
 
 <style scoped>
 .code-block {
+  /* Matches CodeBlock.vue: all highlighted code is 14px. */
+  font-size: 0.875rem;
+
   :deep(pre.shiki) {
     margin: 0;
     padding: 0.75rem 0;
@@ -107,7 +110,6 @@ watch(() => props.source, update);
     margin: 0;
     padding: 0.75rem 1rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.8125rem;
     white-space: pre;
   }
 }

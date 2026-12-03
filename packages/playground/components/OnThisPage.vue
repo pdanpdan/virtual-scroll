@@ -327,7 +327,7 @@ ul.toc-list {
   border-radius: var(--radius-field, 0.5rem);
   padding-block: 0.35rem;
   padding-inline-end: 0.75rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   line-height: 1.25rem;
   white-space: nowrap;
   text-overflow: ellipsis;

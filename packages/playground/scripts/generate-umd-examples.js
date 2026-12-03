@@ -111,10 +111,10 @@ const baseHtml = `<!DOCTYPE html>
     .example-item--horizontal { flex-direction: column; justify-content: center; border-bottom: 0; border-right: 1px solid color-mix(in oklch, var(--color-base-content), transparent 90%); text-align: center; }
     .example-item:hover { background-color: color-mix(in oklch, var(--color-base-content), transparent 95%); }
 
-    .example-badge { background: var(--color-neutral); color: var(--color-neutral-content); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-right: 12px; }
+    .example-badge { background: var(--color-neutral); color: var(--color-neutral-content); padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-right: 12px; }
     .example-badge--horizontal { margin-right: 0; margin-bottom: 8px; }
 
-    .grid-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid color-mix(in oklch, var(--color-base-content), transparent 90%); border-bottom: 1px solid color-mix(in oklch, var(--color-base-content), transparent 90%); font-size: 11px; }
+    .grid-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid color-mix(in oklch, var(--color-base-content), transparent 90%); border-bottom: 1px solid color-mix(in oklch, var(--color-base-content), transparent 90%); font-size: 12px; }
 
     {{EXTRA_STYLE}}
   </style>
@@ -137,27 +137,27 @@ const baseHtml = `<!DOCTYPE html>
         <p class="text-xs opacity-60 leading-tight truncate">{{DESCRIPTION}}</p>
       </div>
 
-      <a href="index.html" data-vike="false" class="btn btn-xs btn-ghost gap-1 px-2 shrink-0">
+      <a href="index.html" data-vike="false" class="btn btn-sm btn-ghost gap-1 px-2 shrink-0">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-3">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
         </svg>
-        <span class="uppercase text-[10px] font-bold">Back</span>
+        <span class="uppercase text-xs font-bold">Back</span>
       </a>
     </div>
 
     <!-- Interactive Status Bar -->
-    <div class="flex items-center gap-4 p-2 bg-base-300 text-[11px] font-mono border-b border-base-content/10 shrink-0">
+    <div class="flex items-center gap-4 p-2 bg-base-300 text-xs font-mono border-b border-base-content/10 shrink-0">
       <div class="flex items-center gap-1">
         <span class="opacity-50">Items:</span>
-        <input v-model.number="itemCount" class="input input-xs input-bordered w-20 h-6">
+        <input v-model.number="itemCount" class="input input-sm input-bordered w-20 h-6">
       </div>
 
       <div v-if="direction !== 'horizontal'" class="flex items-center gap-1">
         <span class="opacity-50">Size:</span>
-        <input v-model.number="itemSize" class="input input-xs input-bordered w-16 h-6">
+        <input v-model.number="itemSize" class="input input-sm input-bordered w-16 h-6">
       </div>
 
-      <button @click="scrollToRandom" class="btn btn-xs btn-primary h-6 min-h-0 px-2 uppercase text-[10px]">Random Scroll</button>
+      <button @click="scrollToRandom" class="btn btn-sm btn-primary h-6 min-h-0 px-2 uppercase text-xs">Random Scroll</button>
 
       <div class="grow"></div>
 
@@ -295,7 +295,7 @@ const pageConfigs = {
           <span class="example-badge">#{{ index }}</span>
           <div class="flex flex-col">
             <span class="font-bold">Dynamic Item {{ index }}</span>
-            <span class="text-[10px] opacity-50 italic">Height: {{ itemSize + (index % 10) * 10 }}px (Auto-detected)</span>
+            <span class="text-xs opacity-50 italic">Height: {{ itemSize + (index % 10) * 10 }}px (Auto-detected)</span>
           </div>
         </div>
       </template>
@@ -337,7 +337,7 @@ const pageConfigs = {
           <span class="example-badge example-badge--horizontal">#{{ index }}</span>
           <div class="flex flex-col gap-1">
             <span class="font-bold whitespace-nowrap">Dynamic Item {{ index }}</span>
-            <span class="text-[10px] opacity-50">Width: {{ itemSize + (index % 8) * 40 }}px</span>
+            <span class="text-xs opacity-50">Width: {{ itemSize + (index % 8) * 40 }}px</span>
           </div>
         </div>
       </template>
@@ -479,7 +479,7 @@ const pageConfigs = {
             class="chat-bubble shadow-sm max-w-[80%] p-3 rounded-lg text-sm"
             :class="index % 2 === 0 ? 'bg-primary text-primary-content' : 'bg-secondary text-secondary-content'"
           >
-            <div class="text-[10px] font-bold mb-1 opacity-70">User {{ index % 2 === 0 ? 'A' : 'B' }}</div>
+            <div class="text-xs font-bold mb-1 opacity-70">User {{ index % 2 === 0 ? 'A' : 'B' }}</div>
             <div>{{ item.text }}</div>
           </div>
         </div>
@@ -507,7 +507,7 @@ const pageConfigs = {
             :items="items"
             :item-size="itemSize"
             sticky-header
-            class="table table-xs w-full min-w-200"
+            class="table table-sm w-full min-w-200"
             style="table-layout: fixed"
             @scroll="onScroll"
           >
@@ -527,7 +527,7 @@ const pageConfigs = {
               <td style="width: 200px">
                 <div class="flex items-center gap-3">
                   <div class="size-3 rounded-full" :style="{ background: item.color }"></div>
-                  <span class="text-[10px] font-mono opacity-60">{{ item.color }}</span>
+                  <span class="text-xs font-mono opacity-60">{{ item.color }}</span>
                 </div>
               </td>
             </template>

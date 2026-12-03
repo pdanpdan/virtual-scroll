@@ -100,7 +100,7 @@ const GROUPS: { key: GroupKey; label: string; glyph: string; headingClass: strin
           <template v-for="group in GROUPS" :key="group.key">
             <div v-if="version[group.key]?.length" class="space-y-3">
               <h3
-                class="text-[10px] font-black uppercase tracking-widest"
+                class="text-xs font-black uppercase tracking-widest"
                 :class="group.headingClass"
               >
                 {{ group.label }}

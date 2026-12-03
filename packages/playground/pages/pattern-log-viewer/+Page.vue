@@ -321,7 +321,7 @@ const currentGlobal = computed(() => (filteredIndices.value ? filteredIndices.va
             <span class="log-col log-col--index font-mono">{{ String(rowIndexFor(item, index)).padStart(6, '0') }}</span>
             <span class="log-col log-col--time font-mono">{{ timeOf(rowIndexFor(item, index)) }}</span>
             <span
-              class="log-col log-col--level badge badge-xs min-w-14"
+              class="log-col log-col--level badge badge-sm min-w-14"
               :class="levelBadge[ levelOf(rowIndexFor(item, index)) ]"
             >{{ levelOf(rowIndexFor(item, index)) }}</span>
             <span class="log-col log-col--message font-mono">{{ messageOf(rowIndexFor(item, index)) }}</span>
@@ -480,7 +480,7 @@ watch([levelFilter, debounced], () => {
     block-size: 40px;
     padding-inline: 0.75rem;
     border-block-end: 1px solid color-mix(in oklab, currentColor 8%, transparent);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     white-space: nowrap;
   }
 

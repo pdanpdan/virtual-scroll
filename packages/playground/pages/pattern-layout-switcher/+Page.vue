@@ -183,9 +183,9 @@ const {
         <div class="flex items-center gap-3 px-4 h-full border-b border-base-content/5">
           <span class="font-mono text-xs opacity-40 w-16">{{ item.id + 1 }}</span>
           <span class="font-bold text-sm truncate">{{ item.name }}</span>
-          <span class="badge badge-xs badge-ghost ms-auto">{{ item.team }}</span>
+          <span class="badge badge-sm badge-ghost ms-auto">{{ item.team }}</span>
           <span class="font-mono text-xs tabular-nums w-10 text-end">{{ item.score }}</span>
-          <span class="min-w-20 badge badge-xs" :class="[STATUS_BADGE[ item.status ]]">{{ item.status }}</span>
+          <span class="min-w-20 badge badge-sm" :class="[STATUS_BADGE[ item.status ]]">{{ item.status }}</span>
         </div>
       </template>
     </VirtualScroll>
@@ -218,9 +218,9 @@ const {
             v-bind="getCellAriaProps(columnRange.start + c - 1)"
           >
             <template v-if="row[ columnRange.start + c - 1 ]">
-              <span class="font-mono text-[10px] opacity-40">{{ row[ columnRange.start + c - 1 ]!.id + 1 }}</span>
+              <span class="font-mono text-xs opacity-40">{{ row[ columnRange.start + c - 1 ]!.id + 1 }}</span>
               <span class="font-bold text-sm truncate">{{ row[ columnRange.start + c - 1 ]!.name }}</span>
-              <span class="badge badge-xs badge-ghost self-start">{{ row[ columnRange.start + c - 1 ]!.team }}</span>
+              <span class="badge badge-sm badge-ghost self-start">{{ row[ columnRange.start + c - 1 ]!.team }}</span>
               <span class="mt-auto flex justify-between border-t border-base-content/5 pt-2 font-mono text-xs tabular-nums">
                 <span class="opacity-40">score</span>{{ row[ columnRange.start + c - 1 ]!.score }}
               </span>
@@ -257,10 +257,10 @@ const {
       <template #item="{ item }">
         <td class="w-16 px-3 text-end font-mono text-xs opacity-50">{{ item.id + 1 }}</td>
         <td class="w-64 px-3 font-bold text-sm truncate">{{ item.name }}</td>
-        <td class="w-32 px-3"><span class="badge badge-xs badge-ghost">{{ item.team }}</span></td>
+        <td class="w-32 px-3"><span class="badge badge-sm badge-ghost">{{ item.team }}</span></td>
         <td class="w-24 px-3 text-end font-mono text-xs tabular-nums">{{ item.score }}</td>
         <td class="w-28 px-3 text-center">
-          <span class="badge badge-xs" :class="[STATUS_BADGE[ item.status ]]">{{ item.status }}</span>
+          <span class="badge badge-sm" :class="[STATUS_BADGE[ item.status ]]">{{ item.status }}</span>
         </td>
       </template>
     </VirtualScrollTable>

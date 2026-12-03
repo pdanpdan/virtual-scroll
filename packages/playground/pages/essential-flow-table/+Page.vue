@@ -223,14 +223,14 @@ const debugMode = inject<Ref<boolean>>('debugMode', ref(false));
         <td class="w-16 px-3 py-3 text-end font-mono text-sm opacity-50" :class="[stripe(index)]">{{ pad(index) }}</td>
         <td class="w-48 px-3 py-3 align-top" :class="[stripe(index)]">
           <div class="font-bold text-sm whitespace-nowrap">{{ nameOf(index) }}</div>
-          <div v-for="line in metaLinesOf(index)" :key="line" class="text-[10px] leading-3 opacity-50 mt-0.5 whitespace-nowrap">
+          <div v-for="line in metaLinesOf(index)" :key="line" class="text-xs leading-tight opacity-50 mt-0.5 whitespace-nowrap">
             {{ metaOf(index, line) }}
           </div>
         </td>
         <td class="w-72 px-3 py-3 align-top" :class="[stripe(index)]"><div class="truncate text-xs opacity-80">{{ emailOf(index) }}</div></td>
         <td class="w-24 px-3 py-3 text-center" :class="[stripe(index)]">
           <span
-            class="badge badge-xs @4xl:badge-sm font-semibold"
+            class="badge badge-sm font-semibold"
             :class="roleBadge[ roleOf(index) ]"
           >
             <span class="truncate inline-block max-w-40 align-bottom">{{ roleOf(index) }}</span>
@@ -238,7 +238,7 @@ const debugMode = inject<Ref<boolean>>('debugMode', ref(false));
         </td>
         <td class="w-24 px-3 py-3 text-center" :class="[stripe(index)]">
           <span
-            class="badge badge-xs @4xl:badge-sm font-semibold"
+            class="badge badge-sm font-semibold"
             :class="statusBadge[ statusOf(index) ]"
           >{{ statusOf(index) }}</span>
         </td>

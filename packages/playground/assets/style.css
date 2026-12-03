@@ -106,6 +106,14 @@ body {
   }
 }
 
+/*
+ * Type scale (Tailwind steps only, 12px floor for readable UI):
+ *   text-xs  0.75rem  metadata, badges, labels
+ *   text-sm  0.875rem secondary text, controls, all code blocks
+ *   text-base 1rem    body copy
+ *   text-lg+          headings
+ * Never use arbitrary text-[Npx] values for text below 0.75rem.
+ */
 @layer base {
   h1 {
     @apply text-2xl font-black tracking-tight @4xl:text-4xl;
@@ -351,7 +359,8 @@ body {
 }
 
 :not(pre) > code {
-  @apply bg-current/5 px-1 pt-[3px] pb-0 rounded-field;
+  @apply bg-current/20 p-1.5 py-1 rounded-field;
+  text-box: trim-both cap alphabetic;
   overflow-wrap: anywhere;
 }
 
@@ -633,7 +642,7 @@ body {
   @apply text-xs font-bold text-primary;
 }
 @utility docs-link-description {
-  @apply mt-1 text-[10px] opacity-60;
+  @apply mt-1 text-xs opacity-60;
 }
 
 @utility docs-alert {

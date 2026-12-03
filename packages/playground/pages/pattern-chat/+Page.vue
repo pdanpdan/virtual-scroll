@@ -280,7 +280,7 @@ function scrollToBottom() {
             <div class="chat-bubble text-sm shadow-sm" :class="item.isMe ? 'chat-bubble-primary' : ''">
               {{ item.text }}
             </div>
-            <div class="chat-footer opacity-60 mt-1">{{ item.time }}</div>
+            <div class="chat-footer text-xs opacity-60 mt-1">{{ item.time }}</div>
           </div>
         </template>
 

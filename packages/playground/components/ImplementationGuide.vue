@@ -92,7 +92,7 @@ details:not([open]) .guide-body {
 
 :deep(h3) {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   font-variant: small-caps;
@@ -131,16 +131,5 @@ details:not([open]) .guide-body {
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-:deep(:not(pre) > code) {
-  padding: 0.125rem 0.375rem;
-  border: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
-  border-radius: var(--radius-selector);
-  background: var(--color-base-200);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-  font-size: 0.9em;
-  color: var(--color-base-content);
-  overflow-wrap: anywhere;
 }
 </style>

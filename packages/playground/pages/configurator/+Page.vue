@@ -290,7 +290,7 @@ function openInCodePen() {
             </label>
           </template>
         </div>
-        <p v-if="derived.isList && state.containerMode === 'window'" class="text-[11px] opacity-60">
+        <p v-if="derived.isList && state.containerMode === 'window'" class="text-xs opacity-60">
           The page itself scrolls. Virtual scrollbars and coordinate scaling are disabled for window containers (so the content is limited to the supported browser content max size).
         </p>
 
@@ -351,7 +351,7 @@ function openInCodePen() {
               />
             </label>
           </div>
-          <p class="text-[11px] opacity-60 mt-1">
+          <p class="text-xs opacity-60 mt-1">
             Table output renders a real <code>&lt;table&gt;</code> with measured row heights. Every framework's
             component and headless output uses <code>VirtualScrollTable</code>; the CodePen and standalone outputs
             cover Vue and React. Snapping, sticky header/footer, infinite loading, prepend restoration, scroll position
@@ -399,7 +399,7 @@ function openInCodePen() {
               />
             </label>
           </div>
-          <p class="text-[11px] opacity-60 mt-1">
+          <p class="text-xs opacity-60 mt-1">
             Masonry output renders a masonry grid in one <code>VirtualScrollMasonry</code> container. Every
             framework's component and headless output uses <code>VirtualScrollMasonry</code>; the CodePen and
             standalone outputs cover Vue and React. Card heights come from a deterministic function of the generated data and the resolved
@@ -454,7 +454,7 @@ function openInCodePen() {
               class="input input-bordered input-sm w-full font-mono"
             />
           </label>
-          <p class="text-[11px] opacity-60 basis-full xl:basis-56">
+          <p class="text-xs opacity-60 basis-full xl:basis-56">
             Items are filled from <code class="font-mono">https://lorem-api.com/api/lorem</code> in a single request; sentences are reused when more than 500 paragraphs are needed.
           </p>
         </div>
@@ -598,7 +598,7 @@ function openInCodePen() {
         </div>
 
         <template v-if="state.direction === 'both' || derived.isIndependent">
-          <div class="divider my-1 opacity-60 text-[10px] font-bold small-caps tracking-widest">
+          <div class="divider my-1 opacity-60 text-xs font-bold small-caps tracking-widest">
             Grid columns
           </div>
 
@@ -899,7 +899,7 @@ function openInCodePen() {
                 />
               </label>
             </div>
-            <p v-if="!derived.isMasonry && state.infiniteScroll" class="ps-7 -mt-1 text-[11px] opacity-60">
+            <p v-if="!derived.isMasonry && state.infiniteScroll" class="ps-7 -mt-1 text-xs opacity-60">
               Skipping and preloading are extension options: they appear in the composable output. The component always
               reports the gesture in the <code>load</code> payload.
             </p>
@@ -1123,7 +1123,7 @@ function openInCodePen() {
                   <option value="js">Plain JavaScript</option>
                 </select>
               </label>
-              <p class="text-[11px] opacity-60 basis-full xl:basis-auto">
+              <p class="text-xs opacity-60 basis-full xl:basis-auto">
                 <span v-if="penLanguage === 'ts'">
                   Pushes the pen in TypeScript with the <code class="font-mono">typescript</code> preprocessor.
                 </span>
@@ -1133,7 +1133,7 @@ function openInCodePen() {
                 The displayed HTML file stays plain JavaScript and always works standalone.
               </p>
             </template>
-            <p v-else class="text-[11px] opacity-60 basis-full">
+            <p v-else class="text-xs opacity-60 basis-full">
               CodePen's TypeScript preprocessor supports TSX, but the JS pane is a classic script and cannot
               import packages; React 19 also ships no UMD build. The pen therefore loads React and the adapter
               from <code class="font-mono">esm.sh</code> through an import map and compiles the generated TSX
@@ -1141,7 +1141,7 @@ function openInCodePen() {
             </p>
           </div>
 
-          <p class="text-[11px] opacity-60 leading-relaxed">
+          <p class="text-xs opacity-60 leading-relaxed">
             <span v-if="activeTab === 'component' && state.framework === 'vue'">
               Single-file component using <code class="font-mono">VirtualScroll</code>, with imports, data, configuration, template and styles.
             </span>
@@ -1162,7 +1162,7 @@ function openInCodePen() {
               Self-contained HTML page (UMD builds, no bundler). Open it as a file or push it to CodePen.
             </span>
           </p>
-          <p v-if="state.framework !== 'vue'" class="text-[11px] opacity-60 leading-relaxed">
+          <p v-if="state.framework !== 'vue'" class="text-xs opacity-60 leading-relaxed">
             The generated adapter snippet covers the selected renderer and the enabled extensions. The component
             tab shows the render-prop component; the headless tab shows that framework's composable, hook, signal
             store or injectable service.
