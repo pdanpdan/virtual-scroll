@@ -1,5 +1,18 @@
 # Changelog
 
+# [2.5.0](https://github.com/pdanpdan/virtual-scroll/compare/v2.4.1...v2.5.0) (2026-12-15)
+
+### Bug Fixes
+
+* **playground:** use only custom daisyUI light/dark themes ([cd66144](https://github.com/pdanpdan/virtual-scroll/commit/cd661443fedce8195e0c354d3b38c748bbe34aa2))
+
+### Features
+
+* **playground:** add framework-aware landing showcase and social previews ([37a6482](https://github.com/pdanpdan/virtual-scroll/commit/37a6482d647cf7d9e35c26fb9ca28b8b88fb77f4))
+* **playground:** add shared framework selection and Core/TypeScript configurator output ([3b0ba64](https://github.com/pdanpdan/virtual-scroll/commit/3b0ba64ef0b13b376640a5bdceb00bff61e6e934))
+* **playground:** make documentation framework-aware ([2d86bdf](https://github.com/pdanpdan/virtual-scroll/commit/2d86bdf6b7a0e8c857e68afafc2aff5ff97f0e76))
+* split docs, add migration guides, sandboxes and benchmarks ([cd55a93](https://github.com/pdanpdan/virtual-scroll/commit/cd55a931c8db0728b5ff339c413ca8d5cbb90336))
+
 ## [2.4.1](https://github.com/pdanpdan/virtual-scroll/compare/v2.4.0...v2.4.1) (2026-12-02)
 
 ### Bug Fixes
