@@ -184,11 +184,10 @@ function packageOf(entry) {
     : parts[ 0 ];
 }
 
-/** Resolves the esbuild this repo already depends on, through Vite. */
+/** Resolves the esbuild declared by the playground package. */
 async function loadEsbuild() {
   const require = createRequire(pathToFileURL(resolve(playgroundDir, 'package.json')));
-  const fromVite = createRequire(require.resolve('vite/package.json'));
-  const module = await import(pathToFileURL(fromVite.resolve('esbuild')).href);
+  const module = await import(pathToFileURL(require.resolve('esbuild')).href);
   return module.build ?? module.default.build;
 }
 

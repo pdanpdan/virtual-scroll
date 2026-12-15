@@ -23,10 +23,13 @@
     "windowing",
     "infinite-scroll",
     "dynamic-size",
+    "virtual-grid",
+    "virtual-table",
     "grid",
     "table",
     "masonry",
     "ssr",
+    "accessibility",
     "performance",
     "typescript"
   ],
