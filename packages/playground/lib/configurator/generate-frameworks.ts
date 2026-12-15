@@ -1510,6 +1510,297 @@ function angularMasonry(state: ConfiguratorState): string {
   ].join('\n');
 }
 
+/** Generates the framework-independent Core / TS output. */
+export function generateCore(state: ConfiguratorState): string {
+  const derived = getDerived(state);
+  const extensions = extensionBlock(state, 'core', 'Item')!;
+  const dynamic = state.itemSizeMode === 'dynamic'
+    || (state.direction === 'both' && state.columnWidthMode === 'dynamic');
+  const role = state.ariaRole === 'auto'
+    ? (derived.isGrid ? 'grid' : 'list')
+    : state.ariaRole;
+  const itemRole = role === 'grid'
+    ? 'row'
+    : role === 'tree'
+      ? 'treeitem'
+      : role === 'listbox'
+        ? 'option'
+        : role === 'menu'
+          ? 'menuitem'
+          : 'listitem';
+  const horizontalClass = state.direction === 'horizontal'
+    ? ' vs-item--horizontal'
+    : '';
+  const lines: string[] = [
+    "import { createRenderModel, createVirtualScroll } from '@pdanpdan/virtual-scroll-core';",
+    "import type { VirtualScrollExtension, VirtualScrollProps } from '@pdanpdan/virtual-scroll-core';",
+    extensions.importLine,
+    '',
+    ...dataSourceLines(state),
+    ...(staticSectionsBlock(state)
+      ? [
+        '',
+        staticSectionsBlock(state)!,
+      ]
+      : []),
+    '',
+    ...indentedCss(''),
+    '',
+    'function applyStyle(element: HTMLElement, style: Record<string, string | number | undefined>) {',
+    '  for (const [ key, value ] of Object.entries(style)) {',
+    '    if (value !== undefined) {',
+    '      element.style.setProperty(key.replace(/[A-Z]/g, (letter) => `-${ letter.toLowerCase() }`), String(value));',
+    '    }',
+    '  }',
+    '}',
+    '',
+    'function applyAttrs(element: HTMLElement, attrs: Record<string, string | number | undefined>) {',
+    '  for (const [ key, value ] of Object.entries(attrs)) {',
+    '    if (value === undefined) {',
+    '      element.removeAttribute(key);',
+    '    } else {',
+    '      element.setAttribute(key, String(value));',
+    '    }',
+    '  }',
+    '}',
+    '',
+    'export async function mountDemo(root: HTMLElement) {',
+    "  const style = document.createElement('style');",
+    '  style.textContent = demoCss;',
+    '',
+    "  const demo = document.createElement('div');",
+    "  demo.className = 'vs-demo';",
+    "  const host = document.createElement('div');",
+    "  host.className = 'vs-viewport';",
+    '  host.tabIndex = 0;',
+    ...(state.rtl
+      ? [ "  host.style.direction = 'rtl';" ]
+      : []),
+    "  const wrapper = document.createElement('div');",
+    ...(state.stickyHeader
+      ? [
+        "  const header = document.createElement('div');",
+        "  header.className = 'vs-sticky-header';",
+        "  header.textContent = 'Sticky header';",
+        "  applyStyle(header, { position: 'sticky', insetBlockStart: '0', insetInlineStart: '0', minInlineSize: '100%', boxSizing: 'border-box', zIndex: '20' });",
+      ]
+      : []),
+    ...(state.stickyFooter
+      ? [
+        "  const footer = document.createElement('div');",
+        "  footer.className = 'vs-sticky-footer';",
+        "  footer.textContent = 'Sticky footer';",
+        "  applyStyle(footer, { position: 'sticky', insetBlockEnd: '0', insetInlineStart: '0', minInlineSize: '100%', boxSizing: 'border-box', zIndex: '20' });",
+      ]
+      : []),
+    ...(state.infiniteScroll
+      ? [
+        "  const loadingEl = document.createElement('div');",
+        "  loadingEl.className = 'vs-loading';",
+        "  loadingEl.textContent = 'Loading…';",
+      ]
+      : []),
+    '  root.append(style, demo);',
+    '  demo.append(host);',
+    ...(state.stickyHeader
+      ? [ '  host.append(header);' ]
+      : []),
+    '  host.append(wrapper);',
+    ...(state.infiniteScroll
+      ? [ '  host.append(loadingEl);' ]
+      : []),
+    ...(state.stickyFooter
+      ? [ '  host.append(footer);' ]
+      : []),
+    '',
+    '  const items = await createItems(0, ITEM_COUNT);',
+    ...(state.infiniteScroll
+      ? [ '  const loading = false;' ]
+      : []),
+    '  const config: VirtualScrollProps<Item> = {',
+    ...configLines(state, false).map((line) => `    ${ line }`),
+    ...(state.infiniteScroll
+      ? [ '    loading,' ]
+      : []),
+    `    container: ${ state.containerMode === 'window'
+      ? 'window'
+      : 'host' },`,
+    '    hostRef: host,',
+    '  };',
+    '  let renderProps: VirtualScrollProps<Item> = config;',
+    '',
+    ...extensions.array.split('\n').map((line) => `  ${ line }`),
+    '  const engine = createVirtualScroll(config, extensions);',
+    '',
+    '  host.setAttribute(\'aria-label\', config.ariaLabel ?? \'\');',
+    '  host.setAttribute(\'role\', \'region\');',
+    ...(state.infiniteScroll
+      ? [
+        "  loadingEl.style.visibility = config.loading ? 'visible' : 'hidden';",
+        "  loadingEl.setAttribute('aria-live', 'polite');",
+      ]
+      : []),
+    ...(state.stickyHeader || state.stickyFooter
+      ? [
+        '',
+        '  function updateStickyPadding() {',
+        '    renderProps = {',
+        '      ...config,',
+        `      stickyStart: { x: 0, y: ${ state.stickyHeader
+          ? 'header.offsetHeight'
+          : '0' } },`,
+        `      stickyEnd: { x: 0, y: ${ state.stickyFooter
+          ? 'footer.offsetHeight'
+          : '0' } },`,
+        '    };',
+        '    engine.updateProps(renderProps);',
+        '  }',
+        '  const extraObserver = new ResizeObserver(updateStickyPadding);',
+        ...(state.stickyHeader
+          ? [ '  extraObserver.observe(header);' ]
+          : []),
+        ...(state.stickyFooter
+          ? [ '  extraObserver.observe(footer);' ]
+          : []),
+      ]
+      : []),
+    '',
+    '  const hostObserver = new ResizeObserver(() => engine.updateHostOffset());',
+    '  hostObserver.observe(host);',
+    ...(dynamic
+      ? [
+        '',
+        '  const itemObserver = new ResizeObserver((entries) => {',
+        '    const updates: Array<{ index: number; inlineSize: number; blockSize: number; element: HTMLElement; }> = [];',
+        '    for (const entry of entries) {',
+        '      const target = entry.target as HTMLElement;',
+        '      const index = Number(target.dataset.index);',
+        '      const colIndex = target.dataset.colIndex;',
+        '      const box = entry.borderBoxSize?.[ 0 ];',
+        '      const inlineSize = box?.inlineSize ?? target.offsetWidth;',
+        '      const blockSize = box?.blockSize ?? target.offsetHeight;',
+        '      if (colIndex !== undefined) {',
+        '        updates.push({ index: -1, inlineSize, blockSize, element: target });',
+        '      } else if (!Number.isNaN(index)) {',
+        '        updates.push({ index, inlineSize, blockSize, element: target });',
+        '      }',
+        '    }',
+        '    if (updates.length > 0) {',
+        '      engine.updateItemSizes(updates);',
+        '    }',
+        '  });',
+        '  let observedItems: HTMLElement[] = [];',
+      ]
+      : []),
+    '',
+    `  const role = '${ role }';`,
+    `  const itemRole = '${ itemRole }';`,
+    '  function render() {',
+    '    const snapshot = engine.getSnapshot();',
+    '    const model = createRenderModel<Item>({',
+    '      props: renderProps,',
+    '      renderedItems: snapshot.renderedItems,',
+    '      renderedVirtualWidth: snapshot.renderedVirtualWidth,',
+    '      renderedVirtualHeight: snapshot.renderedVirtualHeight,',
+    '      isHydrated: snapshot.isHydrated,',
+    '      isRtl: snapshot.isRtl,',
+    '      scrollDetails: snapshot.scrollDetails,',
+    '    });',
+    '    applyStyle(host, model.containerStyle);',
+    '    applyStyle(wrapper, model.wrapperStyle);',
+    "    wrapper.setAttribute('role', role);",
+    "    wrapper.setAttribute('aria-rowcount', String(config.items.length));",
+    '    const fragment = document.createDocumentFragment();',
+    '    const nextObserved: HTMLElement[] = [];',
+    '    for (const rendered of snapshot.renderedItems) {',
+    ...(derived.isGrid
+      ? [
+        "      const row = document.createElement('div');",
+        "      row.className = 'vs-grid-row';",
+        "      row.style.position = 'absolute';",
+        '      applyStyle(row, model.getItemStyle(rendered));',
+        '      applyAttrs(row, model.getItemAttrs(rendered));',
+        "      row.setAttribute('role', itemRole);",
+        '      for (let col = snapshot.columnRange.start; col < snapshot.columnRange.end; col++) {',
+        "        const cell = document.createElement('div');",
+        "        cell.className = 'vs-grid-cell';",
+        '        cell.dataset.colIndex = String(col);',
+        "        cell.setAttribute('role', 'gridcell');",
+        '        applyStyle(cell, {',
+        '          inlineSize: `${ engine.getColumnWidth(col) }px`,',
+        '          marginInlineStart: col > 0 ? `${ config.columnGap ?? 0 }px` : 0,',
+        '        });',
+        "        const badge = document.createElement('span');",
+        "        badge.className = 'vs-badge';",
+        '        badge.textContent = `#${ rendered.index },${ col }`;',
+        "        const text = document.createElement('span');",
+        "        text.className = 'vs-item-text';",
+        "        text.textContent = rendered.item?.text ?? '';",
+        '        cell.append(badge, text);',
+        '        row.append(cell);',
+        '        nextObserved.push(cell);',
+        '      }',
+        '      nextObserved.push(row);',
+        '      fragment.append(row);',
+      ]
+      : [
+        "      const itemEl = document.createElement('div');",
+        `      itemEl.className = 'vs-item${ horizontalClass }';`,
+        "      itemEl.style.position = 'absolute';",
+        '      applyStyle(itemEl, model.getItemStyle(rendered));',
+        '      applyAttrs(itemEl, model.getItemAttrs(rendered));',
+        "      itemEl.setAttribute('role', itemRole);",
+        "      const badge = document.createElement('span');",
+        "      badge.className = 'vs-badge';",
+        '      badge.textContent = `#${ rendered.index }`;',
+        "      const text = document.createElement('span');",
+        "      text.className = 'vs-item-text';",
+        "      text.textContent = rendered.item?.text ?? '';",
+        '      itemEl.append(badge, text);',
+        '      nextObserved.push(itemEl);',
+        '      fragment.append(itemEl);',
+      ]),
+    '    }',
+    ...(dynamic
+      ? [
+        '    for (const el of observedItems) {',
+        '      itemObserver.unobserve(el);',
+        '    }',
+        '    wrapper.replaceChildren(fragment);',
+        '    for (const el of nextObserved) {',
+        '      itemObserver.observe(el);',
+        '    }',
+        '    observedItems = nextObserved;',
+      ]
+      : [ '    wrapper.replaceChildren(fragment);' ]),
+    '  }',
+    '',
+    '  const unsubscribe = engine.subscribe(render);',
+    '  engine.mount();',
+    '  render();',
+    ...(state.stickyHeader || state.stickyFooter
+      ? [ '  updateStickyPadding();' ]
+      : []),
+    '',
+    '  return () => {',
+    '    unsubscribe();',
+    '    engine.unmount();',
+    '    hostObserver.disconnect();',
+    ...(state.stickyHeader || state.stickyFooter
+      ? [ '    extraObserver.disconnect();' ]
+      : []),
+    ...(dynamic
+      ? [ '    itemObserver.disconnect();' ]
+      : []),
+    '    style.remove();',
+    '    demo.remove();',
+    '  };',
+    '}',
+    '',
+  ];
+  return lines.join('\n');
+}
+
 /** Generates the configurator output for a non-Vue adapter. */
 export function generateFrameworkSfc(state: ConfiguratorState, mode: GenerateMode, framework: Framework): string {
   const derived = getDerived(state);

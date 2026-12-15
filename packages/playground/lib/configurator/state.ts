@@ -4,7 +4,7 @@
  * code fragment (component mode, composable mode, or standalone CodePen pen).
  */
 
-export type Framework = 'vue' | 'react' | 'solid' | 'svelte' | 'angular';
+export type Framework = 'vue' | 'react' | 'solid' | 'svelte' | 'angular' | 'core';
 export type GenerateMode = 'component' | 'composable';
 type Direction = 'vertical' | 'horizontal' | 'both';
 type RendererMode = 'list' | 'table' | 'masonry';
@@ -179,7 +179,7 @@ export function getDerived(state: ConfiguratorState): ConfiguratorDerived {
   const isTable = state.renderer === 'table';
   const isMasonry = state.renderer === 'masonry';
   const isIndependent = state.scrollbarStyle === 'independent' && !isTable && !isMasonry;
-  const supportsKeyboardActivation = !isMasonry;
+  const supportsKeyboardActivation = !isMasonry && state.framework !== 'core';
   // `'auto'` selects the item model for the roles that publish an active
   // descendant on the list; a table only tracks an active row when asked to.
   const itemModelAuto = state.keyboardActivation === 'auto'
@@ -204,6 +204,7 @@ export const frameworkOptions: Array<{ value: Framework; label: string; descript
   { value: 'solid', label: 'Solid', description: 'list, table, masonry, createVirtualScroll' },
   { value: 'svelte', label: 'Svelte', description: 'list, table, masonry, store' },
   { value: 'angular', label: 'Angular', description: 'list, table, masonry, injectVirtualScroll' },
+  { value: 'core', label: 'Core / TS', description: 'vanilla TypeScript engine, no framework components' },
 ];
 
 export const roleOptions: Array<{ value: AriaRole; label: string; description: string; }> = [

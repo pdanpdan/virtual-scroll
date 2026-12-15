@@ -561,6 +561,77 @@ for (const framework of frameworks) {
   }
 }
 
+// Core / TypeScript: the framework-independent engine output is a plain .ts
+// module, so write each case too and let vue-tsc type-check the DOM rendering.
+const coreCases = [
+  { label: 'list', overrides: {} },
+  {
+    label: 'grid',
+    overrides: { direction: 'both' },
+  },
+  {
+    label: 'list-features',
+    overrides: {
+      rtl: true,
+      snap: true,
+      snapMode: 'center',
+      stickyHeader: true,
+      stickyFooter: true,
+      stickySections: true,
+      infiniteScroll: true,
+      restoreOnPrepend: true,
+      snapshots: true,
+      initialScroll: true,
+      scrollPadding: true,
+      ariaRole: 'listbox',
+    },
+  },
+  {
+    label: 'grid-dynamic',
+    overrides: {
+      direction: 'both',
+      itemSizeMode: 'dynamic',
+      columnWidthMode: 'dynamic',
+    },
+  },
+];
+const coreExports = adapterExports('core');
+for (const shape of coreCases) {
+  const state = base({ framework: 'core', dataSource: 'local', ...shape.overrides });
+  const code = generateSfc(state, 'component');
+  const label = `core:${ shape.label }`;
+
+  if (code.trim().length === 0) {
+    problems.push(`${ label }: generated no code`);
+    continue;
+  }
+  if (!code.includes('createItems') || !code.includes('.vs-item-text {')) {
+    problems.push(`${ label }: generated code is missing the data loader or demo CSS`);
+  }
+  const markup = shape.label.startsWith('grid')
+    ? 'vs-grid-cell'
+    : 'vs-item';
+  if (!code.includes(markup)) {
+    problems.push(`${ label }: generated code does not render \`${ markup }\` markup`);
+  }
+  if ((code.match(/vs-viewport/g) ?? []).length < 2) {
+    problems.push(`${ label }: the scroll host is not constrained to the demo viewport, so every item renders`);
+  }
+  for (const match of code.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@pdanpdan\/virtual-scroll-([a-z]+)'/g)) {
+    if (match[ 2 ] !== 'core') {
+      problems.push(`${ label }: imports from @pdanpdan/virtual-scroll-${ match[ 2 ] }, not core`);
+      continue;
+    }
+    for (const raw of match[ 1 ].split(',')) {
+      const name = raw.trim().replace(/^type\s+/, '').replace(/\s+as\s+\w+$/, '');
+      if (name && !coreExports.has(name)) {
+        problems.push(`${ label }: imports \`${ name }\`, which @pdanpdan/virtual-scroll-core does not export`);
+      }
+    }
+  }
+  writeFileSync(resolve(targetDir, `core-${ shape.label }.ts`), code);
+}
+
 // React is the second framework with a no-build CodePen output; it relies on the
 // import map, Babel and the automatic JSX runtime, none of which a missing
 // template change would catch in the type-check.

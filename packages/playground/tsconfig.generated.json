@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "include": [
     "tmp-generated/**/*.vue",
+    "tmp-generated/**/*.ts",
     "env.d.ts",
     "../virtual-scroll-vue/src/**/*.ts",
     "../virtual-scroll-vue/src/**/*.vue",

@@ -22,8 +22,22 @@ import {
   snapOptions,
   snapshotStorageOptions,
 } from '#/lib/configurator/state';
+import { isKnownFramework, useFrameworkSelection } from '#/lib/framework-selection';
 
+const selectedFramework = useFrameworkSelection();
 const state = reactive<ConfiguratorState>(structuredClone(defaultState));
+
+watch(selectedFramework, (value) => {
+  if (isKnownFramework(value) && state.framework !== value) {
+    state.framework = value;
+  }
+}, { immediate: true });
+
+watch(() => state.framework, (value) => {
+  if (selectedFramework.value !== value) {
+    selectedFramework.value = value;
+  }
+});
 
 const derived = computed(() => getDerived(state));
 
@@ -49,10 +63,21 @@ const composableCode = computed(() => generateSfc(state, 'composable'));
 const codepenHtml = computed(() => generateStandaloneHtml(state));
 
 // CodePen supports Vue (UMD) and React (ESM + Babel); other targets use the snippet only.
+// Core / TS renders no DOM components, so it is list/grid only and always uses native scrollbars.
 watch([
   () => state.framework,
   () => state.renderer,
 ], ([ framework, renderer ]) => {
+  if (framework === 'core') {
+    if (renderer !== 'list') {
+      state.renderer = 'list';
+    }
+    if (state.scrollbarStyle !== 'auto') {
+      state.scrollbarStyle = 'auto';
+    }
+    activeTab.value = 'component';
+    return;
+  }
   if (framework !== 'vue' && framework !== 'react') {
     activeTab.value = 'component';
     return;
@@ -78,6 +103,7 @@ const FRAMEWORK_LANG: Record<ConfiguratorState[ 'framework' ], string> = {
   solid: 'tsx',
   svelte: 'svelte',
   angular: 'ts',
+  core: 'ts',
 };
 
 const FRAMEWORK_EXT: Record<ConfiguratorState[ 'framework' ], string> = {
@@ -86,6 +112,7 @@ const FRAMEWORK_EXT: Record<ConfiguratorState[ 'framework' ], string> = {
   solid: 'tsx',
   svelte: 'svelte',
   angular: 'ts',
+  core: 'ts',
 };
 
 /** What the adapter's manual-rendering entry is called in that framework. */
@@ -95,11 +122,14 @@ const HEADLESS_LABEL: Record<ConfiguratorState[ 'framework' ], string> = {
   solid: 'Signal',
   svelte: 'Store',
   angular: 'Service',
+  core: 'Engine',
 };
 
 function outputTabLabel(tab: 'component' | 'composable' | 'codepen'): string {
   if (tab === 'component') {
-    return 'Component';
+    return state.framework === 'core'
+      ? 'Engine'
+      : 'Component';
   }
   if (tab === 'composable') {
     return HEADLESS_LABEL[ state.framework ];
@@ -304,10 +334,10 @@ function openInCodePen() {
               value="list"
               class="radio radio-sm radio-primary"
             />
-            <span class="text-xs font-semibold opacity-70">List (VirtualScroll)</span>
+            <span class="text-xs font-semibold opacity-70">{{ state.framework === 'core' ? 'List / grid (engine)' : 'List (VirtualScroll)' }}</span>
           </label>
 
-          <label class="flex gap-2 items-center cursor-pointer select-none">
+          <label v-if="state.framework !== 'core'" class="flex gap-2 items-center cursor-pointer select-none">
             <input
               v-model="state.renderer"
               type="radio"
@@ -318,7 +348,7 @@ function openInCodePen() {
             <span class="text-xs font-semibold opacity-70">Table (VirtualScrollTable)</span>
           </label>
 
-          <label class="flex gap-2 items-center cursor-pointer select-none">
+          <label v-if="state.framework !== 'core'" class="flex gap-2 items-center cursor-pointer select-none">
             <input
               v-model="state.renderer"
               type="radio"
@@ -329,6 +359,10 @@ function openInCodePen() {
             <span class="text-xs font-semibold opacity-70">Masonry (VirtualScrollMasonry)</span>
           </label>
         </div>
+        <p v-if="state.framework === 'core'" class="text-xs opacity-60">
+          Core / TS outputs the framework-independent engine for lists and two-axis grids. Table and masonry
+          components are supplied by the framework adapters.
+        </p>
 
         <template v-if="state.renderer === 'table'">
           <div class="flex flex-wrap gap-3 items-center mt-1">
@@ -733,7 +767,7 @@ function openInCodePen() {
         :badge="`${ enabledFeatures } used`"
       >
         <div class="space-y-3">
-          <div v-if="state.containerMode !== 'window'" class="space-y-1">
+          <div v-if="state.framework !== 'core' && state.containerMode !== 'window'" class="space-y-1">
             <span class="text-xs font-bold small-caps tracking-widest text-base-content/50">Scrollbars</span>
             <div class="flex flex-wrap gap-3 items-center">
               <label class="flex gap-2 items-center cursor-pointer select-none">
@@ -794,7 +828,7 @@ function openInCodePen() {
             </span>
           </div>
 
-          <div v-if="state.containerMode !== 'window' && !derived.isIndependent" class="divider my-1 opacity-60" />
+          <div v-if="state.framework !== 'core' && state.containerMode !== 'window' && !derived.isIndependent" class="divider my-1 opacity-60" />
 
           <template v-if="!derived.isIndependent">
             <FeatureToggle
@@ -1042,13 +1076,15 @@ function openInCodePen() {
               <button
                 v-for="tab in (state.framework === 'vue'
                   ? (['component', 'composable', 'codepen'] as const)
-                  : state.framework === 'react'
-                    ? state.renderer === 'list'
-                      ? (['component', 'composable', 'codepen'] as const)
-                      : (['component', 'codepen'] as const)
-                    : state.renderer === 'list'
-                      ? (['component', 'composable'] as const)
-                      : (['component'] as const))"
+                  : state.framework === 'core'
+                    ? (['component'] as const)
+                    : state.framework === 'react'
+                      ? state.renderer === 'list'
+                        ? (['component', 'composable', 'codepen'] as const)
+                        : (['component', 'codepen'] as const)
+                      : state.renderer === 'list'
+                        ? (['component', 'composable'] as const)
+                        : (['component'] as const))"
                 :key="tab"
                 type="button"
                 role="tab"
@@ -1145,6 +1181,10 @@ function openInCodePen() {
             <span v-if="activeTab === 'component' && state.framework === 'vue'">
               Single-file component using <code class="font-mono">VirtualScroll</code>, with imports, data, configuration, template and styles.
             </span>
+            <span v-else-if="activeTab === 'component' && state.framework === 'core'">
+              Framework-free TypeScript module using <code class="font-mono">createVirtualScroll</code> and
+              <code class="font-mono">createRenderModel</code>, with items, configuration, extensions and DOM rendering.
+            </span>
             <span v-else-if="activeTab === 'component'">
               Adapter component for <code class="font-mono">@pdanpdan/virtual-scroll-{{ state.framework }}</code>, with imports, data, configuration and item rendering.
             </span>
@@ -1162,7 +1202,11 @@ function openInCodePen() {
               Self-contained HTML page (UMD builds, no bundler). Open it as a file or push it to CodePen.
             </span>
           </p>
-          <p v-if="state.framework !== 'vue'" class="text-xs opacity-60 leading-relaxed">
+          <p v-if="state.framework === 'core'" class="text-xs opacity-60 leading-relaxed">
+            Core / TS writes the scroll container, item wrapper and visible rows directly with DOM APIs. Call the
+            returned cleanup function to unmount; table and masonry components are adapter-only.
+          </p>
+          <p v-else-if="state.framework !== 'vue'" class="text-xs opacity-60 leading-relaxed">
             The generated adapter snippet covers the selected renderer and the enabled extensions. The component
             tab shows the render-prop component; the headless tab shows that framework's composable, hook, signal
             store or injectable service.

@@ -14,7 +14,7 @@ import type { ConfiguratorDerived, ConfiguratorState, GenerateMode } from './sta
 
 import virtualScrollReactPackage from '../../../virtual-scroll-react/package.json';
 import virtualScrollPackage from '../../../virtual-scroll-vue/package.json';
-import { generateFrameworkSfc } from './generate-frameworks';
+import { generateCore, generateFrameworkSfc } from './generate-frameworks';
 import { sizeExpression } from './size-expression';
 import { getDerived } from './state';
 
@@ -1632,6 +1632,9 @@ function sfcTemplate(state: ConfiguratorState, derived: ConfiguratorDerived, com
 // ---------------------------------------------------------------------------
 
 export function generateSfc(state: ConfiguratorState, mode: GenerateMode): string {
+  if (state.framework === 'core') {
+    return generateCore(state);
+  }
   if (state.framework !== 'vue') {
     return generateFrameworkSfc(state, mode, state.framework);
   }
