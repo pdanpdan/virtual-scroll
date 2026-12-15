@@ -10,8 +10,10 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 // works in every browser.
 const props = withDefaults(defineProps<{
   variant?: 'popup' | 'header';
+  embedded?: boolean;
 }>(), {
   variant: 'popup',
+  embedded: false,
 });
 
 interface TocItem {
@@ -62,6 +64,28 @@ const tocTargets = new Map<string, Element>();
 /** Viewport band (sticky bars plus breathing room) that marks a section "current". */
 const TOC_STICKY_BAND = 150;
 let tocRaf = 0;
+let tocRefreshRaf = 0;
+let tocObserver: MutationObserver | undefined;
+
+function scheduleTocRefresh() {
+  cancelAnimationFrame(tocRefreshRaf);
+  tocRefreshRaf = requestAnimationFrame(() => {
+    tocRefreshRaf = 0;
+    refreshTocItems();
+  });
+}
+
+function onTocMutation(mutations: MutationRecord[]) {
+  const changedContent = mutations.some((mutation) => {
+    const element = mutation.target instanceof Element
+      ? mutation.target
+      : mutation.target.parentElement;
+    return !element?.closest('.toc-popup, .toc-header');
+  });
+  if (changedContent) {
+    scheduleTocRefresh();
+  }
+}
 
 function closeToc() {
   if (tocDetailsRef.value) {
@@ -161,26 +185,41 @@ function onTocScroll() {
 
 onMounted(() => {
   refreshTocItems();
+  const main = document.querySelector('main');
+  if (main) {
+    tocObserver = new MutationObserver(onTocMutation);
+    tocObserver.observe(main, { childList: true, subtree: true, characterData: true });
+  }
   window.addEventListener('scroll', onTocScroll, { passive: true });
   window.addEventListener('resize', syncTocActive);
 });
 
 onUnmounted(() => {
+  tocObserver?.disconnect();
   window.removeEventListener('scroll', onTocScroll);
   window.removeEventListener('resize', syncTocActive);
   cancelAnimationFrame(tocRaf);
+  cancelAnimationFrame(tocRefreshRaf);
 });
 </script>
 
 <template>
-  <div v-if="variant === 'popup'" class="toc-popup hidden lg:block sticky top-0 z-20">
+  <div
+    v-if="variant === 'popup'"
+    class="toc-popup hidden lg:block"
+    :class="embedded ? 'toc-popup--embedded' : 'sticky top-0 z-20'"
+  >
     <details
       ref="tocDetailsRef"
-      class="toc-collapse collapse-arrow collapse rounded-box border border-base-300 bg-base-200/95 shadow-md backdrop-blur-sm"
+      class="toc-collapse collapse-arrow collapse"
+      :class="embedded ? '' : 'rounded-box border border-base-300 bg-base-200/95 shadow-md backdrop-blur-sm'"
       @toggle="onTocToggle"
     >
       <summary class="collapse-title min-h-0 px-4 py-2 pe-12">
-        <div class="breadcrumbs text-xs @4xl:text-sm min-w-0 overflow-x-auto">
+        <div
+          class="breadcrumbs text-xs @4xl:text-sm min-w-0 overflow-x-auto"
+          :class="embedded ? 'toc-breadcrumbs--embedded' : ''"
+        >
           <ul class="flex-nowrap items-center">
             <li>
               <span class="font-semibold text-base-content/70 whitespace-nowrap">On this page</span>
@@ -288,16 +327,24 @@ onUnmounted(() => {
 /* --- popup variant: while pinned to the scrollport top, square the top
    corners against the viewport edge (Chrome 133+ scroll-state container
    query; gracefully rounded elsewhere). */
-.toc-popup {
+.toc-popup:not(.toc-popup--embedded) {
   container-type: scroll-state;
+}
+
+.toc-popup--embedded {
+  padding-block-start: 0.25rem;
 }
 
 .toc-collapse {
   transition: border-radius 0.2s ease;
 }
 
+.toc-breadcrumbs--embedded {
+  padding-block: 0;
+}
+
 @container scroll-state(stuck: top) {
-  .toc-popup .toc-collapse {
+  .toc-popup:not(.toc-popup--embedded) .toc-collapse {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
   }

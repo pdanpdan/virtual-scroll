@@ -428,7 +428,7 @@ body {
   > a {
     &:before {
       @apply opacity-40;
-      content: '#';
+      content: '# ';
       transition: opacity 0.15s ease;
     }
 
@@ -452,7 +452,7 @@ body {
   > a {
     &:before {
       @apply opacity-40;
-      content: '#';
+      content: '# ';
       transition: opacity 0.15s ease;
     }
 
@@ -471,7 +471,7 @@ body {
   > a {
     &:before {
       @apply opacity-40;
-      content: '#';
+      content: '# ';
       transition: opacity 0.15s ease;
     }
 

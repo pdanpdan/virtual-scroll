@@ -1,14 +1,173 @@
 <script setup lang="ts">
 import { DEFAULT_BUFFER, DEFAULT_COLUMN_WIDTH, DEFAULT_ITEM_SIZE, DEFAULT_MASONRY_GAP, DEFAULT_MASONRY_MAX_COLUMNS, DEFAULT_MASONRY_MIN_COLUMNS, DEFAULT_MASONRY_SEGMENT_SIZE, DEFAULT_MASONRY_TARGET_COLUMN_WIDTH } from '@pdanpdan/virtual-scroll-vue';
-import { onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted } from 'vue';
+
+import type { FrameworkTabId } from '#/lib/framework-selection';
 
 import AppLogo from '#/components/AppLogo.vue';
 import CodeBlock from '#/components/CodeBlock.vue';
 import FrameworkTabs from '#/components/FrameworkTabs.vue';
 import OnThisPage from '#/components/OnThisPage.vue';
+import { extensionCustomExample, extensionExample, FRAMEWORK_DOCS, FRAMEWORK_SCROLLBAR_EXAMPLES } from '#/lib/framework-docs';
+import { useFrameworkSelection, WORKSPACE_FRAMEWORK_TABS } from '#/lib/framework-selection';
+import { normalizeHref } from '#/lib/url';
+
+const defaultValues = {
+  buffer: DEFAULT_BUFFER,
+  columnWidth: DEFAULT_COLUMN_WIDTH,
+  itemSize: DEFAULT_ITEM_SIZE,
+  masonryGap: DEFAULT_MASONRY_GAP,
+  masonryMaxColumns: DEFAULT_MASONRY_MAX_COLUMNS,
+  masonryMinColumns: DEFAULT_MASONRY_MIN_COLUMNS,
+  masonrySegmentSize: DEFAULT_MASONRY_SEGMENT_SIZE,
+  masonryTargetColumnWidth: DEFAULT_MASONRY_TARGET_COLUMN_WIDTH,
+};
+const scrollbarExampleHref = computed(() => normalizeHref('/feature-independent-scrollbars'));
 
 const headingLinkSelector = 'h2.docs-section-header > a, h3.docs-section-header > a, h3.docs-prop-header > a, h4.docs-prop-subheader > a';
 let copyToastTimer: ReturnType<typeof setTimeout> | undefined;
+
+const selectedFramework = useFrameworkSelection();
+const docsFramework = computed<FrameworkTabId>(() => (
+  WORKSPACE_FRAMEWORK_TABS.some(({ id }) => id === selectedFramework.value)
+    ? selectedFramework.value
+    : 'vue'
+));
+const docs = computed(() => FRAMEWORK_DOCS[ docsFramework.value ]);
+const isVue = computed(() => docsFramework.value === 'vue');
+const isCore = computed(() => docsFramework.value === 'core');
+const isAngular = computed(() => docsFramework.value === 'angular');
+const scrollbarExample = computed(() => (
+  docsFramework.value === 'core'
+    ? null
+    : FRAMEWORK_SCROLLBAR_EXAMPLES[ docsFramework.value ]
+));
+const componentNames = computed(() => ({
+  table: isAngular.value
+    ? 'VirtualScrollTableComponent'
+    : 'VirtualScrollTable',
+  masonry: isAngular.value
+    ? 'VirtualScrollMasonryComponent'
+    : 'VirtualScrollMasonry',
+  scrollbar: isAngular.value
+    ? 'VirtualScrollbarComponent'
+    : 'VirtualScrollbar',
+}));
+
+function componentHeading(kind: 'table' | 'masonry' | 'scrollbar') {
+  return `${ componentNames.value[ kind ] }${ isAngular.value ? '' : ' Component' }`;
+}
+
+const frameworkRows = computed(() => WORKSPACE_FRAMEWORK_TABS.map(({ id }) => FRAMEWORK_DOCS[ id ]));
+const docsPrompt = computed(() => [
+  'Read https://pdanpdan.github.io/virtual-scroll/llms.txt',
+  `and https://pdanpdan.github.io${ docs.value.llms }`,
+  `for ${ docs.value.label }, then use ${ docs.value.packageName }`,
+  'to render a virtualized list.',
+].join('\n'));
+
+const eventPayload = computed(() => {
+  const framework = docsFramework.value;
+  const trigger = 'Fired when the scroll position comes within <code>loadDistance</code> of the end on that axis; suppressed while <code>loading</code> is <code>true</code> and while the axis is still flinging faster than <code>flingVelocity</code>.';
+  if (framework === 'svelte' || framework === 'angular') {
+    const note = framework === 'svelte'
+      ? `${ trigger } The list component dispatches <code>{ direction, details }</code>; <code>VirtualScrollTable</code> calls <code>onLoad(direction, details)</code> with the same two values.`
+      : `${ trigger } The <code>(load)</code> output carries <code>{ direction, details }</code>.`;
+    return {
+      load: '{ direction, details }',
+      itemActivate: '{ index, item }',
+      loadDescription: `${ note } <code>details</code> contains <code>{ velocity, direction }</code>: the scroll velocity and travel direction (<code>start</code> | <code>end</code> | <code>null</code>).`,
+    };
+  }
+  return {
+    load: '(direction: \'vertical\' | \'horizontal\', details: LoadDetails)',
+    itemActivate: '(index: number, item: T | undefined)',
+    loadDescription: `${ trigger } The first argument is the axis and the second is <code>{ velocity, direction }</code>: the scroll velocity and travel direction (<code>start</code> | <code>end</code> | <code>null</code>).`,
+  };
+});
+
+const wedgeLinks = [
+  {
+    label: 'Flow table',
+    href: normalizeHref('/essential-flow-table'),
+  },
+  {
+    label: 'Scroll restoration',
+    href: normalizeHref('/feature-scroll-restoration'),
+  },
+  {
+    label: 'Masonry',
+    href: normalizeHref('/essential-masonry'),
+  },
+  {
+    label: 'Spreadsheet',
+    href: normalizeHref('/pattern-spreadsheet'),
+  },
+  {
+    label: 'Log viewer',
+    href: normalizeHref('/pattern-log-viewer'),
+  },
+  {
+    label: 'Diff',
+    href: normalizeHref('/pattern-diff'),
+  },
+  {
+    label: 'Search',
+    href: normalizeHref('/pattern-search'),
+  },
+  {
+    label: 'Independent scrollbars',
+    href: normalizeHref('/feature-independent-scrollbars'),
+  },
+];
+
+function methodBadge(label: string) {
+  if (isVue.value) {
+    return label;
+  }
+  return label === 'useVirtualScroll'
+    ? docs.value.methods.badgeMain
+    : docs.value.methods.badgeInternal;
+}
+
+function extensionSnippet(factory: string) {
+  return extensionExample(docsFramework.value, factory);
+}
+
+function extensionInfiniteSnippet() {
+  const statement = [
+    'const infinite = useInfiniteLoadingExtension({',
+    '  onLoad: (axis, { velocity, direction }) => {',
+    '    // velocity: VU per millisecond along the axis; direction: \'start\' | \'end\' | null',
+    '    void loadNextPage(axis, direction);',
+    '  },',
+    '  flingVelocity: 2, // skip while the axis is still flinging faster than this',
+    '  preload: 0, // VU added to the threshold while scrolling towards the end',
+    '});',
+  ].join('\n');
+  return extensionCustomExample(docsFramework.value, 'useInfiniteLoadingExtension', statement, 'infinite');
+}
+
+function extensionSnapshotsSnippet() {
+  const statement = [
+    'const snapshots = useSnapshotsExtension({',
+    '  storage: \'session\', // \'memory\' (default) | \'session\' | \'local\' | a Storage object',
+    '  key: \'virtual-scroll:snapshot\', // storage key for the persistent modes',
+    '  autoSave: false, // save on every scroll end',
+    '});',
+  ].join('\n');
+  const after = [
+    '// When the list is left / unmounted:',
+    'snapshots.save();',
+    '',
+    '// On a later visit, once the same items are in place again:',
+    'snapshots.restore();',
+    '',
+    '// Forget the position for good:',
+    'snapshots.clear();',
+  ].join('\n');
+  return extensionCustomExample(docsFramework.value, 'useSnapshotsExtension', statement, 'snapshots', after);
+}
 
 function fallbackCopy(text: string) {
   const textarea = document.createElement('textarea');
@@ -66,14 +225,49 @@ onUnmounted(() => {
       <div>
         <h1 class="text-primary">Documentation</h1>
         <p class="text-base @4xl:text-xl opacity-60 font-medium mt-1">
-          The shared engine and the Vue, React, Solid, Svelte and Angular adapters.
+          One shared engine, with Vue, React, Solid, Svelte, Angular and vanilla TypeScript entry points.
         </p>
       </div>
     </div>
   </div>
 
   <div class="space-y-8">
-    <OnThisPage variant="popup" />
+    <div class="docs-sticky-top sticky top-28 lg:top-0 z-20 rounded-box border border-base-300 bg-base-200/95 shadow-md backdrop-blur-sm">
+      <OnThisPage variant="popup" embedded />
+      <div class="flex min-w-0 items-center gap-2 px-4 py-2 lg:pb-[7px] lg:pt-0 @4xl:gap-3">
+        <span class="hidden shrink-0 text-xs font-semibold text-base-content/70 @4xl:inline @4xl:text-sm">
+          Framework
+        </span>
+        <FrameworkTabs compact :frameworks="WORKSPACE_FRAMEWORK_TABS" />
+      </div>
+    </div>
+
+    <section id="framework-guide" class="app-card p-4 @4xl:p-5">
+      <div class="flex flex-col @4xl:flex-row @4xl:items-center @4xl:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base @4xl:text-lg font-bold">Documentation for your framework</h2>
+          <p class="text-xs @4xl:text-sm opacity-70 mt-1 text-base-content">
+            Shared engine concepts apply to every adapter. Examples, component surfaces, events and headless APIs below follow the selected framework.
+          </p>
+        </div>
+        <a
+          :href="docs.llms"
+          target="_blank"
+          rel="noopener"
+          class="link link-primary text-xs @4xl:text-sm font-semibold whitespace-nowrap"
+        >
+          {{ docs.label }} compact reference
+        </a>
+      </div>
+      <details class="rounded-box border border-base-content/10 bg-base-200">
+        <summary class="cursor-pointer select-none px-3 py-2 text-xs @4xl:text-sm font-semibold">
+          Copyable prompt for AI assistants
+        </summary>
+        <div class="px-3 pb-3">
+          <CodeBlock class="docs-code-block mb-0" lang="text" :code="docsPrompt" plain />
+        </div>
+      </details>
+    </section>
 
     <!-- 1. Introduction -->
     <section id="introduction">
@@ -121,7 +315,7 @@ onUnmounted(() => {
             Enable them with the <code>virtualScrollbar</code> prop on <code>VirtualScroll</code> (they are also enabled automatically for lists beyond the browser size limit).
           </li>
           <li>
-            Match your design using the <a href="#css-variables" class="link link-primary font-semibold">--vs-scrollbar-* CSS variables</a>, or take full control of the scrollbar UI with the <code>scrollbar</code> scoped slot.
+            Match your design using the <a href="#css-variables" class="link link-primary font-semibold">--vs-scrollbar-* CSS variables</a>, or take full control of the scrollbar UI with the adapter's scrollbar renderer or the standalone scrollbar component.
           </li>
         </ol>
         <p class="opacity-90">
@@ -139,16 +333,16 @@ onUnmounted(() => {
       </h3>
       <ul class="list-disc ps-5 space-y-2 text-base-content/90 mb-10">
         <li>
-          <strong>Prefer fixed sizes.</strong> A numeric <code>itemSize</code> / <code>columnWidth</code> gives O(1) range math; arrays and functions use O(log n) Fenwick-tree lookups; dynamic (measured) sizes are the most expensive and re-measure with <code>ResizeObserver</code>. See the <a href="#sizing-guide" class="link">Sizing Guide</a> below.
+          <strong>Prefer fixed sizes.</strong> A numeric <code>itemSize</code> / <code>columnWidth</code> gives the fastest range calculations; arrays and functions use indexed size lookups; dynamic (measured) sizes are the most expensive and re-measure as content changes. See the <a href="#sizing-guide" class="link">Sizing Guide</a> below.
         </li>
         <li>
-          <strong>Skip per-row data for uniform lists.</strong> A numeric <code>itemSize</code> / <code>columnWidth</code> allocates no per-row storage and positions rows arithmetically, so index-only lists (sparse <code>items</code>, e.g. <code>new Array(10_000_000)</code>) keep memory flat as the list grows - render row content from the slot's <code>index</code> instead of <code>item</code>.
+          <strong>Skip per-row data for uniform lists.</strong> A numeric <code>itemSize</code> / <code>columnWidth</code> allocates no per-row storage and positions rows arithmetically, so index-only lists (sparse <code>items</code>, e.g. <code>new Array(10_000_000)</code>) keep memory flat as the list grows - render row content from the renderer's <code>index</code> instead of <code>item</code>.
         </li>
         <li>
           <strong>Keep buffers modest.</strong> <code>bufferBefore</code> / <code>bufferAfter</code> (default 5) trade rendering cost for scrolling smoothness - a larger buffer means more DOM nodes and more work per frame.
         </li>
         <li>
-          <strong>Keep item content cheap.</strong> The item slot is re-rendered on scroll; avoid heavy markup, images, or effects inside items.
+          <strong>Keep item content cheap.</strong> The item renderer runs on scroll; avoid heavy markup, images, or effects inside items.
         </li>
         <li>
           <strong>Use an element container</strong> for scrollable UIs instead of the window or body: it isolates scrolling, enables virtual scrollbars, and avoids full-page layout work.
@@ -184,7 +378,7 @@ onUnmounted(() => {
               item.
             </li>
             <li>
-              <strong>Make row rendering idempotent.</strong> The <code>item</code> slot re-renders whenever the item
+              <strong>Make row rendering idempotent.</strong> The item renderer runs whenever the item
               enters the window (and again on scroll). Rendering the same item twice must produce the same result -
               no one-time setup, no listeners bound per mount that are never removed, no DOM the component does not own.
             </li>
@@ -211,7 +405,7 @@ onUnmounted(() => {
             </li>
             <li>
               <strong>Avoid content that mounts asynchronously and changes row height late.</strong> Dynamic heights are
-              supported (<code>ResizeObserver</code> measures and the layout corrects itself), but content whose size is
+              supported (rows are measured and the layout corrects itself), but content whose size is
               stable or reserved up front scrolls smoother - especially in lists that also use snapping or sticky items.
             </li>
           </ul>
@@ -250,25 +444,25 @@ onUnmounted(() => {
                   <td><strong>Fixed</strong></td>
                   <td><code>number</code></td>
                   <td><span class="badge badge-success badge-soft badge-sm">Best</span></td>
-                  <td>Uniform size for all items. Calculations are <em>O(1)</em>.</td>
+                  <td>Uniform size for all items. Fastest range calculations.</td>
                 </tr>
                 <tr>
                   <td><strong>Array (Circular Pattern)</strong></td>
                   <td><code>number[]</code></td>
                   <td><span class="badge badge-info badge-soft badge-sm">Great</span></td>
-                  <td>Repeating size patterns from array (e.g. <code>[50, 100]</code>). <em>O(log n)</em>.</td>
+                  <td>Repeating size patterns from array (e.g. <code>[50, 100]</code>). Fast indexed lookups.</td>
                 </tr>
                 <tr>
                   <td><strong>Function</strong></td>
                   <td><code>(item, idx) => number</code></td>
                   <td><span class="badge badge-warning badge-soft badge-sm">Good</span></td>
-                  <td>Known but variable sizes. No <code>ResizeObserver</code> overhead unless measured size differs.</td>
+                  <td>Known but variable sizes. No automatic measurement overhead unless the measured size differs.</td>
                 </tr>
                 <tr>
                   <td><strong>Dynamic</strong></td>
                   <td><code>0</code>, <code>null</code>, <code>undefined</code></td>
                   <td><span class="badge badge-soft badge-sm">Fair</span></td>
-                  <td>Sizes measured via <strong>ResizeObserver</strong> after rendering.</td>
+                  <td>Sizes measured from the DOM after rendering.</td>
                 </tr>
               </tbody>
             </table>
@@ -299,7 +493,7 @@ onUnmounted(() => {
             <div class="docs-feature-card-icon">✓</div>
             <div>
               <h4 class="docs-feature-card-title">Dynamic Item Sizes</h4>
-              <p class="docs-feature-card-description">Rows measure themselves with ResizeObserver when their content changes.</p>
+              <p class="docs-feature-card-description">Rows re-measure automatically when their content changes.</p>
             </div>
           </div>
         </div>
@@ -405,20 +599,26 @@ onUnmounted(() => {
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none">
         <p>
-          The engine and the adapters are separate packages. Install the adapter for the framework you use; the next
-          section has the command and a first component for each one, behind the framework tabs.
-        </p>
-        <p>
-          The reference below uses the Vue adapter's template syntax. The engine props, sizing rules, extensions,
-          measurement and coordinate scaling are shared by all five packages.
+          Install the package for the framework selected at the top of the page, or
+          <code>@pdanpdan/virtual-scroll-core</code> for vanilla TypeScript. The same selection drives every example,
+          component surface and headless API below.
         </p>
       </div>
       <CodeBlock
         class="docs-code-block"
         lang="bash"
-        code="pnpm add @pdanpdan/virtual-scroll-vue
-# or @pdanpdan/virtual-scroll-react, -solid, -svelte, -angular"
+        :code="docs.install"
+        plain
       />
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs @4xl:text-sm">
+        <span class="font-semibold opacity-60">Hard cases:</span>
+        <a
+          v-for="link in wedgeLinks"
+          :key="link.href"
+          :href="link.href"
+          class="link link-primary font-semibold"
+        >{{ link.label }}</a>
+      </div>
     </section>
 
     <!-- 3b. Framework Adapters -->
@@ -430,271 +630,107 @@ onUnmounted(() => {
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none">
         <p>
-          The engine, types and extensions live in <code>@pdanpdan/virtual-scroll-core</code>. Each adapter wraps it
-          with the framework's own component and state primitive, so props, measured sizes, coordinate scaling and
-          extensions behave the same. Use the tabs for the install command and a first component.
+          The engine, types and extensions live in <code>@pdanpdan/virtual-scroll-core</code>. Use it directly from
+          vanilla TypeScript, or let an adapter wrap it with the framework's own component and state primitive so
+          props, measured sizes, coordinate scaling and extensions behave the same.
         </p>
       </div>
-      <FrameworkTabs
-        :frameworks="[
-          { id: 'vue', label: 'Vue 3' },
-          { id: 'react', label: 'React' },
-          { id: 'solid', label: 'Solid' },
-          { id: 'svelte', label: 'Svelte' },
-          { id: 'angular', label: 'Angular' },
-        ]"
-        initial="vue"
-      >
-        <template #default="{ active }">
-          <CodeBlock
-            v-if="active === 'vue'"
-            class="docs-code-block"
-            lang="bash"
-            code="pnpm add @pdanpdan/virtual-scroll-vue"
-          />
-          <CodeBlock
-            v-else-if="active === 'react'"
-            class="docs-code-block"
-            lang="bash"
-            code="pnpm add @pdanpdan/virtual-scroll-react"
-          />
-          <CodeBlock
-            v-else-if="active === 'solid'"
-            class="docs-code-block"
-            lang="bash"
-            code="pnpm add @pdanpdan/virtual-scroll-solid"
-          />
-          <CodeBlock
-            v-else-if="active === 'svelte'"
-            class="docs-code-block"
-            lang="bash"
-            code="pnpm add @pdanpdan/virtual-scroll-svelte"
-          />
-          <CodeBlock
-            v-else
-            class="docs-code-block"
-            lang="bash"
-            code="pnpm add @pdanpdan/virtual-scroll-angular"
-          />
-
-          <CodeBlock
-            v-if="active === 'vue'"
-            class="docs-code-block"
-            lang="vue"
-            code="&lt;script setup>
-import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-import '@pdanpdan/virtual-scroll-vue/style.css';
-
-const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
-</script>
-
-<template>
-  <VirtualScroll :items=&quot;items&quot; :item-size=&quot;50&quot; class=&quot;h-96&quot;>
-    <template #item=&quot;{ item }&quot;>{{ item.label }}</template>
-  </VirtualScroll>
-</template>"
-          />
-          <CodeBlock
-            v-else-if="active === 'react'"
-            class="docs-code-block"
-            lang="tsx"
-            code="import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';
-
-const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
-
-export function Demo() {
-  return (
-    <VirtualScroll
-      items={items}
-      itemSize={50}
-      style={{ blockSize: 384 }}
-      renderItem={(item) => <div>{item?.label}</div>}
-    />
-  );
-}"
-          />
-          <CodeBlock
-            v-else-if="active === 'solid'"
-            class="docs-code-block"
-            lang="tsx"
-            code="import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';
-
-const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
-
-export function Demo() {
-  return (
-    <div style=&quot;block-size: 384px&quot;>
-      <VirtualScroll
-        items={items}
-        itemSize={50}
-        renderItem={(item) => <div>{item?.label}</div>}
+      <div class="docs-table-container my-4 text-base-content/80">
+        <table class="docs-table">
+          <thead>
+            <tr>
+              <th>Framework</th>
+              <th>Package</th>
+              <th>Peer dependency</th>
+              <th>Stylesheet</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="framework in frameworkRows"
+              :key="framework.id"
+              :class="framework.id === docsFramework ? 'bg-base-200 font-semibold' : ''"
+            >
+              <td>{{ framework.label }}</td>
+              <td><code>{{ framework.packageName }}</code></td>
+              <td>{{ framework.peer }}</td>
+              <td>{{ framework.stylesheet ? 'required' : 'none required' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 id="first-example" class="docs-prop-header text-primary">
+        <a href="#first-example" :aria-label="`Link to ${ docs.label } first example section`">
+          First Example ({{ docs.label }})
+        </a>
+      </h3>
+      <CodeBlock
+        class="docs-code-block"
+        :lang="docs.quickStart.lang"
+        :code="docs.quickStart.code"
+        plain
       />
-    </div>
-  );
-}"
-          />
-          <CodeBlock
-            v-else-if="active === 'svelte'"
-            class="docs-code-block"
-            lang="svelte"
-            code="&lt;script lang=&quot;ts&quot;>
-  import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';
-  import type { VirtualScrollProps } from '@pdanpdan/virtual-scroll-svelte';
-
-  type Item = { id: number; label: string };
-  const items: Item[] = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
-  const config: VirtualScrollProps<Item> = { items, itemSize: 50 };
-</script>
-
-<div style=&quot;block-size: 384px&quot;>
-  <VirtualScroll props={config} let:item>
-    <div>{item.item?.label}</div>
-  </VirtualScroll>
-</div>"
-          />
-          <CodeBlock
-            v-else
-            class="docs-code-block"
-            lang="ts"
-            code="import { Component } from '@angular/core';
-import { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';
-
-@Component({
-  selector: 'app-demo',
-  standalone: true,
-  imports: [VirtualScrollComponent],
-  template: `
-    <div style=&quot;block-size: 384px&quot;>
-      <virtual-scroll [props]=&quot;config&quot;>
-        <ng-template #item let-item>{{ item?.label }}</ng-template>
-      </virtual-scroll>
-    </div>
-  `,
-})
-export class DemoComponent {
-  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
-  readonly config = { items: this.items, itemSize: 50 };
-}"
-          />
-
-          <div class="prose prose-sm @4xl:prose-md max-w-none mt-4">
-            <p>
-              Every adapter exposes the same engine features: lists and grids, the table component with flow mode
-              and column pinning, masonry, keyboard navigation, extensions, the table/masonry virtual scrollbars, and a standalone <code>VirtualScrollbar</code>.
-              Table and masonry are separate components in each package; the list component remains the render-prop
-              surface described above.
-            </p>
-          </div>
-        </template>
-      </FrameworkTabs>
+      <div class="prose prose-sm @4xl:prose-md max-w-none mt-4">
+        <p>
+          Every adapter exposes the same engine features: lists and grids, the table component with flow mode and
+          column pinning, masonry, keyboard navigation, extensions, the table/masonry virtual scrollbars, and a
+          standalone scrollbar component. Table and masonry are separate components in each package; the list
+          component uses the rendering surface documented under
+          <a href="#slots" class="link link-primary font-semibold">Rendering Surfaces</a>.
+        </p>
+      </div>
     </section>
 
     <!-- 4. Usage Modes -->
     <section id="usage-modes">
       <h2 class="docs-section-header">
-        <a href="#usage-modes" aria-label="Link to Vue Usage Modes section">
-          Vue Usage Modes
+        <a href="#usage-modes" :aria-label="`Link to ${ docs.label } Usage Modes section`">
+          {{ docs.label }} Usage Modes
         </a>
       </h2>
       <p class="text-sm opacity-70 mb-4">
-        The Vue adapter is the only one that ships raw `.vue` SFCs and a UMD bundle. The other adapters expose a
-        compiled component plus a hook, signal or store, and a `/source` TypeScript entry; their package READMEs show those entry points.
+        Adapters expose a compiled component plus a headless API (hook, signal, store or engine). Vue additionally
+        ships raw <code>.vue</code> SFCs and a UMD bundle; the other adapters expose a <code>/source</code> TypeScript
+        entry. The cards below follow the selected framework.
       </p>
       <div class="docs-usage-grid">
-        <div class="docs-usage-card docs-usage-card--compiled">
+        <div
+          v-for="card in docs.usage"
+          :key="card.title"
+          class="docs-usage-card"
+          :class="`docs-usage-card--${ card.tone }`"
+        >
           <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--compiled">Compiled Component</h3>
-            <p class="docs-usage-card-description">Recommended for most projects. Uses pre-compiled JavaScript.</p>
-            <CodeBlock
-              class="docs-code-block"
-              lang="ts"
-              code="import { VirtualScroll } from &quot;@pdanpdan/virtual-scroll-vue&quot;;
-import &quot;@pdanpdan/virtual-scroll-vue/style.css&quot;;"
-            />
-            <p />
-            <ul class="list-disc ps-5 text-xs @4xl:text-sm space-y-1 opacity-80">
-              <li>Compatible with all modern bundlers.</li>
-              <li><strong>Import the CSS yourself.</strong></li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="docs-usage-card docs-usage-card--source">
-          <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--source">Original Vue SFC</h3>
-            <p class="docs-usage-card-description">Import the source and compile it with your own toolchain.</p>
-            <CodeBlock
-              class="docs-code-block"
-              lang="ts"
-              code="import VS from &quot;@pdanpdan/virtual-scroll-vue/VirtualScroll.vue&quot;;"
-            />
-            <p />
-            <ul class="list-disc ps-5 text-xs @4xl:text-sm space-y-1 opacity-80">
-              <li>Enables better tree-shaking in your build.</li>
-              <li>Styles handled by your Vue loader.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="docs-usage-card docs-usage-card--headless">
-          <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--headless">Headless Composable</h3>
-            <p class="docs-usage-card-description">You render the markup: the composable hands back the window to mount and the scroll state.</p>
-            <CodeBlock
-              class="docs-code-block"
-              lang="ts"
-              code="import { useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-
-const props = computed(() => ({ items: items.value, itemSize: 50, hostRef: scrollEl.value }));
-const { renderedItems, scrollDetails } = useVirtualScroll(props);"
-            />
-            <p />
-            <ul class="list-disc ps-5 text-xs @4xl:text-sm space-y-1 opacity-80">
-              <li>Render <code>renderedItems</code> yourself, at the offsets it returns.</li>
-              <li>Extensions go in the second argument - see <a href="#composables" class="link link-secondary">Composables</a>.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="docs-usage-card docs-usage-card--cdn">
-          <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--cdn">CDN Usage</h3>
-            <p class="docs-usage-card-description">Use directly in the browser without a build step.</p>
-            <CodeBlock
-              class="docs-code-block"
-              lang="html"
-              code="&lt;script src=&quot;https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js&quot;&gt;&lt;/script&gt;
-&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue/dist/virtual-scroll.css&quot;&gt;
-&lt;script src=&quot;https://cdn.jsdelivr.net/npm/@pdanpdan/virtual-scroll-vue/dist/index.js&quot;&gt;&lt;/script&gt;"
-            />
-            <p />
-            <ul class="list-disc ps-5 text-xs @4xl:text-sm space-y-1 opacity-80 mt-2">
-              <li>No installation required.</li>
-              <li>Available via <code>window.VirtualScroll</code>.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="docs-usage-card docs-usage-card--cdn-examples">
-          <div class="docs-usage-card-body">
-            <h3 class="docs-usage-card-title docs-usage-card-title--cdn-examples">CDN Stand-alone Examples</h3>
-            <p class="docs-usage-card-description text-xs">Stand-alone HTML pages that load Vue and the library from a CDN.</p>
-            <div class="flex-1 overflow-auto mt-2">
-              <ul class="grid grid-cols-1 @3xl:grid-cols-2 gap-x-4 gap-y-1 text-sm @4xl:text-base">
-                <li><a href="/virtual-scroll/umd/index.html" target="_blank" data-vike="false" class="link link-primary font-bold">Main Index</a></li>
-                <li><a href="/virtual-scroll/umd/essential-vertical-fixed.html" target="_blank" data-vike="false" class="link">Vertical Fixed</a></li>
-                <li><a href="/virtual-scroll/umd/essential-vertical-dynamic.html" target="_blank" data-vike="false" class="link">Vertical Dynamic</a></li>
-                <li><a href="/virtual-scroll/umd/essential-horizontal-fixed.html" target="_blank" data-vike="false" class="link">Horizontal Fixed</a></li>
-                <li><a href="/virtual-scroll/umd/essential-horizontal-dynamic.html" target="_blank" data-vike="false" class="link">Horizontal Dynamic</a></li>
-                <li><a href="/virtual-scroll/umd/essential-grid-fixed.html" target="_blank" data-vike="false" class="link">Grid Fixed</a></li>
-                <li><a href="/virtual-scroll/umd/essential-grid-dynamic.html" target="_blank" data-vike="false" class="link">Grid Dynamic</a></li>
-                <li><a href="/virtual-scroll/umd/feature-custom-scrollbar.html" target="_blank" data-vike="false" class="link">Custom Scrollbar</a></li>
-                <li><a href="/virtual-scroll/umd/feature-infinite-scroll.html" target="_blank" data-vike="false" class="link">Infinite Scroll</a></li>
-                <li><a href="/virtual-scroll/umd/feature-sticky-sections.html" target="_blank" data-vike="false" class="link">Sticky Sections</a></li>
-                <li><a href="/virtual-scroll/umd/pattern-chat.html" target="_blank" data-vike="false" class="link">Chat Interface</a></li>
-                <li><a href="/virtual-scroll/umd/pattern-table.html" target="_blank" data-vike="false" class="link">Semantic Table</a></li>
+            <h3 class="docs-usage-card-title" :class="`docs-usage-card-title--${ card.tone }`">{{ card.title }}</h3>
+            <p class="docs-usage-card-description" v-html="card.description" />
+            <template v-if="card.links">
+              <div class="flex-1 overflow-auto mt-2">
+                <ul class="grid grid-cols-1 @3xl:grid-cols-2 gap-x-4 gap-y-1 text-sm @4xl:text-base">
+                  <li v-for="link in card.links" :key="link.href">
+                    <a
+                      :href="link.href"
+                      :target="link.external ? '_blank' : undefined"
+                      :data-vike="link.external ? 'false' : undefined"
+                      class="link"
+                      :class="link.label === 'Main Index' ? 'link-primary font-bold' : ''"
+                    >{{ link.label }}</a>
+                  </li>
+                </ul>
+              </div>
+            </template>
+            <template v-else>
+              <CodeBlock
+                v-if="card.code"
+                class="docs-code-block"
+                :lang="card.lang"
+                :code="card.code"
+                plain
+              />
+              <p v-if="card.code" />
+              <ul v-if="card.bullets.length > 0" class="list-disc ps-5 text-xs @4xl:text-sm space-y-1 opacity-80">
+                <li v-for="bullet in card.bullets" :key="bullet" v-html="bullet" />
               </ul>
-            </div>
+            </template>
           </div>
         </div>
       </div>
@@ -730,21 +766,13 @@ const { renderedItems, scrollDetails } = useVirtualScroll(props);"
         </div>
 
         <div class="card bg-base-200 p-4 border border-base-content/5">
-          <h4 class="font-bold text-secondary mb-2">Usage with Composable</h4>
-          <p class="text-xs opacity-70 mb-4 text-base-content">When using the low-level <code>useVirtualScroll</code> composable:</p>
+          <h4 class="font-bold text-secondary mb-2">{{ docs.extensions.heading }}</h4>
+          <p class="text-xs opacity-70 mb-4 text-base-content" v-html="docs.extensions.description" />
           <CodeBlock
             class="docs-code-block"
-            lang="ts"
-            code="import {
-  useVirtualScroll,
-  useRtlExtension,
-  useSnappingExtension
-} from '@pdanpdan/virtual-scroll-vue';
-
-const vs = useVirtualScroll(props, [
-  useRtlExtension(),
-  useSnappingExtension()
-]);"
+            :lang="docs.extensions.lang"
+            :code="docs.extensions.code"
+            plain
           />
         </div>
       </div>
@@ -755,16 +783,17 @@ const vs = useVirtualScroll(props, [
     <!-- 5. VirtualScroll Component -->
     <section id="virtual-scroll">
       <h2 class="docs-section-header">
-        <a href="#virtual-scroll" aria-label="Link to VirtualScroll Component (Vue) section">
-          VirtualScroll Component (Vue)
+        <a href="#virtual-scroll" :aria-label="`Link to ${ docs.component.heading } section`">
+          {{ docs.component.heading }}
         </a>
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-        <p>
-          The Vue component: pass items and an <code>item</code> slot, and it mounts the rows around the scroll
-          position and recycles them while scrolling. It works vertically, horizontally and in grids, with the props
-          and slots below. React, Solid, Svelte and Angular expose the same engine through their own component
-          surfaces; the shared props are listed here, while slots are Vue-specific.
+        <p v-html="docs.component.description" />
+        <p v-if="docs.component.note" class="mt-4" v-html="docs.component.note" />
+        <p v-if="!isVue" class="mt-4 text-xs opacity-70">
+          Shared prop names are listed below; the selected framework surface is shown in the
+          <a href="#slots" class="link link-primary">rendering surfaces</a> and
+          <a href="#composables" class="link link-primary">headless API</a> sections.
         </p>
       </div>
 
@@ -794,13 +823,13 @@ const vs = useVirtualScroll(props, [
               <td><code class="docs-prop-name">items</code></td>
               <td><code>T[]</code></td>
               <td>-</td>
-              <td>The array of items to render. Required. Entries may be <code>undefined</code> (e.g. <code>new Array(n)</code> for index-only lists): every index in range renders and the slot <code>item</code> is <code>undefined</code> for holes; only the visible window is ever accessed. Sizes follow the item they were measured on: appends and prepends keep them, removals, reorders and replacements re-measure and keep the first visible row in place.</td>
+              <td>The array of items to render. Required. Entries may be <code>undefined</code> (e.g. <code>new Array(n)</code> for index-only lists): every index in range renders and the item renderer's <code>item</code> is <code>undefined</code> for holes; only the visible window is ever accessed. Sizes follow the item they were measured on: appends and prepends keep them, removals, reorders and replacements re-measure and keep the first visible row in place.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">itemSize</code></td>
               <td><code>num | arr | fn | null</code></td>
-              <td><code>{{ DEFAULT_ITEM_SIZE }}</code> (estimate)</td>
-              <td>Fixed size, circular array pattern, or function. Omit it (or pass <code>0</code>/<code>null</code>) to measure rows with a <code>ResizeObserver</code>; <code>defaultItemSize</code> is only the pre-measure estimate. See the <a href="#sizing-guide" class="link">Sizing Guide</a>.</td>
+              <td><code>{{ defaultValues.itemSize }}</code> (estimate)</td>
+              <td>Fixed size, circular array pattern, or function. Omit it (or pass <code>0</code>/<code>null</code>) to measure rows automatically from the DOM; <code>defaultItemSize</code> is only the pre-measure estimate. See the <a href="#sizing-guide" class="link">Sizing Guide</a>.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">direction</code></td>
@@ -843,7 +872,7 @@ const vs = useVirtualScroll(props, [
             <tr>
               <td><code class="docs-prop-name">columnWidth</code></td>
               <td><code>num | arr | fn | null</code></td>
-              <td><code>{{ DEFAULT_COLUMN_WIDTH }}</code> (estimate)</td>
+              <td><code>{{ defaultValues.columnWidth }}</code> (estimate)</td>
               <td>Width for columns in grid mode (fixed, array pattern, or function). Omit it (or pass <code>0</code>/<code>null</code>) to measure columns; <code>defaultColumnWidth</code> is only the pre-measure estimate.</td>
             </tr>
             <tr>
@@ -894,7 +923,7 @@ const vs = useVirtualScroll(props, [
               <td><code class="docs-prop-name">loading</code></td>
               <td><code>boolean</code></td>
               <td><code>false</code></td>
-              <td>While <code>true</code>, reveals the <code>#loading</code> slot (the slot stays mounted when provided and is hidden via CSS while <code>false</code>) and suppresses repeated <code>load</code> events.</td>
+              <td>While <code>true</code>, reveals the loading content/slot (it stays mounted when provided and is hidden via CSS while <code>false</code>) and suppresses repeated <code>load</code> events.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">loadDistance</code></td>
@@ -1021,31 +1050,31 @@ const vs = useVirtualScroll(props, [
               <td><code class="docs-prop-name">containerTag</code></td>
               <td><code>string</code></td>
               <td><code>'div'</code></td>
-              <td>HTML tag for the scroll container, e.g. for semantic list markup. For tabular data use the <a href="#virtual-scroll-table" class="link link-primary font-bold">VirtualScrollTable</a> component.</td>
+              <td>HTML tag for the scroll container, e.g. for semantic list markup. For tabular data use the table component.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">wrapperTag</code></td>
               <td><code>string</code></td>
               <td><code>'div'</code></td>
-              <td>HTML tag for the items wrapper. Combine <code>'ul'</code>/<code>'ol'</code> with <code>itemTag: 'li'</code> for semantic lists. Tables should use the <a href="#virtual-scroll-table" class="link link-primary font-bold">VirtualScrollTable</a> component.</td>
+              <td>HTML tag for the items wrapper. Combine <code>'ul'</code>/<code>'ol'</code> with <code>itemTag: 'li'</code> for semantic lists. Tables should use the table component.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">itemTag</code></td>
               <td><code>string</code></td>
               <td><code>'div'</code></td>
-              <td>HTML tag for each virtualized item (e.g. <code>'li'</code>). For table rows use <a href="#virtual-scroll-table" class="link link-primary font-bold">VirtualScrollTable</a>.</td>
+              <td>HTML tag for each virtualized item (e.g. <code>'li'</code>). For table rows use the table component.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">headerTag</code></td>
               <td><code>string</code></td>
               <td><code>'div'</code></td>
-              <td>HTML tag for the <code>header</code> slot wrapper (e.g. <code>'header'</code>). Tables use <a href="#virtual-scroll-table" class="link link-primary font-bold">VirtualScrollTable</a>, whose header slot renders the <code>&lt;thead&gt;</code>.</td>
+              <td>HTML tag for the header renderer's wrapper (e.g. <code>'header'</code>). Tables use the table component, whose header renders the <code>&lt;thead&gt;</code>.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">footerTag</code></td>
               <td><code>string</code></td>
               <td><code>'div'</code></td>
-              <td>HTML tag for the <code>footer</code> slot wrapper (e.g. <code>'footer'</code>). Tables use <a href="#virtual-scroll-table" class="link link-primary font-bold">VirtualScrollTable</a>, whose footer slot renders the <code>&lt;tfoot&gt;</code>.</td>
+              <td>HTML tag for the footer renderer's wrapper (e.g. <code>'footer'</code>). Tables use the table component, whose footer renders the <code>&lt;tfoot&gt;</code>.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">scrollPaddingStart</code> / <code class="docs-prop-name">End</code></td>
@@ -1056,19 +1085,19 @@ const vs = useVirtualScroll(props, [
             <tr>
               <td><code class="docs-prop-name">bufferBefore</code> / <code class="docs-prop-name">bufferAfter</code></td>
               <td><code>number</code></td>
-              <td><code>{{ DEFAULT_BUFFER }}</code></td>
+              <td><code>{{ defaultValues.buffer }}</code></td>
               <td>Number of items to render outside the viewport.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">defaultItemSize</code></td>
               <td><code>number</code></td>
-              <td><code>{{ DEFAULT_ITEM_SIZE }}</code></td>
+              <td><code>{{ defaultValues.itemSize }}</code></td>
               <td>Estimated size for items before measurement.</td>
             </tr>
             <tr>
               <td><code class="docs-prop-name">defaultColumnWidth</code></td>
               <td><code>number</code></td>
-              <td><code>{{ DEFAULT_COLUMN_WIDTH }}</code></td>
+              <td><code>{{ defaultValues.columnWidth }}</code></td>
               <td>Estimated width for columns before measurement.</td>
             </tr>
             <tr>
@@ -1107,81 +1136,82 @@ const vs = useVirtualScroll(props, [
       </div>
 
       <h3 id="slots" class="docs-prop-header docs-prop-header--slots">
-        <a href="#slots" aria-label="Link to Slots section">
-          Slots
+        <a href="#slots" :aria-label="`Link to ${ docs.render.heading } section`">
+          {{ docs.render.heading }}
         </a>
       </h3>
-      <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-4 mb-10">
-        <div class="docs-card docs-card--slot">
-          <h4 class="font-bold text-accent mb-2">#item</h4>
-          <p class="text-xs @4xl:text-sm opacity-90 mb-2">Scoped slot for individual items.</p>
-          <ul class="text-xs opacity-80 list-disc ps-5 space-y-1 text-base-content/80">
-            <li><code>item: T</code>: The data item from the source array (<code>undefined</code> for holes in sparse or index-only datasets).</li>
-            <li><code>index: number</code>: The original 0-based index of the item.</li>
-            <li><code>isSticky: boolean</code>: <code>true</code> if the item is configured to be sticky via <code>stickyIndices</code>.</li>
-            <li><code>isStickyActive: boolean</code>: <code>true</code> if the item is currently stuck at the threshold.</li>
-            <li><code>isStickyActiveX / Y: boolean</code>: <code>true</code> if the item is stuck at the horizontal or vertical threshold.</li>
-            <li><code>isActive: boolean</code>: <code>true</code> for the item the keyboard navigation currently tracks as active (see <a href="#keyboard-navigation" class="link link-accent">Keyboard Navigation</a>). Nothing is active until the item model activates an item - the first arrow press does that - or <code><a href="#method-setactiveindex" class="link link-primary">setActiveIndex</a></code> / <code><a href="#method-handleitemactivate" class="link link-primary">handleItemActivate</a></code> select one explicitly.</li>
-            <li><code>offset: { x, y }</code>: Calculated physical position in display units (DU).</li>
-            <li><code>columnRange: <a href="#column-range" class="link link-accent">ColumnRange</a></code>: Precise indices and paddings for visible columns.</li>
-            <li><code>getColumnWidth: (index: number) => number</code>: Helper to get the calculated width of any column.</li>
-            <li><code>getItemAriaProps: (index: number) => object</code>: Helper to get ARIA attributes for an item (e.g. <code>role="listitem"</code>, <code>aria-posinset</code>).</li>
-            <li><code>getCellAriaProps: (index: number) => object</code>: Helper to get ARIA attributes for a cell (e.g. <code>role="gridcell"</code>, <code>aria-colindex</code>).</li>
-            <li><code>gap: number</code>: Vertical gap between items.</li>
-            <li><code>columnGap: number</code>: Horizontal gap between columns.</li>
-          </ul>
-        </div>
-        <div class="docs-card docs-card--slot">
-          <h4 class="font-bold text-accent mb-2">#scrollbar</h4>
-          <p class="text-xs @4xl:text-sm opacity-90 mb-2">Scoped slot for custom scrollbar implementation.</p>
-          <ul class="text-xs opacity-80 list-disc ps-5 space-y-1 text-base-content/80">
-            <li><code>axis: 'vertical' | 'horizontal'</code>: The scrollbar axis.</li>
-            <li><code>positionPercent: number</code>: Current scroll position (0 to 1).</li>
-            <li><code>viewportPercent: number</code>: Viewport as percentage of total size.</li>
-            <li><code>thumbSizePercent: number</code>: Calculated thumb size (0 to 100).</li>
-            <li><code>thumbPositionPercent: number</code>: Calculated thumb position (0 to 100).</li>
-            <li><code>trackProps: object</code>: <a href="#scrollbar-slot-props" class="link link-accent">Attributes and listeners</a> for the track element.</li>
-            <li><code>thumbProps: object</code>: <a href="#scrollbar-slot-props" class="link link-accent">Attributes and listeners</a> for the thumb element.</li>
-            <li><code>isDragging: boolean</code>: Whether the thumb is currently being dragged.</li>
-            <li>
-              <code>scrollbarProps: object</code>: Grouped properties for <code>VirtualScrollbar</code>.
-              <ul class="list-disc ps-5 mt-1">
-                <li><code>axis: 'vertical' | 'horizontal'</code></li>
-                <li><code>totalSize: number</code></li>
-                <li><code>position: number</code></li>
-                <li><code>viewportSize: number</code></li>
-                <li><code>scrollToOffset: (offset: number) => void</code></li>
-                <li><code>containerId: string</code></li>
-                <li><code>isRtl: boolean</code></li>
-                <li><code>ariaLabel: string</code></li>
-              </ul>
-            </li>
-          </ul>
-        </div>
-        <div class="docs-card docs-card--slot">
-          <h4 class="font-bold text-accent mb-2">#header / #footer</h4>
-          <p class="text-xs @4xl:text-sm opacity-90">Content rendered above or below the virtualized items. Can be made sticky using the <code>stickyHeader</code> / <code>stickyFooter</code> props.</p>
-        </div>
-        <div class="docs-card docs-card--slot">
-          <h4 class="font-bold text-accent mb-2">#loading</h4>
-          <p class="text-xs @4xl:text-sm opacity-90">Always rendered when provided - hidden via the <code>virtual-scroll-loading--hidden</code> class (<code>visibility: hidden</code>) while <code>loading</code> is false - so it reserves its space and the <code>End</code> key can include its size in the scroll target. While <code>loading</code> is true, further <code>load</code> events are suppressed. Only provide the slot while a load is expected: once there is no more data, stop passing it (e.g. <code>v-if="hasMore"</code> on <code>&lt;template #loading&gt;</code>) so the reserved space disappears.</p>
-        </div>
-      </div>
-
-      <section id="scrollbar-slot-props" class="mb-12">
-        <h4 class="docs-prop-subheader text-accent">
-          <a href="#scrollbar-slot-props" aria-label="Link to ScrollbarSlotProps section">
-            ScrollbarSlotProps
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
-          <p>Properties passed to the 'scrollbar' scoped slot.</p>
+      <template v-if="isVue">
+        <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-4 mb-10">
+          <div class="docs-card docs-card--slot">
+            <h4 class="font-bold text-accent mb-2">#item</h4>
+            <p class="text-xs @4xl:text-sm opacity-90 mb-2">Scoped slot for individual items.</p>
+            <ul class="text-xs opacity-80 list-disc ps-5 space-y-1 text-base-content/80">
+              <li><code>item: T</code>: The data item from the source array (<code>undefined</code> for holes in sparse or index-only datasets).</li>
+              <li><code>index: number</code>: The original 0-based index of the item.</li>
+              <li><code>isSticky: boolean</code>: <code>true</code> if the item is configured to be sticky via <code>stickyIndices</code>.</li>
+              <li><code>isStickyActive: boolean</code>: <code>true</code> if the item is currently stuck at the threshold.</li>
+              <li><code>isStickyActiveX / Y: boolean</code>: <code>true</code> if the item is stuck at the horizontal or vertical threshold.</li>
+              <li><code>isActive: boolean</code>: <code>true</code> for the item the keyboard navigation currently tracks as active (see <a href="#keyboard-navigation" class="link link-accent">Keyboard Navigation</a>). Nothing is active until the item model activates an item - the first arrow press does that - or <code><a href="#method-setactiveindex" class="link link-primary">setActiveIndex</a></code> / <code><a href="#method-handleitemactivate" class="link link-primary">handleItemActivate</a></code> select one explicitly.</li>
+              <li><code>offset: { x, y }</code>: Calculated physical position in display units (DU).</li>
+              <li><code>columnRange: <a href="#column-range" class="link link-accent">ColumnRange</a></code>: Precise indices and paddings for visible columns.</li>
+              <li><code>getColumnWidth: (index: number) => number</code>: Helper to get the calculated width of any column.</li>
+              <li><code>getItemAriaProps: (index: number) => object</code>: Helper to get ARIA attributes for an item (e.g. <code>role="listitem"</code>, <code>aria-posinset</code>).</li>
+              <li><code>getCellAriaProps: (index: number) => object</code>: Helper to get ARIA attributes for a cell (e.g. <code>role="gridcell"</code>, <code>aria-colindex</code>).</li>
+              <li><code>gap: number</code>: Vertical gap between items.</li>
+              <li><code>columnGap: number</code>: Horizontal gap between columns.</li>
+            </ul>
+          </div>
+          <div class="docs-card docs-card--slot">
+            <h4 class="font-bold text-accent mb-2">#scrollbar</h4>
+            <p class="text-xs @4xl:text-sm opacity-90 mb-2">Scoped slot for custom scrollbar implementation.</p>
+            <ul class="text-xs opacity-80 list-disc ps-5 space-y-1 text-base-content/80">
+              <li><code>axis: 'vertical' | 'horizontal'</code>: The scrollbar axis.</li>
+              <li><code>positionPercent: number</code>: Current scroll position (0 to 1).</li>
+              <li><code>viewportPercent: number</code>: Viewport as percentage of total size.</li>
+              <li><code>thumbSizePercent: number</code>: Calculated thumb size (0 to 100).</li>
+              <li><code>thumbPositionPercent: number</code>: Calculated thumb position (0 to 100).</li>
+              <li><code>trackProps: object</code>: <a href="#scrollbar-slot-props" class="link link-accent">Attributes and listeners</a> for the track element.</li>
+              <li><code>thumbProps: object</code>: <a href="#scrollbar-slot-props" class="link link-accent">Attributes and listeners</a> for the thumb element.</li>
+              <li><code>isDragging: boolean</code>: Whether the thumb is currently being dragged.</li>
+              <li>
+                <code>scrollbarProps: object</code>: Grouped properties for <code>VirtualScrollbar</code>.
+                <ul class="list-disc ps-5 mt-1">
+                  <li><code>axis: 'vertical' | 'horizontal'</code></li>
+                  <li><code>totalSize: number</code></li>
+                  <li><code>position: number</code></li>
+                  <li><code>viewportSize: number</code></li>
+                  <li><code>scrollToOffset: (offset: number) => void</code></li>
+                  <li><code>containerId: string</code></li>
+                  <li><code>isRtl: boolean</code></li>
+                  <li><code>ariaLabel: string</code></li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+          <div class="docs-card docs-card--slot">
+            <h4 class="font-bold text-accent mb-2">#header / #footer</h4>
+            <p class="text-xs @4xl:text-sm opacity-90">Content rendered above or below the virtualized items. Can be made sticky using the <code>stickyHeader</code> / <code>stickyFooter</code> props.</p>
+          </div>
+          <div class="docs-card docs-card--slot">
+            <h4 class="font-bold text-accent mb-2">#loading</h4>
+            <p class="text-xs @4xl:text-sm opacity-90">Always rendered when provided - hidden via the <code>virtual-scroll-loading--hidden</code> class (<code>visibility: hidden</code>) while <code>loading</code> is false - so it reserves its space and the <code>End</code> key can include its size in the scroll target. While <code>loading</code> is true, further <code>load</code> events are suppressed. Only provide the slot while a load is expected: once there is no more data, stop passing it (e.g. <code>v-if="hasMore"</code> on <code>&lt;template #loading&gt;</code>) so the reserved space disappears.</p>
+          </div>
         </div>
 
-        <CodeBlock
-          class="docs-code-block mb-8"
-          lang="vue"
-          code="<template>
+        <section id="scrollbar-slot-props" class="mb-12">
+          <h4 class="docs-prop-subheader text-accent">
+            <a href="#scrollbar-slot-props" aria-label="Link to ScrollbarSlotProps section">
+              ScrollbarSlotProps
+            </a>
+          </h4>
+          <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
+            <p>Properties passed to the 'scrollbar' scoped slot.</p>
+          </div>
+
+          <CodeBlock
+            class="docs-code-block mb-8"
+            lang="vue"
+            code="<template>
 <VirtualScroll :items=&quot;items&quot; direction=&quot;both&quot; virtual-scrollbar>
   <template #scrollbar=&quot;{ trackProps, thumbProps, axis }&quot;>
     &amp;lt;!-- Vertical Track -->
@@ -1196,66 +1226,94 @@ const vs = useVirtualScroll(props, [
   </template>
 </VirtualScroll>
 </template>"
-        />
+          />
 
-        <div class="docs-table-container text-base-content/80">
+          <div class="docs-table-container text-base-content/80">
+            <table class="docs-table">
+              <thead>
+                <tr><th class="w-1/4">Property</th><th class="w-1/4">Type</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>axis</code></td><td><code>'vertical' | 'horizontal'</code></td><td>The scrollbar axis.</td></tr>
+                <tr><td><code>positionPercent</code></td><td><code>number</code></td><td>Scroll position percentage (0-1).</td></tr>
+                <tr><td><code>viewportPercent</code></td><td><code>number</code></td><td>Viewport percentage of total (0-1).</td></tr>
+                <tr><td><code>thumbSizePercent</code></td><td><code>number</code></td><td>Calculated thumb size percentage (0-100).</td></tr>
+                <tr><td><code>thumbPositionPercent</code></td><td><code>number</code></td><td>Calculated thumb position percentage (0-100).</td></tr>
+                <tr><td><code>trackProps</code></td><td><code>Record&lt;string, unknown&gt;</code></td><td>Attributes/listeners for the track. Bind with <code>v-bind="trackProps"</code>. Includes <code>class</code> and <code>style</code>.</td></tr>
+                <tr><td><code>thumbProps</code></td><td><code>Record&lt;string, unknown&gt;</code></td><td>Attributes/listeners for the thumb. Bind with <code>v-bind="thumbProps"</code>. Includes <code>class</code> and <code>style</code>.</td></tr>
+                <tr><td><code>scrollbarProps</code></td><td><code>VirtualScrollbarProps</code></td><td>Grouped props for the <code>VirtualScrollbar</code> component: <code>axis</code>, <code>totalSize</code>, <code>position</code>, <code>viewportSize</code>, <code>scrollToOffset</code>, <code>containerId</code>, <code>isRtl</code>, <code>ariaLabel</code>. Useful for <code>&lt;VirtualScrollbar v-bind="scrollbarProps" /&gt;</code>.</td></tr>
+                <tr><td><code>isDragging</code></td><td><code>boolean</code></td><td>Whether the thumb is currently being dragged.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </template>
+
+      <template v-else>
+        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-6">
+          <p v-html="docs.render.description" />
+        </div>
+        <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-4 mb-8">
+          <div v-for="surface in docs.render.surfaces" :key="surface.title" class="docs-card docs-card--slot">
+            <h4 class="font-bold text-accent mb-2">{{ surface.title }}</h4>
+            <p class="text-xs @4xl:text-sm opacity-90" v-html="surface.description" />
+          </div>
+        </div>
+        <CodeBlock
+          v-if="docs.render.example"
+          class="docs-code-block mb-10"
+          :lang="docs.render.example.lang"
+          :code="docs.render.example.code"
+          plain
+        />
+      </template>
+
+      <h3 id="events" class="docs-prop-header">
+        <a href="#events" :aria-label="isCore ? 'Link to Engine Notifications section' : 'Link to Events section'">
+          {{ isCore ? 'Engine Notifications' : 'Events' }}
+        </a>
+      </h3>
+      <template v-if="isCore">
+        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-10">
+          <p v-html="docs.events.note" />
+        </div>
+      </template>
+      <template v-else>
+        <p v-if="docs.events.note" class="text-xs @4xl:text-sm opacity-70 mb-4" v-html="docs.events.note" />
+        <div class="docs-table-container mb-10 text-base-content/80">
           <table class="docs-table">
             <thead>
-              <tr><th class="w-1/4">Property</th><th class="w-1/4">Type</th><th>Description</th></tr>
+              <tr>
+                <th>{{ docs.events.columnLabel }}</th>
+                <th>Payload</th>
+                <th>Description</th>
+              </tr>
             </thead>
             <tbody>
-              <tr><td><code>axis</code></td><td><code>'vertical' | 'horizontal'</code></td><td>The scrollbar axis.</td></tr>
-              <tr><td><code>positionPercent</code></td><td><code>number</code></td><td>Scroll position percentage (0-1).</td></tr>
-              <tr><td><code>viewportPercent</code></td><td><code>number</code></td><td>Viewport percentage of total (0-1).</td></tr>
-              <tr><td><code>thumbSizePercent</code></td><td><code>number</code></td><td>Calculated thumb size percentage (0-100).</td></tr>
-              <tr><td><code>thumbPositionPercent</code></td><td><code>number</code></td><td>Calculated thumb position percentage (0-100).</td></tr>
-              <tr><td><code>trackProps</code></td><td><code>Record&lt;string, unknown&gt;</code></td><td>Attributes/listeners for the track. Bind with <code>v-bind="trackProps"</code>. Includes <code>class</code> and <code>style</code>.</td></tr>
-              <tr><td><code>thumbProps</code></td><td><code>Record&lt;string, unknown&gt;</code></td><td>Attributes/listeners for the thumb. Bind with <code>v-bind="thumbProps"</code>. Includes <code>class</code> and <code>style</code>.</td></tr>
-              <tr><td><code>scrollbarProps</code></td><td><code>VirtualScrollbarProps</code></td><td>Grouped props for the <code>VirtualScrollbar</code> component: <code>axis</code>, <code>totalSize</code>, <code>position</code>, <code>viewportSize</code>, <code>scrollToOffset</code>, <code>containerId</code>, <code>isRtl</code>, <code>ariaLabel</code>. Useful for <code>&lt;VirtualScrollbar v-bind="scrollbarProps" /&gt;</code>.</td></tr>
-              <tr><td><code>isDragging</code></td><td><code>boolean</code></td><td>Whether the thumb is currently being dragged.</td></tr>
+              <tr>
+                <td><code>{{ docs.events.names.scroll }}</code></td>
+                <td><code><a href="#scroll-details" class="link link-primary">ScrollDetails&lt;T&gt;</a></code></td>
+                <td>Fired on every scroll position change.</td>
+              </tr>
+              <tr>
+                <td><code>{{ docs.events.names.load }}</code></td>
+                <td><code>{{ eventPayload.load }}</code></td>
+                <td v-html="eventPayload.loadDescription" />
+              </tr>
+              <tr>
+                <td><code>{{ docs.events.names.itemActivate }}</code></td>
+                <td><code>{{ eventPayload.itemActivate }}</code></td>
+                <td>Fired when the active item is activated with <code>Enter</code>/<code>Space</code>, or from an explicit <a href="#method-handleitemactivate" class="link link-primary font-semibold">handleItemActivate(index)</a> call (e.g. a click in the item renderer). Only fired in the item activation model.</td>
+              </tr>
+              <tr>
+                <td><code>{{ docs.events.names.visibleRangeChange }}</code></td>
+                <td><code>{ start, end, colStart, colEnd }</code></td>
+                <td>Fired when the set of rendered indices changes.</td>
+              </tr>
             </tbody>
           </table>
         </div>
-      </section>
-
-      <h3 id="events" class="docs-prop-header">
-        <a href="#events" aria-label="Link to Events section">
-          Events
-        </a>
-      </h3>
-      <div class="docs-table-container mb-10 text-base-content/80">
-        <table class="docs-table">
-          <thead>
-            <tr>
-              <th>Event</th>
-              <th>Payload</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>scroll</code></td>
-              <td><code><a href="#scroll-details" class="link link-primary">ScrollDetails&lt;T&gt;</a></code></td>
-              <td>Emitted on every scroll position change.</td>
-            </tr>
-            <tr>
-              <td><code>load</code></td>
-              <td><code>'vertical' | 'horizontal'</code>, <code><a href="#load-details" class="link link-primary">LoadDetails</a></code></td>
-              <td>Emitted when the scroll position comes within <code>loadDistance</code> of the end on that axis; suppressed while <code>loading</code> is <code>true</code> and while the axis is still flinging faster than <code>flingVelocity</code>. The second argument carries <code>{ velocity, direction }</code> - the scroll velocity in VU/ms and the travel direction (<code>'start' | 'end' | null</code>).</td>
-            </tr>
-            <tr>
-              <td><code>itemActivate</code></td>
-              <td><code>index: number</code>, <code>item: T | undefined</code></td>
-              <td>Emitted when the active item is activated with <code>Enter</code>/<code>Space</code>, or from an explicit <a href="#method-handleitemactivate" class="link link-primary font-semibold">handleItemActivate(index)</a> call (e.g. a click in the item slot). Only emitted in the item activation model.</td>
-            </tr>
-            <tr>
-              <td><code>visibleRangeChange</code></td>
-              <td><code>{ start, end, colStart, colEnd }</code></td>
-              <td>Emitted when the set of rendered indices changes.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      </template>
 
       <h3 id="keyboard-navigation" class="docs-prop-header">
         <a href="#keyboard-navigation" aria-label="Link to Keyboard Navigation section">
@@ -1280,7 +1338,7 @@ const vs = useVirtualScroll(props, [
           </div>
           <div class="docs-kbd-item">
             <kbd class="docs-kbd">End</kbd>
-            <span class="docs-kbd-description">Scroll to the last row and column, including the loading slot size when a <code>#loading</code> slot is present.</span>
+            <span class="docs-kbd-description">Scroll to the last row and column, including the loading content size when loading content is present.</span>
           </div>
           <div class="docs-kbd-item">
             <kbd class="docs-kbd">PgUp</kbd> / <kbd class="docs-kbd">PgDn</kbd>
@@ -1322,7 +1380,7 @@ const vs = useVirtualScroll(props, [
           </div>
           <div class="docs-kbd-item">
             <kbd class="docs-kbd">Enter</kbd> / <kbd class="docs-kbd">Space</kbd>
-            <span class="docs-kbd-description">Activate the active item, emitting <a href="#events" class="link link-primary">itemActivate</a>. The same happens when you call <a href="#method-handleitemactivate" class="link link-primary">handleItemActivate(index)</a>, e.g. from a click in the item slot.</span>
+            <span class="docs-kbd-description">Activate the active item, firing <a href="#events" class="link link-primary">itemActivate</a>. The same happens when you call <a href="#method-handleitemactivate" class="link link-primary">handleItemActivate(index)</a>, e.g. from a click in the item renderer.</span>
           </div>
         </div>
       </div>
@@ -1355,15 +1413,15 @@ const vs = useVirtualScroll(props, [
             </tr>
             <tr>
               <td><code>.virtual-scroll-header</code> / <code>.virtual-scroll-footer</code></td>
-              <td>Containers for header and footer slots.</td>
+              <td>Containers for header and footer renderers.</td>
             </tr>
             <tr>
               <td><code>.virtual-scroll-loading</code></td>
-              <td>Container for the loading slot.</td>
+              <td>Container for the loading renderer.</td>
             </tr>
             <tr>
               <td><code>.virtual-scroll-loading--hidden</code></td>
-              <td>Applied to the loading slot while <code>loading</code> is false: hides it with <code>visibility: hidden</code> while keeping its space (the slot is always rendered when provided).</td>
+              <td>Applied to the loading renderer while <code>loading</code> is false: hides it with <code>visibility: hidden</code> while keeping its space (the loading content is always rendered when provided).</td>
             </tr>
             <tr>
               <td><code>.virtual-scroll--vertical</code> / <code>--horizontal</code> / <code>--both</code></td>
@@ -1379,7 +1437,7 @@ const vs = useVirtualScroll(props, [
             </tr>
             <tr>
               <td><code>.virtual-scroll--table</code></td>
-              <td>Applied by the <code>VirtualScrollTable</code> component.</td>
+              <td>Applied by the table component.</td>
             </tr>
             <tr>
               <td><code>.virtual-scroll--sticky</code></td>
@@ -1404,7 +1462,7 @@ const vs = useVirtualScroll(props, [
       </h3>
       <div class="prose prose-sm max-w-none mb-6 opacity-80">
         <p>
-          The default <code>VirtualScrollbar</code> can be styled using the following CSS variables:
+          The standalone scrollbar component can be styled using the following CSS variables:
         </p>
       </div>
       <div class="docs-table-container mb-10 text-base-content/80">
@@ -1435,8 +1493,10 @@ const vs = useVirtualScroll(props, [
       </h3>
       <div class="prose prose-sm max-w-none mb-6 opacity-80">
         <p>
-          The reactive state and methods available through a template <code>ref</code>; the instance type is
-          <code>VirtualScrollInstance&lt;T&gt;</code>.
+          The reactive state and methods available through the adapter component instance, headless API or engine.
+          Vue exposes them through a template <code>ref</code> with instance type
+          <code>VirtualScrollInstance&lt;T&gt;</code>; React, Solid, Svelte and Angular expose the engine or snapshot
+          through their refs, hooks, signals and stores.
         </p>
       </div>
 
@@ -1448,7 +1508,7 @@ const vs = useVirtualScroll(props, [
       <div class="docs-link-grid mb-8">
         <a href="#props" class="docs-link-card">
           <code class="docs-property-name">All Props</code>
-          <p class="docs-link-description">All component props are available on the instance.</p>
+          <p class="docs-link-description">All props are available on the instance/snapshot.</p>
         </a>
         <a href="#scroll-details" class="docs-link-card">
           <code class="docs-property-name">scrollDetails</code>
@@ -1470,14 +1530,16 @@ const vs = useVirtualScroll(props, [
           <code class="docs-property-name">isRtl</code>
           <p class="docs-link-description">Right-to-Left mode active.</p>
         </a>
-        <a href="#scrollbar-slot-props" class="docs-link-card">
-          <code class="docs-property-name">scrollbarPropsVertical</code>
-          <p class="docs-link-description">Reactive vertical scrollbar properties.</p>
-        </a>
-        <a href="#scrollbar-slot-props" class="docs-link-card">
-          <code class="docs-property-name">scrollbarPropsHorizontal</code>
-          <p class="docs-link-description">Reactive horizontal scrollbar properties.</p>
-        </a>
+        <template v-if="isVue">
+          <a href="#scrollbar-slot-props" class="docs-link-card">
+            <code class="docs-property-name">scrollbarPropsVertical</code>
+            <p class="docs-link-description">Reactive vertical scrollbar properties.</p>
+          </a>
+          <a href="#scrollbar-slot-props" class="docs-link-card">
+            <code class="docs-property-name">scrollbarPropsHorizontal</code>
+            <p class="docs-link-description">Reactive horizontal scrollbar properties.</p>
+          </a>
+        </template>
         <a href="#scale-factors" class="docs-link-card">
           <code class="docs-property-name">scaleX / scaleY</code>
           <p class="docs-link-description">Current coordinate scaling factors.</p>
@@ -1591,542 +1653,525 @@ const vs = useVirtualScroll(props, [
 
     <div class="divider opacity-30" />
 
-    <!-- 5.1 VirtualScrollbar Component -->
-    <section id="virtual-scroll-table">
-      <h2 class="docs-section-header">
-        <a href="#virtual-scroll-table" aria-label="Link to VirtualScrollTable Component section">
-          VirtualScrollTable Component
-        </a>
-      </h2>
-      <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-        <p>
-          For tabular data, use the dedicated <code>VirtualScrollTable</code> component: it renders real
-          <code>&lt;table&gt;</code>/<code>&lt;tbody&gt;</code>/<code>&lt;tr&gt;</code> markup, keeps the virtual offsets
-          with spacer rows in table flow (<code>flowTable</code>) or with absolutely positioned rows, measures dynamic
-          row heights, and provides the <code>header</code>, <code>footer</code> and <code>item</code> slots. A table
-          wider than its container gets its own horizontal virtual scrollbar.
-          See the <a href="/virtual-scroll/essential-flow-table" class="link link-primary font-bold">Flow Table example</a>
-          and the <a href="/virtual-scroll/pattern-table" class="link link-primary font-bold">Table example</a>.
-          Scroll snapping is supported in table mode: flow rows and absolute rows snap to the same row offsets
-          as list mode.
-        </p>
-      </div>
+    <!-- 5.1 Table, masonry and scrollbar components -->
+    <template v-if="!isCore">
+      <section id="virtual-scroll-table">
+        <h2 class="docs-section-header">
+          <a href="#virtual-scroll-table" :aria-label="`Link to ${ componentHeading('table') } section`">
+            {{ componentHeading('table') }}
+          </a>
+        </h2>
+        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+          <p>
+            For tabular data, use the dedicated <code>{{ componentNames.table }}</code> component: it renders real
+            <code>&lt;table&gt;</code>/<code>&lt;tbody&gt;</code>/<code>&lt;tr&gt;</code> markup, keeps the virtual offsets
+            with spacer rows in table flow (<code>flowTable</code>) or with absolutely positioned rows, measures dynamic
+            row heights, and provides the item, header and footer renderers. A table
+            wider than its container gets its own horizontal virtual scrollbar.
+            See the <a href="/virtual-scroll/essential-flow-table" class="link link-primary font-bold">Flow Table example</a>
+            and the <a href="/virtual-scroll/pattern-table" class="link link-primary font-bold">Table example</a>.
+            Scroll snapping is supported in table mode: flow rows and absolute rows snap to the same row offsets
+            as list mode.
+          </p>
+        </div>
 
-      <h3 id="table-props" class="docs-prop-header text-primary">
-        <a href="#table-props" aria-label="Link to Props section">
-          Props
-        </a>
-      </h3>
-      <div class="docs-table-container mb-8 text-base-content/80">
-        <table class="docs-table">
-          <thead>
-            <tr>
-              <th class="w-1/4">Prop</th>
-              <th class="w-1/4">Type</th>
-              <th class="w-1/6">Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="docs-prop-name">flowTable</code></td>
-              <td><code>boolean</code></td>
-              <td><code>false</code></td>
-              <td>Render rows in real table flow between spacer rows instead of absolutely positioning them. Vertical lists only; row heights may be uniform (<code>itemSize</code>) or dynamic (measured). Unsupported configurations fall back to absolute rows.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">autoSizeColumns</code></td>
-              <td><code>boolean</code></td>
-              <td><code>false</code></td>
-              <td>Pin column widths from the first rendered window via a <code>colgroup</code> with <code>table-layout: fixed</code>, so later windows never reflow the columns. Requires <code>flowTable</code> and equal direct-cell counts across rows.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">columnWidths</code></td>
-              <td><code>number[]</code></td>
-              <td>-</td>
-              <td>Explicit column widths (px) pinned via the <code>colgroup</code>; takes precedence over <code>autoSizeColumns</code>.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">stickyHeader</code> / <code class="docs-prop-name">stickyFooter</code></td>
-              <td><code>boolean</code></td>
-              <td><code>false</code></td>
-              <td>Measure and reserve the <code>header</code>/<code>footer</code> slots; the row groups stick to the viewport edges.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">virtualScrollbar</code></td>
-              <td><code>boolean</code></td>
-              <td><code>false</code></td>
-              <td>Force virtual scrollbars; vertical and, when the table overflows horizontally, horizontal bars are rendered.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <h3 id="table-props" class="docs-prop-header text-primary">
+          <a href="#table-props" aria-label="Link to Props section">
+            Props
+          </a>
+        </h3>
+        <div class="docs-table-container mb-8 text-base-content/80">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th class="w-1/4">Prop</th>
+                <th class="w-1/4">Type</th>
+                <th class="w-1/6">Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="docs-prop-name">flowTable</code></td>
+                <td><code>boolean</code></td>
+                <td><code>false</code></td>
+                <td>Render rows in real table flow between spacer rows instead of absolutely positioning them. Vertical lists only; row heights may be uniform (<code>itemSize</code>) or dynamic (measured). Unsupported configurations fall back to absolute rows.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">autoSizeColumns</code></td>
+                <td><code>boolean</code></td>
+                <td><code>false</code></td>
+                <td>Pin column widths from the first rendered window via a <code>colgroup</code> with <code>table-layout: fixed</code>, so later windows never reflow the columns. Requires <code>flowTable</code> and equal direct-cell counts across rows.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">columnWidths</code></td>
+                <td><code>number[]</code></td>
+                <td>-</td>
+                <td>Explicit column widths (px) pinned via the <code>colgroup</code>; takes precedence over <code>autoSizeColumns</code>.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">stickyHeader</code> / <code class="docs-prop-name">stickyFooter</code></td>
+                <td><code>boolean</code></td>
+                <td><code>false</code></td>
+                <td>Measure and reserve the header/footer renderers; the row groups stick to the viewport edges.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">virtualScrollbar</code></td>
+                <td><code>boolean</code></td>
+                <td><code>false</code></td>
+                <td>Force virtual scrollbars; vertical and, when the table overflows horizontally, horizontal bars are rendered.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <h3 id="table-shared" class="docs-prop-header text-primary">
-        <a href="#table-shared" aria-label="Link to Shared API section">
-          Shared API with VirtualScroll
-        </a>
-      </h3>
-      <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-        <p>
-          <code>VirtualScrollTable</code> is the same component with table markup - everything on
-          <code>VirtualScroll</code> still applies unless noted here:
-        </p>
-        <ul class="list-disc ps-5 space-y-2">
-          <li>
-            <strong>Slots</strong>: the same <code>item</code>, <code>header</code>, <code>footer</code>,
-            <code>loading</code> and <code>scrollbar</code> slots. The <code>item</code> slot receives the same scoped
-            props (item, index, sticky flags, offsets, column range helpers). In table mode the slot content is
-            rendered inside the row elements provided by the component, so items slot in <code>&lt;td&gt;</code> cells
-            and header/footer slot in <code>&lt;th&gt;</code>/<code>&lt;td&gt;</code> cells. See
-            <a href="#slots" class="link link-primary font-bold">Slots</a>.
-          </li>
-          <li>
-            <strong>Events</strong>: identical <code>scroll</code>, <code>visibleRangeChange</code>, <code>load</code>
-            and <code>itemActivate</code> events (a table tracks an active row only with
-            <code>keyboardActivation: 'item'</code>). See <a href="#events" class="link link-primary font-bold">Events</a>.
-          </li>
-          <li>
-            <strong>Exposed instance (via ref)</strong>: the same methods and state - <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>,
-            <a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a>, <code><a href="#method-refresh" class="link link-primary">refresh</a></code>, <code><a href="#method-updateitemsizes" class="link link-primary">updateItemSizes</a></code>,
-            <code><a href="#method-stopprogrammaticscroll" class="link link-primary">stopProgrammaticScroll</a></code>, <code>scrollDetails</code>, <code>isHydrated</code>,
-            <code><a href="#method-getitemoffset" class="link link-primary">getItemOffset</a></code>/<code><a href="#method-getitemsize" class="link link-primary">getItemSize</a></code> and the rest - plus table constants
-            (<code>isTable: true</code>, <code>itemTag: 'tr'</code>, <code>containerTag: 'table'</code>,
-            <code>wrapperTag: 'tbody'</code>) and the table-only props it exposes
-            (<code>flowTable</code>, <code>autoSizeColumns</code>, <code>columnWidths</code>) - not the tag props.
-            The instance type is <code>VirtualScrollTableInstance&lt;T&gt;</code>. See
-            <a href="#methods" class="link link-primary font-bold">Methods</a>.
-          </li>
-          <li>
-            <strong>Props</strong>: the shared base surface applies unchanged - <code>items</code>,
-            <code>itemSize</code> (uniform or dynamic), <code>bufferBefore</code>/<code>bufferAfter</code>,
-            <code>initialScrollIndex</code>/<code>initialScrollAlign</code>, <code>restoreScrollOnPrepend</code>,
-            <code>infiniteScroll</code>-related props (<code>loadDistance</code>, <code>loading</code>),
-            <code>ssrRange</code>, <code>debug</code>, <code>role</code>/ARIA props and <code>rtl</code>.
-            Tag customization (<code>containerTag</code>/<code>wrapperTag</code>/<code>itemTag</code>) lives on
-            <code>VirtualScroll</code> for semantic lists (e.g. <code>ul/ol &gt; li</code>). On
-            <code>VirtualScrollTable</code> the container, wrapper and row elements are fixed to their semantic
-            table tags - use this component for tabular data. Grid/gap/sticky-index/scroll-padding props are not
-            part of the table flow surface (they fall
-            back to absolute rows), and <code>direction</code> is vertical. See
-            <a href="#props" class="link link-primary font-bold">Props</a>.
-          </li>
-          <li>
-            <strong>Behavior &amp; theming</strong>: the same engine wiring - keyboard navigation, coordinate
-            scaling, custom scrollbar slot support, sticky measurements, prepend restoration - and the same CSS
-            classes and <a href="#css-variables" class="link link-primary font-bold">CSS variables</a>. The snap
-            caveat above applies.
-          </li>
-        </ul>
-      </div>
-    </section>
+        <h3 id="table-shared" class="docs-prop-header text-primary">
+          <a href="#table-shared" aria-label="Link to Shared API section">
+            Shared API with VirtualScroll
+          </a>
+        </h3>
+        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+          <p>
+            <code>{{ componentNames.table }}</code> is the same component with table markup - everything on
+            <code>VirtualScroll</code> still applies unless noted here:
+          </p>
+          <ul class="list-disc ps-5 space-y-2">
+            <li>
+              <strong>Rendering surfaces</strong>: the same item, header, footer and loading surfaces as the
+              list component, plus the table's custom scrollbar surface where the adapter provides it. The item
+              renderer receives the same renderer props (item, index, sticky flags, offsets, column range helpers).
+              In table mode the item content is rendered inside the row elements provided by the component, so items
+              render in <code>&lt;td&gt;</code> cells and header/footer in <code>&lt;th&gt;</code>/<code>&lt;td&gt;</code>
+              cells. See <a href="#slots" class="link link-primary font-bold">Rendering Surfaces</a>.
+            </li>
+            <li>
+              <strong>Events</strong>: identical <code>{{ docs.events.names.scroll }}</code>,
+              <code>{{ docs.events.names.visibleRangeChange }}</code>, <code>{{ docs.events.names.load }}</code>
+              and <code>{{ docs.events.names.itemActivate }}</code> notifications (a table tracks an active row only with
+              <code>keyboardActivation: 'item'</code>). See <a href="#events" class="link link-primary font-bold">Events</a>.
+            </li>
+            <li>
+              <strong>Exposed API</strong>: the same methods and state as the list component and headless API -
+              <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>,
+              <a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a>, <code><a href="#method-refresh" class="link link-primary">refresh</a></code>, <code><a href="#method-updateitemsizes" class="link link-primary">updateItemSizes</a></code>,
+              <code><a href="#method-stopprogrammaticscroll" class="link link-primary">stopProgrammaticScroll</a></code>, <code>scrollDetails</code>, <code>isHydrated</code>,
+              <code><a href="#method-getitemoffset" class="link link-primary">getItemOffset</a></code>/<code><a href="#method-getitemsize" class="link link-primary">getItemSize</a></code> and the rest - plus table constants
+              (<code>isTable: true</code>, <code>itemTag: 'tr'</code>, <code>containerTag: 'table'</code>,
+              <code>wrapperTag: 'tbody'</code>) and the table-only props it exposes
+              (<code>flowTable</code>, <code>autoSizeColumns</code>, <code>columnWidths</code>) - not the tag props.
+              The Vue instance type is <code>VirtualScrollTableInstance&lt;T&gt;</code>. See
+              <a href="#methods" class="link link-primary font-bold">Methods</a>.
+            </li>
+            <li>
+              <strong>Props</strong>: the shared base surface applies unchanged - <code>items</code>,
+              <code>itemSize</code> (uniform or dynamic), <code>bufferBefore</code>/<code>bufferAfter</code>,
+              <code>initialScrollIndex</code>/<code>initialScrollAlign</code>, <code>restoreScrollOnPrepend</code>,
+              <code>infiniteScroll</code>-related props (<code>loadDistance</code>, <code>loading</code>),
+              <code>ssrRange</code>, <code>debug</code>, <code>role</code>/ARIA props and <code>rtl</code>.
+              Tag customization (<code>containerTag</code>/<code>wrapperTag</code>/<code>itemTag</code>) lives on
+              <code>VirtualScroll</code> for semantic lists (e.g. <code>ul/ol &gt; li</code>) where the adapter supports
+              it. On <code>{{ componentNames.table }}</code> the container, wrapper and row elements are fixed to their
+              semantic table tags - use this component for tabular data. Grid/gap/sticky-index/scroll-padding props are
+              not part of the table flow surface (they fall back to absolute rows), and <code>direction</code> is
+              vertical. See <a href="#props" class="link link-primary font-bold">Props</a>.
+            </li>
+            <li>
+              <strong>Behavior &amp; theming</strong>: the same engine wiring - keyboard navigation, coordinate
+              scaling, custom scrollbar support, sticky measurements, prepend restoration - and the same CSS
+              classes and <a href="#css-variables" class="link link-primary font-bold">CSS variables</a>. The snap
+              caveat above applies.
+            </li>
+          </ul>
+        </div>
+      </section>
 
-    <section id="virtual-scroll-masonry">
-      <h2 class="docs-section-header">
-        <a href="#virtual-scroll-masonry" aria-label="Link to VirtualScrollMasonry Component section">
-          VirtualScrollMasonry Component
-        </a>
-      </h2>
-      <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-        <p>
-          <code>VirtualScrollMasonry</code> lays out a masonry grid inside a <strong>single</strong> native scroll
-          container: columns are sized from the container width, each card goes to the shortest column, and only the
-          cards around the scroll position are mounted. A <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code> target is computed without
-          mounting the cards in between.
-        </p>
-        <p>
-          Heights come from the deterministic <code>itemHeight</code> oracle by default, so the layout is exact without
-          measuring anything: jumps land on the real position and the total height is known as soon as the layout
-          reaches the end of the list. With <code>measuredHeights</code>, mounted cards are measured instead and their
-          real boxes drive the layout. When the container reflows (resize, different column geometry, a new dataset)
-          the topmost visible card keeps its place on screen instead of the view jumping.
-          See the <a href="/virtual-scroll/essential-masonry" class="link link-primary font-bold">Masonry example</a>.
-        </p>
-      </div>
+      <section id="virtual-scroll-masonry">
+        <h2 class="docs-section-header">
+          <a href="#virtual-scroll-masonry" :aria-label="`Link to ${ componentHeading('masonry') } section`">
+            {{ componentHeading('masonry') }}
+          </a>
+        </h2>
+        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+          <p>
+            <code>{{ componentNames.masonry }}</code> lays out a masonry grid inside a <strong>single</strong> native scroll
+            container: columns are sized from the container width, each card goes to the shortest column, and only the
+            cards around the scroll position are mounted. A <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code> target is computed without
+            mounting the cards in between.
+          </p>
+          <p>
+            Heights come from the deterministic <code>itemHeight</code> function by default, so the layout is exact without
+            measuring anything: jumps land on the real position and the total height is known as soon as the layout
+            reaches the end of the list. With <code>measuredHeights</code>, mounted cards are measured instead and their
+            real boxes drive the layout. When the container reflows (resize, different column geometry, a new dataset)
+            the topmost visible card keeps its place on screen instead of the view jumping.
+            See the <a href="/virtual-scroll/essential-masonry" class="link link-primary font-bold">Masonry example</a>.
+          </p>
+        </div>
 
-      <h3 id="masonry-props" class="docs-prop-header text-primary">
-        <a href="#masonry-props" aria-label="Link to Props section">
-          Props
-        </a>
-      </h3>
-      <div class="docs-table-container mb-8 text-base-content/80">
-        <table class="docs-table">
-          <thead>
-            <tr>
-              <th class="w-1/4">Prop</th>
-              <th class="w-1/4">Type</th>
-              <th class="w-1/6">Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="docs-prop-name">items</code></td>
-              <td><code>T[]</code></td>
-              <td>Required</td>
-              <td>Array of data items to virtualize. May be sparse (<code>new Array(n)</code>): holes render and the slot <code>item</code> is <code>undefined</code> for them; only the rendered window is accessed.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">itemHeight</code></td>
-              <td><code>fn(item, index, columnWidth)</code></td>
-              <td>Required</td>
-              <td>Canonical height oracle in px. MUST be deterministic - the same <code>(index, columnWidth)</code> must always return the same height - because placements are committed to a frontier chain and replayed from stored snapshots. Non-finite results fall back to <code>40</code>; finite non-positive results clamp to <code>1</code>.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">targetColumnWidth</code></td>
-              <td><code>number</code></td>
-              <td><code>{{ DEFAULT_MASONRY_TARGET_COLUMN_WIDTH }}</code></td>
-              <td>Desired column width in px. The column count is derived from the container width so columns land as close as possible to this target; the actual width is fractional so the gutters divide the width exactly.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">minColumns</code> / <code class="docs-prop-name">maxColumns</code></td>
-              <td><code>number</code></td>
-              <td><code>{{ DEFAULT_MASONRY_MIN_COLUMNS }}</code> / <code>{{ DEFAULT_MASONRY_MAX_COLUMNS }}</code></td>
-              <td>Column count bounds for the responsive reflow.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">measuredHeights</code></td>
-              <td><code>boolean</code></td>
-              <td><code>false</code></td>
-              <td>Measure mounted cards with a <code>ResizeObserver</code> and drive the layout from the measured boxes instead of the oracle. Off: canonical oracle layout, nothing is measured. On: cards size to their content (the oracle height becomes the pre-measure minimum, so estimate-sized first mounts do not re-flow) and every accepted measurement re-lays-out with the topmost visible card re-anchored.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">ssrWidth</code> / <code class="docs-prop-name">ssrCount</code></td>
-              <td><code>number</code></td>
-              <td>-</td>
-              <td>Server rendering: lay the grid out from <code>ssrWidth</code> and mount the first <code>ssrCount</code> cards until the container is measured. Pass both; after mount the measured width takes over.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">gap</code></td>
-              <td><code>number</code></td>
-              <td><code>{{ DEFAULT_MASONRY_GAP }}</code></td>
-              <td>Spacing between cards in px, applied both between columns and between rows of the layout.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">segmentSize</code></td>
-              <td><code>number</code></td>
-              <td><code>{{ DEFAULT_MASONRY_SEGMENT_SIZE }}</code></td>
-              <td>Items per layout segment - the cadence at which the real column frontier is snapshotted. Larger segments store less frontier state but make each layout step cross more items.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">virtualScrollbar</code></td>
-              <td><code>boolean</code></td>
-              <td><code>true</code></td>
-              <td>Render the overlay virtual scrollbar (the native one is hidden while enabled). Hidden automatically when the content fits the viewport.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">role</code> / <code class="docs-prop-name">itemRole</code></td>
-              <td><code>string</code></td>
-              <td><code>'list'</code> / <code>'listitem'</code></td>
-              <td>ARIA roles for the cards wrapper and each card (grid/tree/listbox/menu wrappers map to their child roles). Set <code>itemRole: 'none'</code> to disable role assignment.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">ariaLabel</code> / <code class="docs-prop-name">ariaLabelledby</code></td>
-              <td><code>string</code></td>
-              <td>-</td>
-              <td>Accessible label for the scroll container (the container role becomes <code>region</code> when labelled).</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">debug</code></td>
-              <td><code>boolean</code></td>
-              <td><code>false</code></td>
-              <td>Outline rendered card bounds and overlay a geometry badge (<code>#index (x, y)</code>) per card.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <h3 id="masonry-props" class="docs-prop-header text-primary">
+          <a href="#masonry-props" aria-label="Link to Props section">
+            Props
+          </a>
+        </h3>
+        <div class="docs-table-container mb-8 text-base-content/80">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th class="w-1/4">Prop</th>
+                <th class="w-1/4">Type</th>
+                <th class="w-1/6">Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="docs-prop-name">items</code></td>
+                <td><code>T[]</code></td>
+                <td>Required</td>
+                <td>Array of data items to virtualize. May be sparse (<code>new Array(n)</code>): holes render and the item renderer's <code>item</code> is <code>undefined</code> for them; only the rendered window is accessed.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">itemHeight</code></td>
+                <td><code>fn(item, index, columnWidth)</code></td>
+                <td>Required</td>
+                <td>Height function in px; must be deterministic - the same <code>(index, columnWidth)</code> must always return the same height. Non-finite results fall back to <code>40</code>; finite non-positive results clamp to <code>1</code>.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">targetColumnWidth</code></td>
+                <td><code>number</code></td>
+                <td><code>{{ defaultValues.masonryTargetColumnWidth }}</code></td>
+                <td>Desired column width in px. The column count is derived from the container width so columns land as close as possible to this target; the actual width is fractional so the gutters divide the width exactly.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">minColumns</code> / <code class="docs-prop-name">maxColumns</code></td>
+                <td><code>number</code></td>
+                <td><code>{{ defaultValues.masonryMinColumns }}</code> / <code>{{ defaultValues.masonryMaxColumns }}</code></td>
+                <td>Column count bounds for the responsive reflow.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">measuredHeights</code></td>
+                <td><code>boolean</code></td>
+                <td><code>false</code></td>
+                <td>Measure mounted cards from the DOM and drive the layout from their actual boxes instead of the declared <code>itemHeight</code>. Off: layout uses <code>itemHeight</code> only. On: cards size to their content (the declared height becomes the pre-measure minimum) and each accepted measurement re-lays out with the topmost visible card re-anchored.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">ssrWidth</code> / <code class="docs-prop-name">ssrCount</code></td>
+                <td><code>number</code></td>
+                <td>-</td>
+                <td>Server rendering: lay the grid out from <code>ssrWidth</code> and mount the first <code>ssrCount</code> cards until the container is measured. Pass both; after mount the measured width takes over.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">gap</code></td>
+                <td><code>number</code></td>
+                <td><code>{{ defaultValues.masonryGap }}</code></td>
+                <td>Spacing between cards in px, applied both between columns and between rows of the layout.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">segmentSize</code></td>
+                <td><code>number</code></td>
+                <td><code>{{ defaultValues.masonrySegmentSize }}</code></td>
+                <td>Number of items grouped per layout checkpoint. Larger values keep less layout state in memory; smaller values recompute less work when sizes change.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">virtualScrollbar</code></td>
+                <td><code>boolean</code></td>
+                <td><code>true</code></td>
+                <td>Render the overlay virtual scrollbar (the native one is hidden while enabled). Hidden automatically when the content fits the viewport.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">role</code> / <code class="docs-prop-name">itemRole</code></td>
+                <td><code>string</code></td>
+                <td><code>'list'</code> / <code>'listitem'</code></td>
+                <td>ARIA roles for the cards wrapper and each card (grid/tree/listbox/menu wrappers map to their child roles). Set <code>itemRole: 'none'</code> to disable role assignment.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">ariaLabel</code> / <code class="docs-prop-name">ariaLabelledby</code></td>
+                <td><code>string</code></td>
+                <td>-</td>
+                <td>Accessible label for the scroll container (the container role becomes <code>region</code> when labelled).</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">debug</code></td>
+                <td><code>boolean</code></td>
+                <td><code>false</code></td>
+                <td>Outline rendered card bounds and overlay a geometry badge (<code>#index (x, y)</code>) per card.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <h3 id="masonry-slot" class="docs-prop-header text-primary">
-        <a href="#masonry-slot" aria-label="Link to Item Slot section">
-          Item Slot
-        </a>
-      </h3>
-      <div class="docs-table-container mb-8 text-base-content/80">
-        <table class="docs-table">
-          <thead>
-            <tr>
-              <th class="w-1/4">Prop</th>
-              <th class="w-1/4">Type</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="docs-prop-name">item</code> / <code class="docs-prop-name">index</code></td>
-              <td><code>T | undefined</code> / <code>number</code></td>
-              <td>The original data item and its 0-based dataset index (<code>undefined</code> for sparse holes).</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">column</code></td>
-              <td><code>number</code></td>
-              <td>The 0-based column the card was placed into.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">x</code> / <code class="docs-prop-name">y</code></td>
-              <td><code>number</code></td>
-              <td>Card offset in px relative to the cards wrapper (the component positions the card itself via <code>translate</code>).</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">width</code> / <code class="docs-prop-name">height</code></td>
-              <td><code>number</code></td>
-              <td>Card size in px - the resolved column width and the layout-resolved height (oracle height in canonical mode; measured height with <code>measuredHeights</code>). In canonical mode render content to exactly fill the oracle height; with <code>measuredHeights</code> cards size to their content.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <h3 id="masonry-slot" class="docs-prop-header text-primary">
+          <a href="#masonry-slot" aria-label="Link to Item Renderer section">
+            Item Renderer Props
+          </a>
+        </h3>
+        <div class="docs-table-container mb-8 text-base-content/80">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th class="w-1/4">Prop</th>
+                <th class="w-1/4">Type</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="docs-prop-name">item</code> / <code class="docs-prop-name">index</code></td>
+                <td><code>T | undefined</code> / <code>number</code></td>
+                <td>The original data item and its 0-based dataset index (<code>undefined</code> for sparse holes).</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">column</code></td>
+                <td><code>number</code></td>
+                <td>The 0-based column the card was placed into.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">x</code> / <code class="docs-prop-name">y</code></td>
+                <td><code>number</code></td>
+                <td>Card offset in px relative to the cards wrapper (the component positions the card itself via <code>translate</code>).</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">width</code> / <code class="docs-prop-name">height</code></td>
+                <td><code>number</code></td>
+                <td>Card size in px - the resolved column width and the layout-resolved height (height passed to the layout; measured height with <code>measuredHeights</code>). In deterministic mode render content at exactly the declared <code>itemHeight</code>; with <code>measuredHeights</code> cards size to their content.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <h3 id="masonry-exposed" class="docs-prop-header text-primary">
-        <a href="#masonry-exposed" aria-label="Link to Exposed Members section">
-          Exposed Members &amp; Events
-        </a>
-      </h3>
-      <div class="prose prose-sm max-w-none mb-4 opacity-80">
-        <p>
-          Available through a template <code>ref</code>; the instance type is
-          <code>VirtualScrollMasonryInstance&lt;T&gt;</code>.
-        </p>
-      </div>
-      <div class="docs-table-container mb-8 text-base-content/80">
-        <table class="docs-table">
-          <thead>
-            <tr>
-              <th class="w-1/4">Member</th>
-              <th class="w-1/4">Type</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="docs-prop-name">scroll</code> (event)</td>
-              <td><code>MasonryScrollDetails&lt;T&gt;</code></td>
-              <td>Emitted on scroll and every layout change: rendered <code>items</code> (card geometry), <code>currentIndex</code>/<code>currentEndIndex</code>, <code>range</code>, <code>scrollOffset</code>/<code>displayScrollOffset</code> (y), <code>viewportSize</code>, <code>totalSize</code>, <code>columnRange</code> and scrolling flags.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">scrollDetails</code></td>
-              <td><code>MasonryScrollDetails&lt;T&gt;</code></td>
-              <td>Current scroll state (same shape as the <code>scroll</code> event payload).</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">columns</code> / <code class="docs-prop-name">columnWidth</code></td>
-              <td><code>number</code></td>
-              <td>Live resolved column count and column width in px (0 until the container is measured) - e.g. for <code>srcset</code> candidates or text budgets.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">totalHeight</code> / <code class="docs-prop-name">totalHeightExact</code></td>
-              <td><code>number</code> / <code>boolean</code></td>
-              <td>Content height in px - extrapolated from the known frontier prefix until the chain reaches the end, then exact. End-anchored scrolls re-clamp as estimates settle.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">scrollToIndex</code></td>
-              <td><code>fn(index?, options?)</code></td>
-              <td>Scroll to a card with <code>align</code> (<code>'start' | 'center' | 'end' | 'auto'</code>), <code>behavior</code> and <code>dryRun</code>; far jumps land on the exact canonical position.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">scrollToOffset</code></td>
-              <td><code>fn(offset?, options?)</code></td>
-              <td>Scroll to a pixel offset (use ±Infinity for the end/start; end intents follow the content as totals settle).</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">refresh</code></td>
-              <td><code>fn()</code></td>
-              <td>Drop every cached frontier and re-layout from the current anchor - after in-place item edits or oracle changes.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <h3 id="masonry-exposed" class="docs-prop-header text-primary">
+          <a href="#masonry-exposed" aria-label="Link to Exposed Members section">
+            Exposed Members &amp; Events
+          </a>
+        </h3>
+        <div class="prose prose-sm max-w-none mb-4 opacity-80">
+          <p>
+            Available through the component instance, ref or headless API. The Vue instance type is
+            <code>VirtualScrollMasonryInstance&lt;T&gt;</code>.
+          </p>
+        </div>
+        <div class="docs-table-container mb-8 text-base-content/80">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th class="w-1/4">Member</th>
+                <th class="w-1/4">Type</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="docs-prop-name">scroll</code> (event/callback)</td>
+                <td><code>MasonryScrollDetails&lt;T&gt;</code></td>
+                <td>Fired on scroll and every layout change: rendered <code>items</code> (card geometry), <code>currentIndex</code>/<code>currentEndIndex</code>, <code>range</code>, <code>scrollOffset</code>/<code>displayScrollOffset</code> (y), <code>viewportSize</code>, <code>totalSize</code>, <code>columnRange</code> and scrolling flags.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">scrollDetails</code></td>
+                <td><code>MasonryScrollDetails&lt;T&gt;</code></td>
+                <td>Current scroll state (same shape as the <code>scroll</code> payload).</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">columns</code> / <code class="docs-prop-name">columnWidth</code></td>
+                <td><code>number</code></td>
+                <td>Live resolved column count and column width in px (0 until the container is measured) - e.g. for <code>srcset</code> candidates or text budgets.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">totalHeight</code> / <code class="docs-prop-name">totalHeightExact</code></td>
+                <td><code>number</code> / <code>boolean</code></td>
+                <td>Content height in px - exact once every item has been laid out; before that it is estimated from known items and updated as scrolling progresses. End-anchored scrolls re-clamp as estimates settle.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">scrollToIndex</code></td>
+                <td><code>fn(index?, options?)</code></td>
+                <td>Scroll to a card with <code>align</code> (<code>'start' | 'center' | 'end' | 'auto'</code>), <code>behavior</code> and <code>dryRun</code>; far jumps land on the exact canonical position.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">scrollToOffset</code></td>
+                <td><code>fn(offset?, options?)</code></td>
+                <td>Scroll to a pixel offset (use ±Infinity for the end/start; end intents follow the content as totals settle).</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">refresh</code></td>
+                <td><code>fn()</code></td>
+                <td>Recompute the layout from the current anchor - call after in-place item edits or <code>itemHeight</code> changes.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90">
-        <h4 class="docs-prop-subheader">Sizing contract &amp; limitations</h4>
-        <ul class="list-disc ps-5 space-y-2">
-          <li>In canonical mode cards must render at exactly the oracle height - reserve media space (<code>aspect-ratio</code>, fixed model heights) and never rely on DOM measurement. With <code>measuredHeights</code>, cards size to their content and only mounted cards are measured (unmounted regions keep the oracle estimate).</li>
-          <li>Vertical axis only: no RTL, horizontal, or <code>both</code> mode and no coordinate scaling, so datasets stay below the browser's ~10M px scroll limit.</li>
-          <li>Not available for SSR pre-rendering: content mounts after the container is measured. Extensions/snap/sticky/loading of the list engine do not apply.</li>
-        </ul>
-      </div>
-    </section>
+        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90">
+          <h4 class="docs-prop-subheader">Sizing contract &amp; limitations</h4>
+          <ul class="list-disc ps-5 space-y-2">
+            <li>In deterministic mode cards render at exactly the declared <code>itemHeight</code> - reserve media space (<code>aspect-ratio</code>, fixed model heights) and never rely on DOM measurement. With <code>measuredHeights</code>, cards size to their content and only mounted cards are measured (unmounted regions keep the declared estimate).</li>
+            <li>Vertical axis only: no RTL, horizontal, or <code>both</code> mode and no coordinate scaling, so datasets stay below the browser's ~10M px scroll limit.</li>
+            <li>Not available for SSR pre-rendering: content mounts after the container is measured. Extensions/snap/sticky/loading of the list engine do not apply.</li>
+          </ul>
+        </div>
+      </section>
 
-    <section id="virtual-scrollbar">
-      <h2 class="docs-section-header">
-        <a href="#virtual-scrollbar" aria-label="Link to VirtualScrollbar Component section">
-          VirtualScrollbar Component
-        </a>
-      </h2>
-      <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90">
-        <p>
-          An overlay scrollbar with one implementation across browsers, usable on its own or inside
-          <code>VirtualScroll</code>. See the
-          <a href="/feature-independent-scrollbars" class="link link-primary font-bold">Independent Scrollbars example</a>
-          for it working without any virtualization.
-        </p>
-      </div>
+      <section id="virtual-scrollbar">
+        <h2 class="docs-section-header">
+          <a href="#virtual-scrollbar" :aria-label="`Link to ${ componentHeading('scrollbar') } section`">
+            {{ componentHeading('scrollbar') }}
+          </a>
+        </h2>
+        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90">
+          <p>
+            An overlay scrollbar with one implementation across browsers, usable on its own or inside
+            <code>VirtualScroll</code>. See the
+            <a :href="scrollbarExampleHref" class="link link-primary font-bold">Independent Scrollbars example</a>
+            for it working without any virtualization.
+          </p>
+        </div>
 
-      <CodeBlock
-        class="docs-code-block mb-8"
-        lang="vue"
-        line-numbers
-        code="&lt;script setup>
-import { VirtualScrollbar } from &quot;@pdanpdan/virtual-scroll-vue&quot;;
-import { ref } from &quot;vue&quot;;
+        <CodeBlock
+          v-if="scrollbarExample"
+          class="docs-code-block mb-8"
+          :lang="scrollbarExample.lang"
+          line-numbers
+          :code="scrollbarExample.code"
+          plain
+        />
 
-const scrollX = ref(0);
-const scrollY = ref(0);
-</script>
+        <h3 id="scrollbar-props" class="docs-prop-header text-primary">
+          <a href="#scrollbar-props" aria-label="Link to Props section">
+            Props
+          </a>
+        </h3>
+        <div class="docs-table-container mb-8 text-base-content/80">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th class="w-1/4">Prop</th>
+                <th class="w-1/4">Type</th>
+                <th class="w-1/6">Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="docs-prop-name">axis</code></td>
+                <td><code>'vertical' | 'horizontal'</code></td>
+                <td><code>'vertical'</code></td>
+                <td>The axis of the scrollbar. Defaults to <code>'vertical'</code>.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">totalSize</code></td>
+                <td><code>number</code></td>
+                <td>-</td>
+                <td>Total size of the scrollable content in pixels. Required.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">viewportSize</code></td>
+                <td><code>number</code></td>
+                <td>-</td>
+                <td>Size of the visible viewport in pixels. Required.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">position</code></td>
+                <td><code>number</code></td>
+                <td>-</td>
+                <td>Current scroll position in pixels. Required.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">scrollToOffset</code></td>
+                <td><code>(offset: number) => void</code></td>
+                <td>-</td>
+                <td>Optional callback invoked with the new offset when the user drags the thumb or clicks the track. Vue also emits <code>scroll-to-offset</code> for the same interaction.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">containerId</code></td>
+                <td><code>string</code></td>
+                <td><code>undefined</code></td>
+                <td>ID of the container element for accessibility.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">isRtl</code></td>
+                <td><code>boolean</code></td>
+                <td><code>false</code></td>
+                <td>Whether the scrollbar is in Right-to-Left (RTL) mode.</td>
+              </tr>
+              <tr>
+                <td><code class="docs-prop-name">ariaLabel</code></td>
+                <td><code>string</code></td>
+                <td>-</td>
+                <td>Accessible label for the scrollbar.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-<template>
-<div class=&quot;relative overflow-hidden h-96&quot;>
-  &amp;lt;!-- Vertical Scrollbar -->
-  <VirtualScrollbar
-    axis=&quot;vertical&quot;
-    :total-size=&quot;10000&quot;
-    :viewport-size=&quot;400&quot;
-    :position=&quot;scrollY&quot;
-    @scroll-to-offset=&quot;val => scrollY = val&quot;
-  />
-
-  &amp;lt;!-- Horizontal Scrollbar -->
-  <VirtualScrollbar
-    axis=&quot;horizontal&quot;
-    :total-size=&quot;10000&quot;
-    :viewport-size=&quot;800&quot;
-    :position=&quot;scrollX&quot;
-    @scroll-to-offset=&quot;val => scrollX = val&quot;
-  />
-</div>
-</template>"
-      />
-
-      <h3 id="scrollbar-props" class="docs-prop-header text-primary">
-        <a href="#scrollbar-props" aria-label="Link to Props section">
-          Props
-        </a>
-      </h3>
-      <div class="docs-table-container mb-8 text-base-content/80">
-        <table class="docs-table">
-          <thead>
-            <tr>
-              <th class="w-1/4">Prop</th>
-              <th class="w-1/4">Type</th>
-              <th class="w-1/6">Default</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="docs-prop-name">axis</code></td>
-              <td><code>'vertical' | 'horizontal'</code></td>
-              <td><code>'vertical'</code></td>
-              <td>The axis of the scrollbar. Defaults to <code>'vertical'</code>.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">totalSize</code></td>
-              <td><code>number</code></td>
-              <td>-</td>
-              <td>Total size of the scrollable content in pixels. Required.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">viewportSize</code></td>
-              <td><code>number</code></td>
-              <td>-</td>
-              <td>Size of the visible viewport in pixels. Required.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">position</code></td>
-              <td><code>number</code></td>
-              <td>-</td>
-              <td>Current scroll position in pixels. Required.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">scrollToOffset</code></td>
-              <td><code>(offset: number) => void</code></td>
-              <td>-</td>
-              <td>Optional callback invoked with the new offset on user interaction, right before the <code>scrollToOffset</code> event fires.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">containerId</code></td>
-              <td><code>string</code></td>
-              <td><code>undefined</code></td>
-              <td>ID of the container element for accessibility.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">isRtl</code></td>
-              <td><code>boolean</code></td>
-              <td><code>false</code></td>
-              <td>Whether the scrollbar is in Right-to-Left (RTL) mode.</td>
-            </tr>
-            <tr>
-              <td><code class="docs-prop-name">ariaLabel</code></td>
-              <td><code>string</code></td>
-              <td>-</td>
-              <td>Accessible label for the scrollbar.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3 id="scrollbar-events" class="docs-prop-header text-secondary">
-        <a href="#scrollbar-events" aria-label="Link to Events section">
-          Events
-        </a>
-      </h3>
-      <div class="docs-table-container mb-10 text-base-content/80">
-        <table class="docs-table">
-          <thead>
-            <tr>
-              <th>Event</th>
-              <th>Payload</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>scroll-to-offset</code></td>
-              <td><code>number</code></td>
-              <td>Emitted when the user interacts with the scrollbar to change position.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+        <h3 id="scrollbar-events" class="docs-prop-header text-secondary">
+          <a href="#scrollbar-events" aria-label="Link to Events section">
+            Events
+          </a>
+        </h3>
+        <div class="docs-table-container mb-10 text-base-content/80">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th>Callback / Event</th>
+                <th>Payload</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>{{ scrollbarExample?.callback ?? 'scrollToOffset' }}</code></td>
+                <td><code>number</code></td>
+                <td>Fired when the user interacts with the scrollbar to change position.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </template>
 
     <div class="divider opacity-30" />
 
-    <!-- 6. Composables -->
+    <!-- 6. Adapter APIs -->
     <section id="composables">
       <h2 class="docs-section-header">
-        <a href="#composables" aria-label="Link to Composables section">
-          Composables
+        <a href="#composables" :aria-label="`Link to ${ docs.headless.heading } section`">
+          {{ docs.headless.heading }}
         </a>
       </h2>
 
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-10">
-        <p>
+        <p v-if="isVue">
           These composables are imported from the package root, except
           <code>useVirtualScrollSizes</code>: it is the sizing layer the engine builds on and lives in
           <code>@pdanpdan/virtual-scroll-vue/internal</code>. The pure calculation layer (<code>calculate*</code>),
           the DOM scroll helpers, the masonry layout engine and their parameter bags live in that same entry:
           they are what the components are built on and they carry <strong>no compatibility guarantee</strong> -
           shapes and signatures may change in any release, including a patch.
-          <code>FenwickTree</code>, the structure the sizing layer builds on, is exported from the root.
+        </p>
+        <p v-else>
+          Every adapter exposes a headless <strong>{{ docs.headless.kind }}</strong> alongside its components. It gives
+          you the same rendered window, scroll state and engine methods as the component without prescribing the DOM.
+          Internal helpers and engine controllers live in <code>{{ docs.internalEntry }}</code> and carry no
+          compatibility guarantee.
         </p>
       </div>
 
-      <!-- useVirtualScroll -->
-      <section id="use-virtual-scroll" class="mb-16">
-        <h3 class="docs-prop-header text-secondary">
-          <a href="#use-virtual-scroll" aria-label="Link to useVirtualScroll section">
-            useVirtualScroll
-          </a>
-        </h3>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-          <p>
-            The engine behind the component, for custom markup or a custom wrapper.
-          </p>
-        </div>
+      <template v-if="isVue">
+        <!-- useVirtualScroll -->
+        <section id="use-virtual-scroll" class="mb-16">
+          <h3 class="docs-prop-header text-secondary">
+            <a href="#use-virtual-scroll" aria-label="Link to useVirtualScroll section">
+              useVirtualScroll
+            </a>
+          </h3>
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <p>
+              The engine behind the component, for custom markup or a custom wrapper.
+            </p>
+          </div>
 
-        <CodeBlock
-          class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+          <CodeBlock
+            class="docs-code-block mb-8"
+            lang="ts"
+            code="import { useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
 import { computed, ref } from 'vue';
 
 const items = ref([...]);
@@ -2142,218 +2187,218 @@ scrollDetails,
 totalHeight,
 scrollToIndex
 } = useVirtualScroll(props);"
-        />
+          />
 
-        <h4 id="parameters" class="docs-prop-subheader">
-          <a href="#parameters" aria-label="Link to Parameters section">
-            Parameters
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
-          <p>Accepts a <code>MaybeRefOrGetter</code> to a <code><a href="#virtual-scroll-props" class="link link-primary font-semibold">VirtualScrollProps</a></code> object.</p>
-        </div>
+          <h4 id="parameters" class="docs-prop-subheader">
+            <a href="#parameters" aria-label="Link to Parameters section">
+              Parameters
+            </a>
+          </h4>
+          <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
+            <p>Accepts a <code>MaybeRefOrGetter</code> to a <code><a href="#virtual-scroll-props" class="link link-primary font-semibold">VirtualScrollProps</a></code> object.</p>
+          </div>
 
-        <h4 id="return-value" class="docs-prop-subheader">
-          <a href="#return-value" aria-label="Link to Return Value section">
-            Return Value
-          </a>
-        </h4>
-        <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
-          <table class="docs-table">
-            <thead>
-              <tr>
-                <th class="w-1/4">Member</th>
-                <th class="w-1/4">Type</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code class="docs-prop-name">renderedItems</code></td>
-                <td><code>Ref&lt;<a href="#rendered-item" class="link font-bold text-primary">RenderedItem</a>&lt;T&gt;[]&gt;</code></td>
-                <td>List of items to render in the current buffer.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">scrollDetails</code></td>
-                <td><code>Ref&lt;<a href="#scroll-details" class="link font-bold text-primary">ScrollDetails</a>&lt;T&gt;&gt;</code></td>
-                <td>Full reactive state of the virtual scroll system.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">columnRange</code></td>
-                <td><code>Ref&lt;<a href="#column-range" class="link font-bold text-primary">ColumnRange</a>&gt;</code></td>
-                <td>Visible columns and their associated paddings.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">totalWidth</code> / <code class="docs-prop-name">totalHeight</code></td>
-                <td><code>Ref&lt;number&gt;</code></td>
-                <td>Calculated total size of the scrollable content area (DU).</td>
-              </tr>
-              <tr id="rendered-dimensions">
-                <td><code class="docs-prop-name">renderedWidth</code> / <code class="docs-prop-name">renderedHeight</code></td>
-                <td><code>Ref&lt;number&gt;</code></td>
-                <td>Total dimensions to be rendered in the DOM (clamped to browser limits, DU).</td>
-              </tr>
-              <tr id="is-hydrated">
-                <td><code class="docs-prop-name">isHydrated</code></td>
-                <td><code>Ref&lt;boolean&gt;</code></td>
-                <td><code>true</code> when the component is mounted and hydrated.</td>
-              </tr>
-              <tr id="is-rtl">
-                <td><code class="docs-prop-name">isRtl</code></td>
-                <td><code>Ref&lt;boolean&gt;</code></td>
-                <td><code>true</code> if the scroll container is in Right-to-Left mode.</td>
-              </tr>
-              <tr id="scale-factors">
-                <td><code class="docs-prop-name">scaleX</code> / <code class="docs-prop-name">scaleY</code></td>
-                <td><code>Ref&lt;number&gt;</code></td>
-                <td>Current coordinate scaling factors (VU / DU).</td>
-              </tr>
-              <tr id="component-offset">
-                <td><code class="docs-prop-name">componentOffset</code></td>
-                <td><code>{ x: Ref&lt;number&gt;, y: Ref&lt;number&gt; }</code></td>
-                <td>Absolute offset of the component in its container (DU).</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">scrollbarOffset</code></td>
-                <td><code>Reactive&lt;{ x: number; y: number }&gt;</code></td>
-                <td>Inline-start/block-start padding of the scroll container (DU), used to align the virtual scrollbar overlay with the scrollport.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">activeIndex</code></td>
-                <td><code>Ref&lt;number&gt;</code></td>
-                <td>Index of the item tracked by keyboard navigation, <code>-1</code> when none.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-setactiveindex" class="link font-bold text-secondary">setActiveIndex</a></td>
-                <td><code>Function</code></td>
-                <td>Sets (<code>null</code> clears) the active item without scrolling, so a click or an external selection can be synced in.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-handleitemactivate" class="link font-bold text-secondary">handleItemActivate</a></td>
-                <td><code>Function</code></td>
-                <td>Marks an item active and calls <code>onActivate</code> (emits <code>itemActivate</code> on the component).</td>
-              </tr>
-              <tr>
-                <td><a href="#method-scrolltoindex" class="link font-bold text-secondary">scrollToIndex</a></td>
-                <td><code>Function</code></td>
-                <td>Programmatic scroll to a specific index. End-anchored scrolls re-clamp while settling measurements move the real end, so a first jump to the end lands flush on dynamic lists.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a></td>
-                <td><code>Function</code></td>
-                <td>Programmatic scroll to a pixel offset.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-stopprogrammaticscroll" class="link font-bold text-secondary">stopProgrammaticScroll</a></td>
-                <td><code>Function</code></td>
-                <td>Cancel any active smooth scroll animation.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-handlescrollcorrection" class="link font-bold text-secondary">handleScrollCorrection</a></td>
-                <td><code>Function</code></td>
-                <td>Adjust scroll position to compensate for measurement changes.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">scrollCorrection</code></td>
-                <td><code>Ref&lt;Point&gt;</code></td>
-                <td>Correction the engine applied to the scroll position when sizes above the window changed; extensions and drag emulation use it to keep their own origin in sync.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-refresh" class="link font-bold text-secondary">refresh</a></td>
-                <td><code>Function</code></td>
-                <td>Resets all measurements and state.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-remeasureitem" class="link font-bold text-secondary">remeasureItem</a></td>
-                <td><code>Function</code></td>
-                <td>Re-read the size of one rendered item from its element.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-updateitemsize" class="link font-bold text-secondary">updateItemSize</a></td>
-                <td><code>Function</code></td>
-                <td>Register a manual item measurement.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-updateitemsizes" class="link font-bold text-secondary">updateItemSizes</a></td>
-                <td><code>Function</code></td>
-                <td>Register multiple manual item measurements.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-updatehostoffset" class="link font-bold text-secondary">updateHostOffset</a></td>
-                <td><code>Function</code></td>
-                <td>Force update the container's relative position.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-updatedirection" class="link font-bold text-secondary">updateDirection</a></td>
-                <td><code>Function</code></td>
-                <td>Manually trigger direction (LTR/RTL) detection.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getcolumnwidth" class="link font-bold text-secondary">getColumnWidth</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get a column's width.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getrowheight" class="link font-bold text-secondary">getRowHeight</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get a row's height.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getrowoffset" class="link font-bold text-secondary">getRowOffset</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get a row's virtual offset (VU).</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getcolumnoffset" class="link font-bold text-secondary">getColumnOffset</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get a column's virtual offset (VU).</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getitemoffset" class="link font-bold text-secondary">getItemOffset</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get an item's virtual offset (VU).</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getitemsize" class="link font-bold text-secondary">getItemSize</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get an item's size along scroll axis (VU).</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getrowindexat" class="link font-bold text-secondary">getRowIndexAt</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get the row (or item) index at a vertical virtual offset (VU).</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getcolindexat" class="link font-bold text-secondary">getColumnIndexAt</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get the column index at a horizontal virtual offset (VU).</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <h4 id="return-value" class="docs-prop-subheader">
+            <a href="#return-value" aria-label="Link to Return Value section">
+              Return Value
+            </a>
+          </h4>
+          <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th class="w-1/4">Member</th>
+                  <th class="w-1/4">Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="docs-prop-name">renderedItems</code></td>
+                  <td><code>Ref&lt;<a href="#rendered-item" class="link font-bold text-primary">RenderedItem</a>&lt;T&gt;[]&gt;</code></td>
+                  <td>List of items to render in the current buffer.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">scrollDetails</code></td>
+                  <td><code>Ref&lt;<a href="#scroll-details" class="link font-bold text-primary">ScrollDetails</a>&lt;T&gt;&gt;</code></td>
+                  <td>Full reactive state of the virtual scroll system.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">columnRange</code></td>
+                  <td><code>Ref&lt;<a href="#column-range" class="link font-bold text-primary">ColumnRange</a>&gt;</code></td>
+                  <td>Visible columns and their associated paddings.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">totalWidth</code> / <code class="docs-prop-name">totalHeight</code></td>
+                  <td><code>Ref&lt;number&gt;</code></td>
+                  <td>Calculated total size of the scrollable content area (DU).</td>
+                </tr>
+                <tr id="rendered-dimensions">
+                  <td><code class="docs-prop-name">renderedWidth</code> / <code class="docs-prop-name">renderedHeight</code></td>
+                  <td><code>Ref&lt;number&gt;</code></td>
+                  <td>Total dimensions to be rendered in the DOM (clamped to browser limits, DU).</td>
+                </tr>
+                <tr id="is-hydrated">
+                  <td><code class="docs-prop-name">isHydrated</code></td>
+                  <td><code>Ref&lt;boolean&gt;</code></td>
+                  <td><code>true</code> when the component is mounted and hydrated.</td>
+                </tr>
+                <tr id="is-rtl">
+                  <td><code class="docs-prop-name">isRtl</code></td>
+                  <td><code>Ref&lt;boolean&gt;</code></td>
+                  <td><code>true</code> if the scroll container is in Right-to-Left mode.</td>
+                </tr>
+                <tr id="scale-factors">
+                  <td><code class="docs-prop-name">scaleX</code> / <code class="docs-prop-name">scaleY</code></td>
+                  <td><code>Ref&lt;number&gt;</code></td>
+                  <td>Current coordinate scaling factors (VU / DU).</td>
+                </tr>
+                <tr id="component-offset">
+                  <td><code class="docs-prop-name">componentOffset</code></td>
+                  <td><code>{ x: Ref&lt;number&gt;, y: Ref&lt;number&gt; }</code></td>
+                  <td>Absolute offset of the component in its container (DU).</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">scrollbarOffset</code></td>
+                  <td><code>Reactive&lt;{ x: number; y: number }&gt;</code></td>
+                  <td>Inline-start/block-start padding of the scroll container (DU), used to align the virtual scrollbar overlay with the scrollport.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">activeIndex</code></td>
+                  <td><code>Ref&lt;number&gt;</code></td>
+                  <td>Index of the item tracked by keyboard navigation, <code>-1</code> when none.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-setactiveindex" class="link font-bold text-secondary">setActiveIndex</a></td>
+                  <td><code>Function</code></td>
+                  <td>Sets (<code>null</code> clears) the active item without scrolling, so a click or an external selection can be synced in.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-handleitemactivate" class="link font-bold text-secondary">handleItemActivate</a></td>
+                  <td><code>Function</code></td>
+                  <td>Marks an item active and calls <code>onActivate</code> (emits <code>itemActivate</code> on the component).</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-scrolltoindex" class="link font-bold text-secondary">scrollToIndex</a></td>
+                  <td><code>Function</code></td>
+                  <td>Programmatic scroll to a specific index. End-anchored scrolls re-clamp while settling measurements move the real end, so a first jump to the end lands flush on dynamic lists.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a></td>
+                  <td><code>Function</code></td>
+                  <td>Programmatic scroll to a pixel offset.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-stopprogrammaticscroll" class="link font-bold text-secondary">stopProgrammaticScroll</a></td>
+                  <td><code>Function</code></td>
+                  <td>Cancel any active smooth scroll animation.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-handlescrollcorrection" class="link font-bold text-secondary">handleScrollCorrection</a></td>
+                  <td><code>Function</code></td>
+                  <td>Adjust scroll position to compensate for measurement changes.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">scrollCorrection</code></td>
+                  <td><code>Ref&lt;Point&gt;</code></td>
+                  <td>Correction the engine applied to the scroll position when sizes above the window changed; extensions and drag emulation use it to keep their own origin in sync.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-refresh" class="link font-bold text-secondary">refresh</a></td>
+                  <td><code>Function</code></td>
+                  <td>Resets all measurements and state.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-remeasureitem" class="link font-bold text-secondary">remeasureItem</a></td>
+                  <td><code>Function</code></td>
+                  <td>Re-read the size of one rendered item from its element.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-updateitemsize" class="link font-bold text-secondary">updateItemSize</a></td>
+                  <td><code>Function</code></td>
+                  <td>Register a manual item measurement.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-updateitemsizes" class="link font-bold text-secondary">updateItemSizes</a></td>
+                  <td><code>Function</code></td>
+                  <td>Register multiple manual item measurements.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-updatehostoffset" class="link font-bold text-secondary">updateHostOffset</a></td>
+                  <td><code>Function</code></td>
+                  <td>Force update the container's relative position.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-updatedirection" class="link font-bold text-secondary">updateDirection</a></td>
+                  <td><code>Function</code></td>
+                  <td>Manually trigger direction (LTR/RTL) detection.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getcolumnwidth" class="link font-bold text-secondary">getColumnWidth</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get a column's width.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getrowheight" class="link font-bold text-secondary">getRowHeight</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get a row's height.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getrowoffset" class="link font-bold text-secondary">getRowOffset</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get a row's virtual offset (VU).</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getcolumnoffset" class="link font-bold text-secondary">getColumnOffset</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get a column's virtual offset (VU).</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getitemoffset" class="link font-bold text-secondary">getItemOffset</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get an item's virtual offset (VU).</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getitemsize" class="link font-bold text-secondary">getItemSize</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get an item's size along scroll axis (VU).</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getrowindexat" class="link font-bold text-secondary">getRowIndexAt</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get the row (or item) index at a vertical virtual offset (VU).</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getcolindexat" class="link font-bold text-secondary">getColumnIndexAt</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get the column index at a horizontal virtual offset (VU).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <!-- useVirtualScrollMasonry -->
-      <section id="use-virtual-scroll-masonry" class="mb-16">
-        <h3 class="docs-prop-header text-secondary">
-          <a href="#use-virtual-scroll-masonry" aria-label="Link to useVirtualScrollMasonry section">
-            useVirtualScrollMasonry
-          </a>
-        </h3>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-          <p>
-            The engine behind
-            <a href="#virtual-scroll-masonry" class="link link-primary font-semibold">VirtualScrollMasonry</a>.
-            It derives the column geometry from the container width, places each card on the shortest column, mounts
-            only the cards near the scroll position, and keeps the topmost visible card in place across relayouts.
-            Headless users provide their own scrollable element through the <code>hostRef</code> prop.
-          </p>
-        </div>
+        <!-- useVirtualScrollMasonry -->
+        <section id="use-virtual-scroll-masonry" class="mb-16">
+          <h3 class="docs-prop-header text-secondary">
+            <a href="#use-virtual-scroll-masonry" aria-label="Link to useVirtualScrollMasonry section">
+              useVirtualScrollMasonry
+            </a>
+          </h3>
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <p>
+              The engine behind
+              <a href="#virtual-scroll-masonry" class="link link-primary font-semibold">VirtualScrollMasonry</a>.
+              It derives the column geometry from the container width, places each card on the shortest column, mounts
+              only the cards near the scroll position, and keeps the topmost visible card in place across relayouts.
+              Headless users provide their own scrollable element through the <code>hostRef</code> prop.
+            </p>
+          </div>
 
-        <CodeBlock
-          class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useVirtualScrollMasonry } from '@pdanpdan/virtual-scroll-vue';
+          <CodeBlock
+            class="docs-code-block mb-8"
+            lang="ts"
+            code="import { useVirtualScrollMasonry } from '@pdanpdan/virtual-scroll-vue';
 import { computed, ref } from 'vue';
 
 const items = ref([...]);
@@ -2372,44 +2417,44 @@ const {
   totalHeight,
   scrollToIndex
 } = useVirtualScrollMasonry(props);"
-        />
+          />
 
-        <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
-          <p>
-            Accepts a <code>MaybeRefOrGetter</code> to a
-            <a href="#virtual-scroll-masonry" class="link link-primary font-semibold">VirtualScrollMasonryProps</a>
-            object (the component prop set plus <code>hostRef</code>). Returns <code>renderedCards</code>,
-            <code>scrollDetails</code>, <code>columns</code>, <code>columnWidth</code>, <code>totalHeight</code>,
-            <code>totalHeightExact</code>, <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>, <code><a href="#method-scrolltooffset" class="link link-primary">scrollToOffset</a></code>,
-            <code><a href="#method-refresh" class="link link-primary">refresh</a></code> and the reactive <code>internalState</code> (scrollY, viewport size, scrolling
-            flags) - see the
-            <a href="#masonry-exposed" class="link link-primary font-semibold">component members</a> for the
-            semantics of each member.
-          </p>
-        </div>
-      </section>
+          <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
+            <p>
+              Accepts a <code>MaybeRefOrGetter</code> to a
+              <a href="#virtual-scroll-masonry" class="link link-primary font-semibold">VirtualScrollMasonryProps</a>
+              object (the component prop set plus <code>hostRef</code>). Returns <code>renderedCards</code>,
+              <code>scrollDetails</code>, <code>columns</code>, <code>columnWidth</code>, <code>totalHeight</code>,
+              <code>totalHeightExact</code>, <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>, <code><a href="#method-scrolltooffset" class="link link-primary">scrollToOffset</a></code>,
+              <code><a href="#method-refresh" class="link link-primary">refresh</a></code> and the reactive <code>internalState</code> (scrollY, viewport size, scrolling
+              flags) - see the
+              <a href="#masonry-exposed" class="link link-primary font-semibold">component members</a> for the
+              semantics of each member.
+            </p>
+          </div>
+        </section>
 
-      <!-- useVirtualScrollSizes -->
-      <section id="use-virtual-scroll-sizes" class="mb-16">
-        <h3 class="docs-prop-header text-secondary">
-          <a href="#use-virtual-scroll-sizes" aria-label="Link to useVirtualScrollSizes section">
-            useVirtualScrollSizes
-          </a>
-        </h3>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-          <p>
-            Keeps track of item sizes: prefix sums, size updates and the scroll corrections that follow a measurement.
-          </p>
-          <p class="italic opacity-70">
-            Part of the engine layer: import it from <code>@pdanpdan/virtual-scroll-vue/internal</code>. It is not
-            covered by semver - shapes and signatures may change in any release.
-          </p>
-        </div>
+        <!-- useVirtualScrollSizes -->
+        <section id="use-virtual-scroll-sizes" class="mb-16">
+          <h3 class="docs-prop-header text-secondary">
+            <a href="#use-virtual-scroll-sizes" aria-label="Link to useVirtualScrollSizes section">
+              useVirtualScrollSizes
+            </a>
+          </h3>
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <p>
+              Keeps track of item sizes: prefix sums, size updates and the scroll corrections that follow a measurement.
+            </p>
+            <p class="italic opacity-70">
+              Part of the engine layer: import it from <code>@pdanpdan/virtual-scroll-vue/internal</code>. It is not
+              covered by semver - shapes and signatures may change in any release.
+            </p>
+          </div>
 
-        <CodeBlock
-          class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useVirtualScrollSizes } from '@pdanpdan/virtual-scroll-vue/internal';
+          <CodeBlock
+            class="docs-code-block mb-8"
+            lang="ts"
+            code="import { useVirtualScrollSizes } from '@pdanpdan/virtual-scroll-vue/internal';
 import { computed } from 'vue';
 
 const {
@@ -2424,109 +2469,109 @@ const {
   fixedItemSize: 50,
   direction: 'vertical'
 })));"
-        />
+          />
 
-        <h4 id="parameters-2" class="docs-prop-subheader">
-          <a href="#parameters-2" aria-label="Link to Parameters section">
-            Parameters
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
-          <p>Accepts a <code>MaybeRefOrGetter</code> to a <code><a href="#use-virtual-scroll-sizes-props" class="link link-primary font-semibold">UseVirtualScrollSizesProps</a></code> object.</p>
-        </div>
+          <h4 id="parameters-2" class="docs-prop-subheader">
+            <a href="#parameters-2" aria-label="Link to Parameters section">
+              Parameters
+            </a>
+          </h4>
+          <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
+            <p>Accepts a <code>MaybeRefOrGetter</code> to a <code><a href="#use-virtual-scroll-sizes-props" class="link link-primary font-semibold">UseVirtualScrollSizesProps</a></code> object.</p>
+          </div>
 
-        <h4 id="return-value-2" class="docs-prop-subheader">
-          <a href="#return-value-2" aria-label="Link to Return Value section">
-            Return Value
-          </a>
-        </h4>
-        <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
-          <table class="docs-table">
-            <thead>
-              <tr>
-                <th class="w-1/4">Member</th>
-                <th class="w-1/4">Type</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code class="docs-prop-name">itemSizesX / Y</code></td>
-                <td><code><a href="#fenwick-tree" class="link link-primary">FenwickTree</a></code></td>
-                <td>Prefix sum trees for item sizes.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">columnSizes</code></td>
-                <td><code><a href="#fenwick-tree" class="link link-primary">FenwickTree</a></code></td>
-                <td>Prefix sum tree for column widths.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">measuredItemsX / Y</code></td>
-                <td><code>Ref&lt;Uint8Array&gt;</code></td>
-                <td>Bitmask of measured items.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">measuredColumns</code></td>
-                <td><code>Ref&lt;Uint8Array&gt;</code></td>
-                <td>Bitmask of measured columns.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">treeUpdateFlag</code></td>
-                <td><code>Ref&lt;number&gt;</code></td>
-                <td>Reactive flag that increments when trees update.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">sizesInitialized</code></td>
-                <td><code>Ref&lt;boolean&gt;</code></td>
-                <td>True after initial sizes are calculated.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getitembasesize" class="link font-bold text-secondary">getItemBaseSize</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get item size from props.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-getsizeat" class="link font-bold text-secondary">getSizeAt</a></td>
-                <td><code>Function</code></td>
-                <td>Helper to get current size at index.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-initializesizes" class="link font-bold text-secondary">initializeSizes</a></td>
-                <td><code>Function</code></td>
-                <td>Setup trees from component props.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-updateitemsizes" class="link font-bold text-secondary">updateItemSizes</a></td>
-                <td><code>Function</code></td>
-                <td>Batch register measurements and trigger corrections.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-refresh" class="link font-bold text-secondary">refresh</a></td>
-                <td><code>Function</code></td>
-                <td>Reset all measurements and state.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <h4 id="return-value-2" class="docs-prop-subheader">
+            <a href="#return-value-2" aria-label="Link to Return Value section">
+              Return Value
+            </a>
+          </h4>
+          <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th class="w-1/4">Member</th>
+                  <th class="w-1/4">Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="docs-prop-name">itemSizesX / Y</code></td>
+                  <td><code><a href="#fenwick-tree" class="link link-primary">FenwickTree</a></code></td>
+                  <td>Prefix sum trees for item sizes.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">columnSizes</code></td>
+                  <td><code><a href="#fenwick-tree" class="link link-primary">FenwickTree</a></code></td>
+                  <td>Prefix sum tree for column widths.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">measuredItemsX / Y</code></td>
+                  <td><code>Ref&lt;Uint8Array&gt;</code></td>
+                  <td>Bitmask of measured items.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">measuredColumns</code></td>
+                  <td><code>Ref&lt;Uint8Array&gt;</code></td>
+                  <td>Bitmask of measured columns.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">treeUpdateFlag</code></td>
+                  <td><code>Ref&lt;number&gt;</code></td>
+                  <td>Reactive flag that increments when trees update.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">sizesInitialized</code></td>
+                  <td><code>Ref&lt;boolean&gt;</code></td>
+                  <td>True after initial sizes are calculated.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getitembasesize" class="link font-bold text-secondary">getItemBaseSize</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get item size from props.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-getsizeat" class="link font-bold text-secondary">getSizeAt</a></td>
+                  <td><code>Function</code></td>
+                  <td>Helper to get current size at index.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-initializesizes" class="link font-bold text-secondary">initializeSizes</a></td>
+                  <td><code>Function</code></td>
+                  <td>Setup trees from component props.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-updateitemsizes" class="link font-bold text-secondary">updateItemSizes</a></td>
+                  <td><code>Function</code></td>
+                  <td>Batch register measurements and trigger corrections.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-refresh" class="link font-bold text-secondary">refresh</a></td>
+                  <td><code>Function</code></td>
+                  <td>Reset all measurements and state.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <!-- useVirtualScrollbar -->
-      <section id="use-virtual-scrollbar">
-        <h3 class="docs-prop-header text-secondary">
-          <a href="#use-virtual-scrollbar" aria-label="Link to useVirtualScrollbar section">
-            useVirtualScrollbar
-          </a>
-        </h3>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-          <p>
-            Scrollbar interactions: track clicks, thumb dragging and mapping between scrollbar and scroll positions (including RTL).
-          </p>
-        </div>
+        <!-- useVirtualScrollbar -->
+        <section id="use-virtual-scrollbar">
+          <h3 class="docs-prop-header text-secondary">
+            <a href="#use-virtual-scrollbar" aria-label="Link to useVirtualScrollbar section">
+              useVirtualScrollbar
+            </a>
+          </h3>
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <p>
+              Scrollbar interactions: track clicks, thumb dragging and mapping between scrollbar and scroll positions (including RTL).
+            </p>
+          </div>
 
-        <CodeBlock
-          class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useVirtualScrollbar } from '@pdanpdan/virtual-scroll-vue';
+          <CodeBlock
+            class="docs-code-block mb-8"
+            lang="ts"
+            code="import { useVirtualScrollbar } from '@pdanpdan/virtual-scroll-vue';
 import { ref } from 'vue';
 
 const scrollPos = ref(0);
@@ -2543,89 +2588,89 @@ const {
   position: scrollPos.value,
   scrollToOffset: (val) => { scrollPos.value = val; }
 }));"
-        />
+          />
 
-        <h4 id="parameters-3" class="docs-prop-subheader">
-          <a href="#parameters-3" aria-label="Link to Parameters section">
-            Parameters
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
-          <p>Accepts a <code>MaybeRefOrGetter</code> to a <code><a href="#use-virtual-scrollbar-props" class="link link-primary font-semibold">UseVirtualScrollbarProps</a></code> object.</p>
-        </div>
+          <h4 id="parameters-3" class="docs-prop-subheader">
+            <a href="#parameters-3" aria-label="Link to Parameters section">
+              Parameters
+            </a>
+          </h4>
+          <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
+            <p>Accepts a <code>MaybeRefOrGetter</code> to a <code><a href="#use-virtual-scrollbar-props" class="link link-primary font-semibold">UseVirtualScrollbarProps</a></code> object.</p>
+          </div>
 
-        <h4 id="return-value-3" class="docs-prop-subheader">
-          <a href="#return-value-3" aria-label="Link to Return Value section">
-            Return Value
-          </a>
-        </h4>
-        <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
-          <table class="docs-table">
-            <thead>
-              <tr>
-                <th class="w-1/4">Member</th>
-                <th class="w-1/4">Type</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code class="docs-prop-name">trackProps</code></td>
-                <td><code>ComputedRef&lt;<a href="#scrollbar-slot-props" class="link link-primary">object</a>&gt;</code></td>
-                <td><a href="#scrollbar-slot-props" class="link link-primary">Attributes and listeners</a> for the track element. Includes <code>class</code> and <code>style</code>.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">thumbProps</code></td>
-                <td><code>ComputedRef&lt;<a href="#scrollbar-slot-props" class="link link-primary">object</a>&gt;</code></td>
-                <td><a href="#scrollbar-slot-props" class="link link-primary">Attributes and listeners</a> for the thumb element. Includes <code>class</code> and <code>style</code>.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">viewportPercent</code></td>
-                <td><code>ComputedRef&lt;number&gt;</code></td>
-                <td>Viewport size as percentage of total size (0-1).</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">positionPercent</code></td>
-                <td><code>ComputedRef&lt;number&gt;</code></td>
-                <td>Scroll position as percentage of scrollable range (0-1).</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">thumbSizePercent</code></td>
-                <td><code>ComputedRef&lt;number&gt;</code></td>
-                <td>Calculated thumb size (percentage of track, 0-100).</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">thumbPositionPercent</code></td>
-                <td><code>ComputedRef&lt;number&gt;</code></td>
-                <td>Calculated thumb position (percentage of track, 0-100).</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">isDragging</code></td>
-                <td><code>Ref&lt;boolean&gt;</code></td>
-                <td>Whether the thumb is currently being dragged.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <h4 id="return-value-3" class="docs-prop-subheader">
+            <a href="#return-value-3" aria-label="Link to Return Value section">
+              Return Value
+            </a>
+          </h4>
+          <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th class="w-1/4">Member</th>
+                  <th class="w-1/4">Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="docs-prop-name">trackProps</code></td>
+                  <td><code>ComputedRef&lt;<a href="#scrollbar-slot-props" class="link link-primary">object</a>&gt;</code></td>
+                  <td><a href="#scrollbar-slot-props" class="link link-primary">Attributes and listeners</a> for the track element. Includes <code>class</code> and <code>style</code>.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">thumbProps</code></td>
+                  <td><code>ComputedRef&lt;<a href="#scrollbar-slot-props" class="link link-primary">object</a>&gt;</code></td>
+                  <td><a href="#scrollbar-slot-props" class="link link-primary">Attributes and listeners</a> for the thumb element. Includes <code>class</code> and <code>style</code>.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">viewportPercent</code></td>
+                  <td><code>ComputedRef&lt;number&gt;</code></td>
+                  <td>Viewport size as percentage of total size (0-1).</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">positionPercent</code></td>
+                  <td><code>ComputedRef&lt;number&gt;</code></td>
+                  <td>Scroll position as percentage of scrollable range (0-1).</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">thumbSizePercent</code></td>
+                  <td><code>ComputedRef&lt;number&gt;</code></td>
+                  <td>Calculated thumb size (percentage of track, 0-100).</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">thumbPositionPercent</code></td>
+                  <td><code>ComputedRef&lt;number&gt;</code></td>
+                  <td>Calculated thumb position (percentage of track, 0-100).</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">isDragging</code></td>
+                  <td><code>Ref&lt;boolean&gt;</code></td>
+                  <td>Whether the thumb is currently being dragged.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <!-- useVirtualScrollInertia -->
-      <section id="use-virtual-scroll-inertia" class="mb-16">
-        <h3 class="docs-prop-header text-secondary">
-          <a href="#use-virtual-scroll-inertia" aria-label="Link to useVirtualScrollInertia section">
-            useVirtualScrollInertia
-          </a>
-        </h3>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-          <p>
-            Pointer dragging, inertia and wheel handling for the cases where native scrolling is not available (scaled lists, custom scrollbars).
-          </p>
-        </div>
+        <!-- useVirtualScrollInertia -->
+        <section id="use-virtual-scroll-inertia" class="mb-16">
+          <h3 class="docs-prop-header text-secondary">
+            <a href="#use-virtual-scroll-inertia" aria-label="Link to useVirtualScrollInertia section">
+              useVirtualScrollInertia
+            </a>
+          </h3>
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <p>
+              Pointer dragging, inertia and wheel handling for the cases where native scrolling is not available (scaled lists, custom scrollbars).
+            </p>
+          </div>
 
-        <CodeBlock
-          class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useVirtualScrollInertia } from '@pdanpdan/virtual-scroll-vue';
+          <CodeBlock
+            class="docs-code-block mb-8"
+            lang="ts"
+            code="import { useVirtualScrollInertia } from '@pdanpdan/virtual-scroll-vue';
 
 const {
   isPointerScrolling,
@@ -2639,80 +2684,80 @@ const {
   scrollToOffset: (x, y) => { /* ... */ },
   stopProgrammaticScroll: () => { /* ... */ }
 });"
-        />
+          />
 
-        <h4 id="parameters-4" class="docs-prop-subheader">
-          <a href="#parameters-4" aria-label="Link to Parameters section">
-            Parameters
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
-          <p>Accepts an <code>UseVirtualScrollInertiaOptions</code> object.</p>
-        </div>
+          <h4 id="parameters-4" class="docs-prop-subheader">
+            <a href="#parameters-4" aria-label="Link to Parameters section">
+              Parameters
+            </a>
+          </h4>
+          <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
+            <p>Accepts an <code>UseVirtualScrollInertiaOptions</code> object.</p>
+          </div>
 
-        <h4 id="return-value-4" class="docs-prop-subheader">
-          <a href="#return-value-4" aria-label="Link to Return Value section">
-            Return Value
-          </a>
-        </h4>
-        <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
-          <table class="docs-table">
-            <thead>
-              <tr>
-                <th class="w-1/4">Member</th>
-                <th class="w-1/4">Type</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code class="docs-prop-name">isPointerScrolling</code></td>
-                <td><code>Ref&lt;boolean&gt;</code></td>
-                <td>True when user is actively dragging the content.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-handlepointerdown" class="link font-bold text-secondary">handlePointerDown</a> / <a href="#method-handlepointermove" class="link font-bold text-secondary">handlePointerMove</a> / <a href="#method-handlepointerup" class="link font-bold text-secondary">handlePointerUp</a></td>
-                <td><code>Function</code></td>
-                <td>Pointer event handlers to be bound to the scroll container.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-handlewheel" class="link font-bold text-secondary">handleWheel</a></td>
-                <td><code>Function</code></td>
-                <td>Wheel event handler to be bound to the scroll container.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">shiftOrigin</code></td>
-                <td><code>Function</code></td>
-                <td>Moves the origin a drag measures from, so a measurement correction that shifted the content is not undone by the next pointer move. No-op while no drag is in progress.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-stopinertia" class="link font-bold text-secondary">stopInertia</a></td>
-                <td><code>Function</code></td>
-                <td>Immediately stops any active momentum animation.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <h4 id="return-value-4" class="docs-prop-subheader">
+            <a href="#return-value-4" aria-label="Link to Return Value section">
+              Return Value
+            </a>
+          </h4>
+          <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th class="w-1/4">Member</th>
+                  <th class="w-1/4">Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="docs-prop-name">isPointerScrolling</code></td>
+                  <td><code>Ref&lt;boolean&gt;</code></td>
+                  <td>True when user is actively dragging the content.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-handlepointerdown" class="link font-bold text-secondary">handlePointerDown</a> / <a href="#method-handlepointermove" class="link font-bold text-secondary">handlePointerMove</a> / <a href="#method-handlepointerup" class="link font-bold text-secondary">handlePointerUp</a></td>
+                  <td><code>Function</code></td>
+                  <td>Pointer event handlers to be bound to the scroll container.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-handlewheel" class="link font-bold text-secondary">handleWheel</a></td>
+                  <td><code>Function</code></td>
+                  <td>Wheel event handler to be bound to the scroll container.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">shiftOrigin</code></td>
+                  <td><code>Function</code></td>
+                  <td>Moves the origin a drag measures from, so a measurement correction that shifted the content is not undone by the next pointer move. No-op while no drag is in progress.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-stopinertia" class="link font-bold text-secondary">stopInertia</a></td>
+                  <td><code>Function</code></td>
+                  <td>Immediately stops any active momentum animation.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <!-- useVirtualScrollKeyboard -->
-      <section id="use-virtual-scroll-keyboard" class="mb-16">
-        <h3 class="docs-prop-header text-secondary">
-          <a href="#use-virtual-scroll-keyboard" aria-label="Link to useVirtualScrollKeyboard section">
-            useVirtualScrollKeyboard
-          </a>
-        </h3>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-          <p>
-            Keyboard navigation for the container: Arrows, Home, End, PageUp and PageDown - either scrolling the viewport
-            or moving a roving active item, depending on the <code>activationMode</code> option.
-          </p>
-        </div>
+        <!-- useVirtualScrollKeyboard -->
+        <section id="use-virtual-scroll-keyboard" class="mb-16">
+          <h3 class="docs-prop-header text-secondary">
+            <a href="#use-virtual-scroll-keyboard" aria-label="Link to useVirtualScrollKeyboard section">
+              useVirtualScrollKeyboard
+            </a>
+          </h3>
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <p>
+              Keyboard navigation for the container: Arrows, Home, End, PageUp and PageDown - either scrolling the viewport
+              or moving a roving active item, depending on the <code>activationMode</code> option.
+            </p>
+          </div>
 
-        <CodeBlock
-          class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useVirtualScrollKeyboard } from '@pdanpdan/virtual-scroll-vue';
+          <CodeBlock
+            class="docs-code-block mb-8"
+            lang="ts"
+            code="import { useVirtualScrollKeyboard } from '@pdanpdan/virtual-scroll-vue';
 
 const {
   handleKeyDown,
@@ -2731,106 +2776,106 @@ const {
   onActivate: (index) => { /* ... */ }, // Enter/Space, or handleItemActivate
   // ... resolvers
 });"
-        />
+          />
 
-        <h4 id="parameters-5" class="docs-prop-subheader">
-          <a href="#parameters-5" aria-label="Link to Parameters section">
-            Parameters
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
-          <p>Accepts an <code>UseVirtualScrollKeyboardOptions</code> object.</p>
-          <ul class="list-disc ps-5 space-y-1">
-            <li><a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a>: Scrolls to a pixel position. For the <code>End</code> key the composable requests extra range (<code>endExtraX</code> / <code>endExtraY</code> options) so the scroll clamp extends past the virtual content (the loading slot below the items).</li>
-            <li><code>getLoadingSlotSize</code> (optional): Height of the loading slot. When provided, <code>End</code> includes it in the target so the last item plus the slot fit in the viewport.</li>
-            <li><code>activationMode</code> (optional, accepts a ref or getter): <code>'viewport'</code> (default) scrolls the viewport only and tracks no active item; <code>'item'</code> moves a roving active item and exposes it through <code>activeIndex</code>/<code>isActive</code>/<code>aria-activedescendant</code>. The component derives it from the container role - see <a href="#props" class="link link-primary">keyboardActivation</a>.</li>
-            <li><code>onActivate</code> (optional): Called with the item index when the active item is activated - <code>Enter</code>/<code>Space</code> on the container, or an explicit <code><a href="#method-handleitemactivate" class="link link-primary">handleItemActivate</a></code> call. Never called in <code>'viewport'</code> mode.</li>
-            <li>The engine handles it drives - <code>props</code>, <code>scrollDetails</code>, <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>, <code><a href="#method-stopprogrammaticscroll" class="link link-primary">stopProgrammaticScroll</a></code> and the index/offset resolvers (<code><a href="#method-getrowheight" class="link link-primary">getRowHeight</a></code>, <code><a href="#method-getrowoffset" class="link link-primary">getRowOffset</a></code>, <code><a href="#method-getitemoffset" class="link link-primary">getItemOffset</a></code>, <code><a href="#method-getitemsize" class="link link-primary">getItemSize</a></code>, <code><a href="#method-getrowindexat" class="link link-primary">getRowIndexAt</a></code>, <code><a href="#method-getcolindexat" class="link link-primary">getColumnIndexAt</a></code>, etc.) - are the ones documented under <a href="#use-virtual-scroll" class="link link-primary">useVirtualScroll</a>.</li>
-          </ul>
-        </div>
+          <h4 id="parameters-5" class="docs-prop-subheader">
+            <a href="#parameters-5" aria-label="Link to Parameters section">
+              Parameters
+            </a>
+          </h4>
+          <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
+            <p>Accepts an <code>UseVirtualScrollKeyboardOptions</code> object.</p>
+            <ul class="list-disc ps-5 space-y-1">
+              <li><a href="#method-scrolltooffset" class="link font-bold text-secondary">scrollToOffset</a>: Scrolls to a pixel position. For the <code>End</code> key the composable requests extra range (<code>endExtraX</code> / <code>endExtraY</code> options) so the scroll clamp extends past the virtual content (the loading slot below the items).</li>
+              <li><code>getLoadingSlotSize</code> (optional): Height of the loading slot. When provided, <code>End</code> includes it in the target so the last item plus the slot fit in the viewport.</li>
+              <li><code>activationMode</code> (optional, accepts a ref or getter): <code>'viewport'</code> (default) scrolls the viewport only and tracks no active item; <code>'item'</code> moves a roving active item and exposes it through <code>activeIndex</code>/<code>isActive</code>/<code>aria-activedescendant</code>. The component derives it from the container role - see <a href="#props" class="link link-primary">keyboardActivation</a>.</li>
+              <li><code>onActivate</code> (optional): Called with the item index when the active item is activated - <code>Enter</code>/<code>Space</code> on the container, or an explicit <code><a href="#method-handleitemactivate" class="link link-primary">handleItemActivate</a></code> call. Never called in <code>'viewport'</code> mode.</li>
+              <li>The engine handles it drives - <code>props</code>, <code>scrollDetails</code>, <code><a href="#method-scrolltoindex" class="link link-primary">scrollToIndex</a></code>, <code><a href="#method-stopprogrammaticscroll" class="link link-primary">stopProgrammaticScroll</a></code> and the index/offset resolvers (<code><a href="#method-getrowheight" class="link link-primary">getRowHeight</a></code>, <code><a href="#method-getrowoffset" class="link link-primary">getRowOffset</a></code>, <code><a href="#method-getitemoffset" class="link link-primary">getItemOffset</a></code>, <code><a href="#method-getitemsize" class="link link-primary">getItemSize</a></code>, <code><a href="#method-getrowindexat" class="link link-primary">getRowIndexAt</a></code>, <code><a href="#method-getcolindexat" class="link link-primary">getColumnIndexAt</a></code>, etc.) - are the ones documented under <a href="#use-virtual-scroll" class="link link-primary">useVirtualScroll</a>.</li>
+            </ul>
+          </div>
 
-        <h4 id="keyboard-activation-models" class="docs-prop-subheader">
-          <a href="#keyboard-activation-models" aria-label="Link to Activation Models section">
-            Activation Models
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
-          <p><strong><code>'viewport'</code> mode</strong> (the default) never tracks an item:</p>
-          <ul class="list-disc ps-5 space-y-1">
-            <li><code>Home</code>/<code>End</code> scroll to the start or end of the content. <code>End</code> targets <code>totalSize - viewportSize</code> (plus the loading slot size when <code>getLoadingSlotSize</code> is provided), the target is re-clamped when measurements settle, and new content appended by a load is not chased automatically. Because the slot lives in the DOM <em>after</em> the virtual wrapper, the requested range also extends the engine's scroll clamp, so the slot is actually reachable.</li>
-            <li><code>PageUp</code>/<code>PageDown</code> scroll by one full page: the target is the first visible item minus one (<code>startIdx - 1</code>) or the last visible item plus one (<code>endIdx + 1</code>), so each press advances exactly one viewport.</li>
-            <li>Arrows move one item in the scroll direction (one column in grid mode). <code>Enter</code>/<code>Space</code> do nothing.</li>
-          </ul>
-          <p class="mt-4"><strong><code>'item'</code> mode</strong> moves a roving active item, announced through <code>liveMessage</code>:</p>
-          <ul class="list-disc ps-5 space-y-1">
-            <li>Arrows move the active item by one along the scroll axis (<code>ArrowLeft</code>/<code>ArrowRight</code> on horizontal lists, honouring RTL; in grid mode the active item is a row, so the inline arrows keep panning columns) and scroll it back into view only when it left the viewport. The first arrow press activates the first visible item without scrolling.</li>
-            <li><code>PageUp</code>/<code>PageDown</code>/<code>Home</code>/<code>End</code> move the active item one viewport up/down, or to the first/last item, and keep it visible. The other axis is left untouched, so a multi-column list keeps its current column.</li>
-            <li><code>Enter</code>/<code>Space</code> activate the active item through <code>onActivate</code>.</li>
-          </ul>
-        </div>
+          <h4 id="keyboard-activation-models" class="docs-prop-subheader">
+            <a href="#keyboard-activation-models" aria-label="Link to Activation Models section">
+              Activation Models
+            </a>
+          </h4>
+          <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
+            <p><strong><code>'viewport'</code> mode</strong> (the default) never tracks an item:</p>
+            <ul class="list-disc ps-5 space-y-1">
+              <li><code>Home</code>/<code>End</code> scroll to the start or end of the content. <code>End</code> targets <code>totalSize - viewportSize</code> (plus the loading slot size when <code>getLoadingSlotSize</code> is provided), the target is re-clamped when measurements settle, and new content appended by a load is not chased automatically. Because the slot lives in the DOM <em>after</em> the virtual wrapper, the requested range also extends the engine's scroll clamp, so the slot is actually reachable.</li>
+              <li><code>PageUp</code>/<code>PageDown</code> scroll by one full page: the target is the first visible item minus one (<code>startIdx - 1</code>) or the last visible item plus one (<code>endIdx + 1</code>), so each press advances exactly one viewport.</li>
+              <li>Arrows move one item in the scroll direction (one column in grid mode). <code>Enter</code>/<code>Space</code> do nothing.</li>
+            </ul>
+            <p class="mt-4"><strong><code>'item'</code> mode</strong> moves a roving active item, announced through <code>liveMessage</code>:</p>
+            <ul class="list-disc ps-5 space-y-1">
+              <li>Arrows move the active item by one along the scroll axis (<code>ArrowLeft</code>/<code>ArrowRight</code> on horizontal lists, honouring RTL; in grid mode the active item is a row, so the inline arrows keep panning columns) and scroll it back into view only when it left the viewport. The first arrow press activates the first visible item without scrolling.</li>
+              <li><code>PageUp</code>/<code>PageDown</code>/<code>Home</code>/<code>End</code> move the active item one viewport up/down, or to the first/last item, and keep it visible. The other axis is left untouched, so a multi-column list keeps its current column.</li>
+              <li><code>Enter</code>/<code>Space</code> activate the active item through <code>onActivate</code>.</li>
+            </ul>
+          </div>
 
-        <h4 id="return-value-5" class="docs-prop-subheader">
-          <a href="#return-value-5" aria-label="Link to Return Value section">
-            Return Value
-          </a>
-        </h4>
-        <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
-          <table class="docs-table">
-            <thead>
-              <tr>
-                <th class="w-1/4">Member</th>
-                <th class="w-1/4">Type</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><a href="#method-handlekeydown" class="link font-bold text-secondary">handleKeyDown</a></td>
-                <td><code>Function</code></td>
-                <td>Keyboard event handler to be bound to the focusable scroll container.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">activeIndex</code></td>
-                <td><code>Ref&lt;number&gt;</code></td>
-                <td><code>Ref</code> with the roving active item index, <code>-1</code> when none.</td>
-              </tr>
-              <tr>
-                <td><code class="docs-prop-name">liveMessage</code></td>
-                <td><code>Ref&lt;string&gt;</code></td>
-                <td>Polite announcement for the active item, e.g. <code>Item 21 of 100</code>; empty when nothing is active.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-setactiveindex" class="link font-bold text-secondary">setActiveIndex</a></td>
-                <td><code>(index: number | null) =&gt; void</code></td>
-                <td>Sets (<code>null</code> clears) the active item without scrolling, so a click or an external selection can be synced in.</td>
-              </tr>
-              <tr>
-                <td><a href="#method-handleitemactivate" class="link font-bold text-secondary">handleItemActivate</a></td>
-                <td><code>(index: number) =&gt; void</code></td>
-                <td>Marks an item active and calls <code>onActivate</code> (e.g. from a click handler in the item slot). No-op in <code>'viewport'</code> mode.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <h4 id="return-value-5" class="docs-prop-subheader">
+            <a href="#return-value-5" aria-label="Link to Return Value section">
+              Return Value
+            </a>
+          </h4>
+          <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th class="w-1/4">Member</th>
+                  <th class="w-1/4">Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a href="#method-handlekeydown" class="link font-bold text-secondary">handleKeyDown</a></td>
+                  <td><code>Function</code></td>
+                  <td>Keyboard event handler to be bound to the focusable scroll container.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">activeIndex</code></td>
+                  <td><code>Ref&lt;number&gt;</code></td>
+                  <td><code>Ref</code> with the roving active item index, <code>-1</code> when none.</td>
+                </tr>
+                <tr>
+                  <td><code class="docs-prop-name">liveMessage</code></td>
+                  <td><code>Ref&lt;string&gt;</code></td>
+                  <td>Polite announcement for the active item, e.g. <code>Item 21 of 100</code>; empty when nothing is active.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-setactiveindex" class="link font-bold text-secondary">setActiveIndex</a></td>
+                  <td><code>(index: number | null) =&gt; void</code></td>
+                  <td>Sets (<code>null</code> clears) the active item without scrolling, so a click or an external selection can be synced in.</td>
+                </tr>
+                <tr>
+                  <td><a href="#method-handleitemactivate" class="link font-bold text-secondary">handleItemActivate</a></td>
+                  <td><code>(index: number) =&gt; void</code></td>
+                  <td>Marks an item active and calls <code>onActivate</code> (e.g. from a click handler in the item slot). No-op in <code>'viewport'</code> mode.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <!-- useVirtualScrollObservers -->
-      <section id="use-virtual-scroll-observers">
-        <h3 class="docs-prop-header text-secondary">
-          <a href="#use-virtual-scroll-observers" aria-label="Link to useVirtualScrollObservers section">
-            useVirtualScrollObservers
-          </a>
-        </h3>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-          <p>
-            Creates and manages the <code>ResizeObserver</code>s behind dynamic item and container sizes.
-          </p>
-        </div>
+        <!-- useVirtualScrollObservers -->
+        <section id="use-virtual-scroll-observers">
+          <h3 class="docs-prop-header text-secondary">
+            <a href="#use-virtual-scroll-observers" aria-label="Link to useVirtualScrollObservers section">
+              useVirtualScrollObservers
+            </a>
+          </h3>
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <p>
+              Creates and manages the <code>ResizeObserver</code>s behind dynamic item and container sizes.
+            </p>
+          </div>
 
-        <CodeBlock
-          class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useVirtualScrollObservers } from '@pdanpdan/virtual-scroll-vue';
+          <CodeBlock
+            class="docs-code-block mb-8"
+            lang="ts"
+            code="import { useVirtualScrollObservers } from '@pdanpdan/virtual-scroll-vue';
 
 const { setItemRef } = useVirtualScrollObservers({
   hostRef,
@@ -2842,41 +2887,78 @@ const { setItemRef } = useVirtualScrollObservers({
   updateItemSizes: (updates) => { /* ... */ },
   // ...
 });"
-        />
+          />
 
-        <h4 id="parameters-6" class="docs-prop-subheader">
-          <a href="#parameters-6" aria-label="Link to Parameters section">
-            Parameters
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
-          <p>Accepts an <code>UseVirtualScrollObserversOptions</code> object.</p>
-        </div>
+          <h4 id="parameters-6" class="docs-prop-subheader">
+            <a href="#parameters-6" aria-label="Link to Parameters section">
+              Parameters
+            </a>
+          </h4>
+          <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
+            <p>Accepts an <code>UseVirtualScrollObserversOptions</code> object.</p>
+          </div>
 
-        <h4 id="return-value-6" class="docs-prop-subheader">
-          <a href="#return-value-6" aria-label="Link to Return Value section">
-            Return Value
-          </a>
-        </h4>
-        <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
-          <table class="docs-table">
-            <thead>
-              <tr>
-                <th class="w-1/4">Member</th>
-                <th class="w-1/4">Type</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><a href="#method-setitemref" class="link font-bold text-secondary">setItemRef</a></td>
-                <td><code>Function</code></td>
-                <td>Callback ref to be used on rendered items to track and measure them.</td>
-              </tr>
-            </tbody>
-          </table>
+          <h4 id="return-value-6" class="docs-prop-subheader">
+            <a href="#return-value-6" aria-label="Link to Return Value section">
+              Return Value
+            </a>
+          </h4>
+          <div class="docs-table-container mb-12 text-base-content/80 text-xs @4xl:text-sm">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th class="w-1/4">Member</th>
+                  <th class="w-1/4">Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a href="#method-setitemref" class="link font-bold text-secondary">setItemRef</a></td>
+                  <td><code>Function</code></td>
+                  <td>Callback ref to be used on rendered items to track and measure them.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </template>
+
+      <template v-else>
+        <section id="headless-api" class="mb-16">
+          <h3 class="docs-prop-header text-secondary">
+            <a href="#headless-api" :aria-label="`Link to ${ docs.headless.name } section`">
+              {{ docs.headless.name }}
+            </a>
+          </h3>
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <p v-html="docs.headless.description" />
+          </div>
+          <CodeBlock
+            class="docs-code-block mb-8"
+            :lang="docs.headless.lang"
+            :code="docs.headless.code"
+            plain
+          />
+          <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
+            <ul class="list-disc ps-5 space-y-2">
+              <li v-for="note in docs.headless.notes" :key="note" v-html="note" />
+            </ul>
+          </div>
+        </section>
+
+        <div class="docs-alert mb-10">
+          <h4 class="font-bold mb-2">Shared snapshot and methods</h4>
+          <p class="opacity-90">
+            The headless {{ docs.headless.kind }} exposes the same snapshot fields and engine methods documented in
+            the shared <a href="#api-reference" class="link link-primary">API Reference</a>:
+            <code>renderedItems</code>, <code>scrollDetails</code>, <code>columnRange</code>,
+            <code>totalHeight</code>, <code>scrollToIndex</code>, <code>scrollToOffset</code> and the sizing/ARIA
+            resolvers. Detailed adapter helpers and examples are also available in the
+            <a :href="docs.llms" target="_blank" rel="noopener" class="link link-primary">{{ docs.label }} compact reference</a>.
+          </p>
         </div>
-      </section>
+      </template>
     </section>
 
     <div class="divider opacity-30" />
@@ -2899,10 +2981,8 @@ const { setItemRef } = useVirtualScrollObservers({
         <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
           <p>
             An extension is a plain object: a unique <code>name</code> plus the optional lifecycle hooks below.
-            Pass them as the second argument of <code>useVirtualScroll(props, extensions)</code>; the components wire
-            the built-ins in this order: <code>rtl</code>, <code>snapping</code>, <code>sticky</code>,
-            <code>infinite-loading</code>, <code>prepend-restoration</code>, <code>coordinate-scaling</code>.
           </p>
+          <p v-html="docs.extensions.wiring" />
         </div>
 
         <CodeBlock
@@ -2952,12 +3032,9 @@ const { setItemRef } = useVirtualScrollObservers({
 
         <CodeBlock
           class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useRtlExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-
-const vs = useVirtualScroll(props, [
-  useRtlExtension(),
-]);"
+          :lang="docs.extensions.lang"
+          :code="extensionSnippet('useRtlExtension')"
+          plain
         />
 
         <h4 id="parameters-7" class="docs-prop-subheader">
@@ -2998,12 +3075,9 @@ const vs = useVirtualScroll(props, [
 
         <CodeBlock
           class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useSnappingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-
-const vs = useVirtualScroll(props, [
-  useSnappingExtension(),
-]);"
+          :lang="docs.extensions.lang"
+          :code="extensionSnippet('useSnappingExtension')"
+          plain
         />
 
         <h4 id="parameters-8" class="docs-prop-subheader">
@@ -3045,12 +3119,9 @@ const vs = useVirtualScroll(props, [
 
         <CodeBlock
           class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useStickyExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-
-const vs = useVirtualScroll(props, [
-  useStickyExtension(),
-]);"
+          :lang="docs.extensions.lang"
+          :code="extensionSnippet('useStickyExtension')"
+          plain
         />
 
         <h4 id="parameters-9" class="docs-prop-subheader">
@@ -3090,19 +3161,9 @@ const vs = useVirtualScroll(props, [
 
         <CodeBlock
           class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useInfiniteLoadingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-
-const vs = useVirtualScroll(props, [
-  useInfiniteLoadingExtension({
-    onLoad: (axis, { velocity, direction }) => {
-      // velocity: VU per millisecond along the axis; direction: 'start' | 'end' | null
-      void loadNextPage(axis, direction);
-    },
-    flingVelocity: 2, // skip while the axis is still flinging faster than this
-    preload: 0, // VU added to the threshold while scrolling towards the end
-  }),
-]);"
+          :lang="docs.extensions.lang"
+          :code="extensionInfiniteSnippet()"
+          plain
         />
 
         <h4 id="parameters-10" class="docs-prop-subheader">
@@ -3167,12 +3228,9 @@ const vs = useVirtualScroll(props, [
 
         <CodeBlock
           class="docs-code-block mb-8"
-          lang="ts"
-          code="import { usePrependRestorationExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-
-const vs = useVirtualScroll(props, [
-  usePrependRestorationExtension(),
-]);"
+          :lang="docs.extensions.lang"
+          :code="extensionSnippet('usePrependRestorationExtension')"
+          plain
         />
 
         <h4 id="parameters-11" class="docs-prop-subheader">
@@ -3217,27 +3275,9 @@ const vs = useVirtualScroll(props, [
 
         <CodeBlock
           class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useSnapshotsExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-
-const snapshots = useSnapshotsExtension({
-  storage: 'session', // 'memory' (default) | 'session' | 'local' | a Storage object
-  key: 'virtual-scroll:snapshot', // storage key for the persistent modes
-  autoSave: false, // save on every scroll end
-});
-
-const vs = useVirtualScroll(props, [
-  snapshots,
-]);
-
-// When the list is left / unmounted:
-snapshots.save();
-
-// On a later visit, once the same items are in place again:
-snapshots.restore();
-
-// Forget the position for good:
-snapshots.clear();"
+          :lang="docs.extensions.lang"
+          :code="extensionSnapshotsSnippet()"
+          plain
         />
 
         <h4 id="parameters-13" class="docs-prop-subheader">
@@ -3337,12 +3377,9 @@ snapshots.clear();"
 
         <CodeBlock
           class="docs-code-block mb-8"
-          lang="ts"
-          code="import { useCoordinateScalingExtension, useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-
-const vs = useVirtualScroll(props, [
-  useCoordinateScalingExtension(),
-]);"
+          :lang="docs.extensions.lang"
+          :code="extensionSnippet('useCoordinateScalingExtension')"
+          plain
         />
 
         <h4 id="parameters-12" class="docs-prop-subheader">
@@ -3545,7 +3582,7 @@ const vs = useVirtualScroll(props, [
           </a>
         </h4>
         <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
-          <p>Core configuration properties shared between the component and the composables (a subset of the full prop tables above; <code>hostElement</code> is accepted by the composable only).</p>
+          <p>Core configuration properties shared by the engine, adapters and headless APIs (a subset of the full prop tables above; <code>hostElement</code>/<code>hostRef</code> and <code>stickyStart</code>/<code>stickyEnd</code> are engine-level fields).</p>
         </div>
         <div class="docs-table-container overflow-x-auto text-base-content/80">
           <table class="table table-sm table-zebra w-full min-w-150">
@@ -3554,14 +3591,14 @@ const vs = useVirtualScroll(props, [
             </thead>
             <tbody class="text-xs opacity-90">
               <tr><td><code>items</code></td><td><code>T[]</code></td><td>Data source. Required.</td></tr>
-              <tr><td><code>itemSize</code></td><td><code>num | arr | fn | null</code></td><td>Sizing logic (fixed, circular array pattern, or function). Omitted/<code>null</code> measures rows; the estimate before measurement is <code>{{ DEFAULT_ITEM_SIZE }}</code>px.</td></tr>
+              <tr><td><code>itemSize</code></td><td><code>num | arr | fn | null</code></td><td>Sizing logic (fixed, circular array pattern, or function). Omitted/<code>null</code> measures rows; the estimate before measurement is <code>{{ defaultValues.itemSize }}</code>px.</td></tr>
               <tr><td><code>direction</code></td><td><code><a href="#scroll-direction" class="link link-primary">ScrollDirection</a></code></td><td><code>'vertical' | 'horizontal' | 'both'</code>.</td></tr>
-              <tr><td><code>bufferBefore</code> / <code>bufferAfter</code></td><td><code>number</code></td><td>Items outside viewport. Default: {{ DEFAULT_BUFFER }}.</td></tr>
+              <tr><td><code>bufferBefore</code> / <code>bufferAfter</code></td><td><code>number</code></td><td>Items outside viewport. Default: {{ defaultValues.buffer }}.</td></tr>
               <tr><td><code>container</code></td><td><code>HTMLElement | Window</code></td><td>Scroll container. Defaults to component root.</td></tr>
               <tr><td><code>hostElement</code></td><td><code><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement" target="_blank" rel="noopener" class="link link-primary">HTMLElement</a></code></td><td>Reference for offset calculation (DU).</td></tr>
               <tr><td><code>ssrRange</code></td><td><code><a href="#ssr-support" class="link link-primary">SSRRange</a></code></td><td>Pre-rendered range for SSR.</td></tr>
               <tr><td><code>columnCount</code></td><td><code>number</code></td><td>Total columns for grid mode.</td></tr>
-              <tr><td><code>columnWidth</code></td><td><code>num | arr | fn | null</code></td><td>Column sizing. Omitted/<code>null</code> measures columns; the estimate before measurement is <code>{{ DEFAULT_COLUMN_WIDTH }}</code>px.</td></tr>
+              <tr><td><code>columnWidth</code></td><td><code>num | arr | fn | null</code></td><td>Column sizing. Omitted/<code>null</code> measures columns; the estimate before measurement is <code>{{ defaultValues.columnWidth }}</code>px.</td></tr>
               <tr><td><code>scrollPaddingStart</code> / <code>End</code></td><td><code>num | {x, y}</code></td><td>Pixel offsets for scroll limits.</td></tr>
               <tr><td><code>gap</code> / <code>columnGap</code></td><td><code>number</code></td><td>Pixel space between items/cols.</td></tr>
               <tr><td><code>restoreScrollOnPrepend</code></td><td><code>boolean</code></td><td>Keep the position when items are added to the top (chat history).</td></tr>
@@ -3587,7 +3624,7 @@ const vs = useVirtualScroll(props, [
         <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
           <p>
             Parameters for calculating sticky item offsets (core engine's <code>calculateStickyItem</code>).
-            Part of the engine layer: import it from <code>@pdanpdan/virtual-scroll-vue/internal</code>; no
+            Part of the engine layer: import it from <code>{{ docs.internalEntry }}</code>; no
             compatibility guarantee.
           </p>
         </div>
@@ -3782,8 +3819,8 @@ const vs = useVirtualScroll(props, [
         </h4>
         <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
           <p>
-            Config of the internal sizing composable - import it from
-            <code>@pdanpdan/virtual-scroll-vue/internal</code>; no compatibility guarantee.
+            Config of the internal sizing layer - import it from
+            <code>{{ docs.internalEntry }}</code>; no compatibility guarantee.
           </p>
         </div>
         <div class="docs-table-container overflow-x-auto text-base-content/80">
@@ -3839,17 +3876,16 @@ const vs = useVirtualScroll(props, [
           Methods
         </a>
       </h3>
+
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
-        <p>
-          Detailed reference for the methods exposed on the <code>VirtualScroll</code> component instance (via a template <code>ref</code>) and for the helpers returned by the composables - the badge names the owning API. Methods on the instance are also returned by <code>useVirtualScroll</code>; helpers badged <code>useVirtualScrollSizes</code> belong to the internal sizing layer (<code>@pdanpdan/virtual-scroll-vue/internal</code>, no compatibility guarantee).
-        </p>
+        <p v-html="docs.methods.intro" />
       </div>
 
       <div class="space-y-8 mb-10">
         <!-- Method: scrollToIndex -->
         <div id="method-scrolltoindex" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> scrollToIndex()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> scrollToIndex()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -3878,7 +3914,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: scrollToOffset -->
         <div id="method-scrolltooffset" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> scrollToOffset()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> scrollToOffset()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -3908,7 +3944,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: refresh -->
         <div id="method-refresh" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> refresh()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> refresh()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="refresh(): void" />
           <div class="prose prose-sm max-w-none opacity-90">
@@ -3919,7 +3955,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: remeasureItem -->
         <div id="method-remeasureitem" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> remeasureItem()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> remeasureItem()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -3942,7 +3978,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: updateItemSize -->
         <div id="method-updateitemsize" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> updateItemSize()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> updateItemSize()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -3973,7 +4009,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: updateItemSizes -->
         <div id="method-updateitemsizes" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> updateItemSizes()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> updateItemSizes()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -3996,7 +4032,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: updateHostOffset -->
         <div id="method-updatehostoffset" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> updateHostOffset()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> updateHostOffset()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="updateHostOffset(): void" />
           <div class="prose prose-sm max-w-none opacity-90">
@@ -4007,7 +4043,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: updateDirection -->
         <div id="method-updatedirection" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> updateDirection()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> updateDirection()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="updateDirection(): void" />
           <div class="prose prose-sm max-w-none opacity-90">
@@ -4018,7 +4054,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getColumnWidth -->
         <div id="method-getcolumnwidth" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getColumnWidth()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getColumnWidth()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getColumnWidth(index: number): number" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4037,7 +4073,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getRowHeight -->
         <div id="method-getrowheight" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getRowHeight()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getRowHeight()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getRowHeight(index: number): number" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4056,7 +4092,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getRowOffset -->
         <div id="method-getrowoffset" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getRowOffset()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getRowOffset()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getRowOffset(index: number): number" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4075,7 +4111,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getColumnOffset -->
         <div id="method-getcolumnoffset" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getColumnOffset()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getColumnOffset()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getColumnOffset(index: number): number" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4094,7 +4130,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getItemOffset -->
         <div id="method-getitemoffset" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getItemOffset()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getItemOffset()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getItemOffset(index: number): number" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4113,7 +4149,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getItemSize -->
         <div id="method-getitemsize" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getItemSize()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getItemSize()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getItemSize(index: number): number" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4132,7 +4168,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getRowIndexAt -->
         <div id="method-getrowindexat" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getRowIndexAt()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getRowIndexAt()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getRowIndexAt(offset: number): number" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4151,7 +4187,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getColumnIndexAt -->
         <div id="method-getcolindexat" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getColumnIndexAt()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getColumnIndexAt()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getColumnIndexAt(offset: number): number" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4170,7 +4206,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getItemAriaProps -->
         <div id="method-getitemariaprops" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getItemAriaProps()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getItemAriaProps()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getItemAriaProps(index: number): Record<string, string | number | undefined>" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4189,7 +4225,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: getCellAriaProps -->
         <div id="method-getcellariaprops" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> getCellAriaProps()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getCellAriaProps()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getCellAriaProps(colIndex: number): Record<string, string | number | undefined>" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -4208,7 +4244,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: stopProgrammaticScroll -->
         <div id="method-stopprogrammaticscroll" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> stopProgrammaticScroll()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> stopProgrammaticScroll()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="stopProgrammaticScroll(): void" />
           <div class="prose prose-sm max-w-none opacity-90">
@@ -4218,7 +4254,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: setActiveIndex -->
         <div id="method-setactiveindex" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> setActiveIndex()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> setActiveIndex()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4230,7 +4266,7 @@ const vs = useVirtualScroll(props, [
               Sets the item keyboard navigation tracks as active without scrolling it into view, so a click or an
               external selection can be synced in. Pass <code>null</code> (or a negative index) to clear the selection;
               an index past the end clamps to the last item. The active item is exposed through <code>activeIndex</code>
-              and the <code>isActive</code> item slot prop.
+              and the <code>isActive</code> item renderer prop.
             </p>
             <div class="overflow-x-auto">
               <table class="table table-sm w-full bg-base-200">
@@ -4245,7 +4281,7 @@ const vs = useVirtualScroll(props, [
         <!-- Method: handleItemActivate -->
         <div id="method-handleitemactivate" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> handleItemActivate()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> handleItemActivate()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4254,8 +4290,8 @@ const vs = useVirtualScroll(props, [
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>
-              Marks an item as the active one and emits <code>itemActivate</code> with the index and the item - wire it
-              to a click handler in the item slot. No-op in the viewport activation model, where nothing is ever
+              Marks an item as the active one and fires <code>itemActivate</code> with the index and the item - wire it
+              to a click handler in the item renderer. No-op in the viewport activation model, where nothing is ever
               activated (see <a href="#keyboard-navigation" class="link link-secondary">Keyboard Navigation</a>).
             </p>
             <div class="overflow-x-auto">
@@ -4270,7 +4306,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-handlescrollcorrection" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScroll</span> handleScrollCorrection()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> handleScrollCorrection()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4292,7 +4328,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-getitembasesize" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollSizes</span> getItemBaseSize()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollSizes') }}</span> getItemBaseSize()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4314,7 +4350,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-getsizeat" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollSizes</span> getSizeAt()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollSizes') }}</span> getSizeAt()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4347,7 +4383,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-initializesizes" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollSizes</span> initializeSizes()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollSizes') }}</span> initializeSizes()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4360,7 +4396,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-handlepointerdown" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollInertia</span> handlePointerDown()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollInertia') }}</span> handlePointerDown()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4381,7 +4417,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-handlepointermove" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollInertia</span> handlePointerMove()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollInertia') }}</span> handlePointerMove()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4402,7 +4438,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-handlepointerup" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollInertia</span> handlePointerUp()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollInertia') }}</span> handlePointerUp()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4423,7 +4459,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-handlewheel" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollInertia</span> handleWheel()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollInertia') }}</span> handleWheel()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4444,7 +4480,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-stopinertia" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollInertia</span> stopInertia()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollInertia') }}</span> stopInertia()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4457,7 +4493,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-handlekeydown" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollKeyboard</span> handleKeyDown()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollKeyboard') }}</span> handleKeyDown()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4478,7 +4514,7 @@ const vs = useVirtualScroll(props, [
         </div>
         <div id="method-setitemref" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">useVirtualScrollObservers</span> setItemRef()
+            <span class="badge badge-secondary">{{ methodBadge('useVirtualScrollObservers') }}</span> setItemRef()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -4507,15 +4543,17 @@ const vs = useVirtualScroll(props, [
     <section id="utility-functions">
       <h2 class="docs-section-header">
         <a href="#utility-functions" aria-label="Link to Engine Internals section">
-          Engine Internals
+          Engine Internals (advanced reference)
         </a>
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>
-          The exports below are the engine layer the components are built on. They are imported from
-          <code>@pdanpdan/virtual-scroll-vue/internal</code> - not from the package root - and carry
+          This section is an advanced reference for custom adapters and low-level integrations; most applications
+          only need the component, headless API and props documented above. The exports below are imported from
+          <code>{{ docs.internalEntry }}</code> - not from the package root - and carry
           <strong>no compatibility guarantee</strong>: shapes and signatures may change in any release,
-          including a patch.
+          including a patch. Adapters re-export the shared helpers they use; the core package publishes the full
+          internal entry.
         </p>
       </div>
       <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
@@ -4552,35 +4590,35 @@ const vs = useVirtualScroll(props, [
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">DEFAULT_ITEM_SIZE</code>
-              <code class="opacity-60">{{ DEFAULT_ITEM_SIZE }}px</code>
+              <code class="opacity-60">{{ defaultValues.itemSize }}px</code>
             </div>
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">DEFAULT_COLUMN_WIDTH</code>
-              <code class="opacity-60">{{ DEFAULT_COLUMN_WIDTH }}px</code>
+              <code class="opacity-60">{{ defaultValues.columnWidth }}px</code>
             </div>
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">DEFAULT_BUFFER</code>
-              <code class="opacity-60">{{ DEFAULT_BUFFER }} items</code>
+              <code class="opacity-60">{{ defaultValues.buffer }} items</code>
             </div>
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">DEFAULT_MASONRY_TARGET_COLUMN_WIDTH</code>
-              <code class="opacity-60">{{ DEFAULT_MASONRY_TARGET_COLUMN_WIDTH }}px</code>
+              <code class="opacity-60">{{ defaultValues.masonryTargetColumnWidth }}px</code>
             </div>
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">DEFAULT_MASONRY_MIN_COLUMNS</code>
-              <code class="opacity-60">{{ DEFAULT_MASONRY_MIN_COLUMNS }}</code>
+              <code class="opacity-60">{{ defaultValues.masonryMinColumns }}</code>
             </div>
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">DEFAULT_MASONRY_MAX_COLUMNS</code>
-              <code class="opacity-60">{{ DEFAULT_MASONRY_MAX_COLUMNS }}</code>
+              <code class="opacity-60">{{ defaultValues.masonryMaxColumns }}</code>
             </div>
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">DEFAULT_MASONRY_GAP</code>
-              <code class="opacity-60">{{ DEFAULT_MASONRY_GAP }}px</code>
+              <code class="opacity-60">{{ defaultValues.masonryGap }}px</code>
             </div>
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">DEFAULT_MASONRY_SEGMENT_SIZE</code>
-              <code class="opacity-60">{{ DEFAULT_MASONRY_SEGMENT_SIZE }} items</code>
+              <code class="opacity-60">{{ defaultValues.masonrySegmentSize }} items</code>
             </div>
             <div class="flex items-center justify-between text-xs @4xl:text-sm">
               <code class="text-primary">BROWSER_MAX_SIZE</code>
@@ -4613,7 +4651,10 @@ const vs = useVirtualScroll(props, [
           On the client, the first render repeats the same in-flow items to match the server HTML. After mounting, the component scrolls to the pre-rendered range and switches to absolute positioning for virtualization.
         </p>
         <p class="mt-4">
-          <a href="#masonry" class="link link-primary">VirtualScrollMasonry</a> has no box to measure on the server, so it takes <code>ssrWidth</code> and <code>ssrCount</code>: the grid is laid out from that width and the first cards are mounted. The first client render repeats the same layout; after mount the real width is measured and the cards re-flow if it differs.
+          The masonry adapter component (and the shared masonry controller) has no box to measure on the server, so it
+          takes <code>ssrWidth</code> and <code>ssrCount</code>: the grid is laid out from that width and the first cards
+          are mounted. The first client render repeats the same layout; after mount the real width is measured and the
+          cards re-flow if it differs.
         </p>
       </div>
     </section>
@@ -4622,8 +4663,14 @@ const vs = useVirtualScroll(props, [
 
 <style scoped>
 /* Hash-jumped sections stay clear of the sticky header bars (mobile) and the
-   sticky "On this page" popup (desktop). */
+   sticky "On this page" popup plus framework selector (desktop). */
 [id] {
-  scroll-margin-top: 7.5rem;
+  scroll-margin-top: 6.5rem;
+}
+
+@media (width >= 64rem) {
+  [id] {
+    scroll-margin-top: 6rem;
+  }
 }
 </style>

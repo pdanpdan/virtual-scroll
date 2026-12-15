@@ -1,20 +1,71 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+
+import { highlightClient } from '#/lib/highlight-client';
 
 interface Props {
-  /** Highlighted HTML (shiki output) to display. */
+  /** Highlighted HTML (shiki output), or raw source when `plain` is set. */
   code?: string;
   lang?: string;
   lineNumbers?: boolean;
   /** Show a copy button that copies the visible code text. */
   copyable?: boolean;
+  /** Escape and display raw source instead of pre-highlighted Shiki HTML. */
+  plain?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   code: '',
   lang: 'vue',
   lineNumbers: false,
   copyable: true,
+  plain: false,
+});
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+const highlightedCode = ref('');
+const fallbackCode = computed(() => {
+  const lines = props.code
+    .split('\n')
+    .map((line) => `<span class="line">${ escapeHtml(line) }</span>`)
+    .join('\n');
+  return `<pre class="shiki"><code>${ lines }</code></pre>`;
+});
+const displayCode = computed(() => {
+  if (!props.plain) {
+    return props.code;
+  }
+  return highlightedCode.value || fallbackCode.value;
+});
+
+let highlightRequest = 0;
+function highlightPlainCode() {
+  const request = ++highlightRequest;
+  highlightedCode.value = '';
+  if (!props.plain || typeof window === 'undefined') {
+    return;
+  }
+  highlightClient(props.code, props.lang)
+    .then((html) => {
+      if (request === highlightRequest) {
+        highlightedCode.value = html;
+      }
+    })
+    .catch(() => {
+      // Keep the escaped fallback when highlighting fails.
+    });
+}
+
+watch(() => [ props.plain, props.code, props.lang ], highlightPlainCode);
+onMounted(highlightPlainCode);
+onBeforeUnmount(() => {
+  highlightRequest++;
 });
 
 const shellRef = ref<HTMLElement | null>(null);
@@ -95,7 +146,7 @@ async function copyCode() {
       </button>
     </div>
     <div class="code-block-scroll">
-      <div class="shiki-container" v-html="code" />
+      <div class="shiki-container" v-html="displayCode" />
     </div>
   </div>
 
@@ -106,7 +157,7 @@ async function copyCode() {
     :class="{ 'has-line-numbers': lineNumbers, 'is-bash': lang === 'bash' }"
     data-theme="dark"
   >
-    <div class="shiki-container" v-html="code" />
+    <div class="shiki-container" v-html="displayCode" />
   </div>
 </template>
 
@@ -115,6 +166,7 @@ async function copyCode() {
   overflow: auto;
   /* One size for every code block on the site (Tailwind text-sm). */
   font-size: 0.875rem;
+  color: var(--shiki-foreground, inherit);
 
   :deep(pre.shiki) {
     margin: 0;
