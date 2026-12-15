@@ -2,6 +2,16 @@
 import AppLink from '#/components/AppLink.vue';
 import AppLogo from '#/components/AppLogo.vue';
 import ExampleCard from '#/components/ExampleCard.vue';
+import HomeShowcase from '#/components/HomeShowcase.vue';
+import { OURS_VERSION, SIZES } from '#/lib/compare-sizes';
+import { normalizeHref } from '#/lib/url';
+
+const compareHref = normalizeHref('/compare');
+const licenseHref = 'https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE';
+const heroStats = {
+  version: OURS_VERSION,
+  gzip: SIZES.oursFull.gz.toFixed(1),
+};
 </script>
 
 <template>
@@ -11,11 +21,112 @@ import ExampleCard from '#/components/ExampleCard.vue';
       <div>
         <h1 class="text-primary">Virtual Scroll</h1>
         <p class="text-base @4xl:text-xl opacity-60 font-medium mt-1">
-          Only the rows near the viewport are in the DOM. The same library covers lists, grids, tables and masonry.
+          One framework-agnostic TypeScript engine for virtual lists, grids, real HTML tables and masonry,
+          with first-class adapters for Vue 3, React, Solid, Svelte and Angular.
         </p>
+        <div class="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+          <span class="badge badge-primary">Zero-dependency core</span>
+          <span class="badge badge-secondary">TypeScript</span>
+          <span class="badge badge-outline">Vue 3 · React · Solid · Svelte · Angular</span>
+          <a :href="compareHref" class="badge badge-outline">v{{ heroStats.version }}</a>
+          <a :href="compareHref" class="badge badge-outline" title="Vue adapter entry, measured on the comparison page">{{ heroStats.gzip }} kB gzip</a>
+          <a :href="licenseHref" class="badge badge-outline">MIT</a>
+        </div>
       </div>
     </div>
   </div>
+
+  <HomeShowcase />
+
+  <section class="mb-12" aria-label="Hard problems solved">
+    <h2 class="text-xl @4xl:text-2xl font-black text-secondary mb-1">Hard problems, solved</h2>
+    <p class="text-sm opacity-70 mb-4 max-w-3xl">
+      Most virtualizers handle a flat list. These are the cases where the shared engine keeps working:
+    </p>
+    <div class="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3 gap-4">
+      <a :href="normalizeHref('/essential-flow-table')" class="card bg-base-300 border border-base-content/10 hover:border-primary transition-colors">
+        <div class="card-body p-4">
+          <h3 class="card-title text-base">Real HTML tables</h3>
+          <p class="text-sm opacity-70">
+            Virtualized rows stay in real table flow between spacer rows, with measured heights, auto-sized
+            columns and a sticky header.
+          </p>
+          <span class="link link-primary text-xs font-bold mt-auto">Open Flow Table demo</span>
+        </div>
+      </a>
+      <a :href="normalizeHref('/feature-scroll-restoration')" class="card bg-base-300 border border-base-content/10 hover:border-primary transition-colors">
+        <div class="card-body p-4">
+          <h3 class="card-title text-base">Chat history prepends</h3>
+          <p class="text-sm opacity-70">
+            Older messages load at the top without the viewport jumping; the visible row stays pinned.
+          </p>
+          <span class="link link-primary text-xs font-bold mt-auto">Open Scroll Restoration demo</span>
+        </div>
+      </a>
+      <a :href="normalizeHref('/essential-masonry')" class="card bg-base-300 border border-base-content/10 hover:border-primary transition-colors">
+        <div class="card-body p-4">
+          <h3 class="card-title text-base">Masonry, grids and spreadsheets</h3>
+          <p class="text-sm opacity-70">
+            Lists, two-axis grids, real tables and single-container masonry all share one engine and API.
+          </p>
+          <span class="link link-primary text-xs font-bold mt-auto">Open Masonry demo</span>
+        </div>
+      </a>
+      <a :href="normalizeHref('/feature-independent-scrollbars')" class="card bg-base-300 border border-base-content/10 hover:border-primary transition-colors">
+        <div class="card-body p-4">
+          <h3 class="card-title text-base">Custom and independent scrollbars</h3>
+          <p class="text-sm opacity-70">
+            Built-in virtual scrollbars, or standalone bars that drive any scrollable element you own.
+          </p>
+          <span class="link link-primary text-xs font-bold mt-auto">Open Scrollbar demo</span>
+        </div>
+      </a>
+      <div class="card bg-base-300 border border-base-content/10">
+        <div class="card-body p-4">
+          <h3 class="card-title text-base">Recipes at scale</h3>
+          <p class="text-sm opacity-70">
+            200k-line log viewer, side-by-side diff and search-highlighted virtual list - all mounted
+            around the viewport.
+          </p>
+          <div class="mt-auto flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold">
+            <a :href="normalizeHref('/pattern-log-viewer')" class="link link-primary">Log viewer</a>
+            <a :href="normalizeHref('/pattern-diff')" class="link link-primary">Diff</a>
+            <a :href="normalizeHref('/pattern-search')" class="link link-primary">Search</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-12" aria-label="Why choose Virtual Scroll">
+    <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-4">
+      <div class="card bg-base-300 border border-base-content/10">
+        <div class="card-body p-5">
+          <h2 class="card-title text-lg">Using Vue 3?</h2>
+          <p class="text-sm opacity-70">
+            Compare the Vue adapter against vue-virtual-scroller, @tanstack/vue-virtual and six other
+            libraries on features, bundle size and API, then jump into the configurator.
+          </p>
+          <div class="card-actions mt-2">
+            <a :href="normalizeHref('/compare')" class="btn btn-secondary btn-sm">See the comparison</a>
+          </div>
+        </div>
+      </div>
+      <div class="card bg-base-300 border border-base-content/10">
+        <div class="card-body p-5">
+          <h2 class="card-title text-lg">Using another framework or plain TypeScript?</h2>
+          <p class="text-sm opacity-70">
+            The core owns measurement, coordinate scaling, scroll restoration and render state. Thin adapters
+            for React, Solid, Svelte, Angular and vanilla TypeScript stay on the same API, so teams can move
+            or mix frameworks without relearning virtualization.
+          </p>
+          <div class="card-actions mt-2">
+            <a :href="normalizeHref('/docs#frameworks')" class="btn btn-secondary btn-sm">Adapter quick starts</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <div class="grid grid-cols-1 @2xl:grid-cols-2 @7xl:grid-cols-4 gap-6 spacing-y-8">
     <div class="card bg-base-300 shadow-strong border-2 border-accent/30 col-span-full group">

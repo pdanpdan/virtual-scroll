@@ -8,8 +8,8 @@ export default {
   precompress: true,
   trailingSlash: true,
 
-  title: 'Virtual Scroll',
-  description: 'Virtual scrolling for Vue 3: only the rows near the viewport are in the DOM.',
+  title: 'Virtual Scroll | framework-agnostic virtual list, grid, table & masonry',
+  description: 'One zero-dependency TypeScript engine for virtual lists, grids, real HTML tables and masonry, with adapters for Vue 3, React, Solid, Svelte and Angular. Only the rows near the viewport are in the DOM.',
 
   extends: [ vikeVue ],
 } as Config;

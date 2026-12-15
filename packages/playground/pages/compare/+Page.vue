@@ -188,8 +188,9 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
   <div class="app-card p-4 @4xl:p-8 mb-8">
     <h1 class="text-2xl @4xl:text-4xl font-bold text-primary">Virtual Scroll Comparison</h1>
     <p class="text-sm @4xl:text-base opacity-70 mt-2 max-w-4xl">
-      The Vue adapter, <code>@pdanpdan/virtual-scroll-vue</code>, and seven other Vue 3 virtualization
-      libraries. Versions, publish dates, star counts and bundle sizes were checked on
+      The framework-agnostic <code>@pdanpdan/virtual-scroll-core</code> and its Vue, React, Solid, Svelte
+      and Angular adapters, with the Vue adapter measured feature-for-feature against seven other Vue 3
+      virtualization libraries. Versions, publish dates, star counts and bundle sizes were checked on
       {{ CONTENDERS_MEASURED_ON }}. The Vue adapter's row is measured from its build on every docs build.
     </p>
   </div>
@@ -203,8 +204,44 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
     <p>
       The table covers the Vue adapter, <code>vue-virtual-scroller</code>, <code>@tanstack/vue-virtual</code>,
       <code>virtua</code>, <code>vueuc</code>, <code>vue-virtual-scroll-list</code>,
-      <code>@ceriousdevtech/vue-cerious-scroll</code> and <code>vlist</code>.
+      <code>@ceriousdevtech/vue-cerious-scroll</code> and <code>vlist</code>. Other engines in this category
+      also ship framework-agnostic cores or multiple adapters, for example
+      <a href="https://tanstack.com/virtual/latest" target="_blank" rel="noopener" class="link">TanStack Virtual</a>,
+      <a href="https://github.com/inokawa/virtua" target="_blank" rel="noopener" class="link">virtua</a> and
+      <a href="https://vlist.io/" target="_blank" rel="noopener" class="link">vlist</a>; if you use React,
+      Solid, Svelte, Angular or vanilla TypeScript, read the feature notes for each entry rather than
+      assuming the Vue feature matrix translates one-to-one.
     </p>
+  </div>
+
+  <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-4 mb-10">
+    <div class="card bg-base-300 border border-base-content/10">
+      <div class="card-body p-5">
+        <h2 class="card-title text-base text-primary">Vue 3 entries</h2>
+        <p class="text-sm opacity-70">
+          The Vue adapter is measured feature-for-feature against the Vue 3 virtualization libraries:
+          <code>@tanstack/vue-virtual</code>, <code>virtua</code> (via its <code>virtua/vue</code> entry),
+          <code>vlist</code> (via <code>vlist/vue</code>), <code>vue-virtual-scroller</code>,
+          <code>vueuc</code>, <code>vue-virtual-scroll-list</code> and
+          <code>@ceriousdevtech/vue-cerious-scroll</code>.
+        </p>
+      </div>
+    </div>
+    <div class="card bg-base-300 border border-base-content/10">
+      <div class="card-body p-5">
+        <h2 class="card-title text-base text-secondary">Cross-framework engines</h2>
+        <p class="text-sm opacity-70 mb-2">
+          Engines with more than one framework surface are represented by the adapter row measured above;
+          the core packages are not separately scored in the Vue matrix.
+        </p>
+        <ul class="text-sm opacity-80 list-disc ps-5 space-y-1">
+          <li><code>@pdanpdan/virtual-scroll-core</code> - Vue, React, Solid, Svelte and Angular adapters (plus vanilla TypeScript).</li>
+          <li><code>@tanstack/virtual-core</code> - the core behind the <code>@tanstack/vue-virtual</code> row; virtual-core is not scored separately.</li>
+          <li><code>virtua</code> - measured through its <code>virtua/vue</code> entry.</li>
+          <li><code>vlist</code> - measured through <code>vlist/vue</code> over the vanilla core.</li>
+        </ul>
+      </div>
+    </div>
   </div>
 
   <h2 class="docs-prop-header text-secondary">Framework Packages</h2>
