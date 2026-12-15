@@ -43,7 +43,7 @@ const GROUPS: { key: GroupKey; label: string; glyph: string; headingClass: strin
       <div>
         <h1 class="text-primary">Changelog</h1>
         <p class="text-base @4xl:text-xl opacity-60 font-medium mt-1">
-          All notable changes to the project.
+          All notable changes to the library packages.
         </p>
       </div>
     </div>

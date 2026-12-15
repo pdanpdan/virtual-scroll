@@ -12,8 +12,47 @@
   },
   "plugins": {
     "@release-it/conventional-changelog": {
-      "preset": "angular",
-      "infile": "CHANGELOG.md"
+      "preset": {
+        "name": "conventionalcommits",
+        "types": [
+          { "type": "feat", "section": "Features", "effect": "bump" },
+          { "type": "fix", "section": "Bug Fixes", "effect": "bump" },
+          { "type": "perf", "section": "Performance Improvements", "effect": "bump" },
+          { "type": "docs", "section": "Documentation", "effect": "hidden" },
+          { "type": "style", "section": "Styles", "effect": "hidden" },
+          { "type": "chore", "section": "Miscellaneous Chores", "effect": "hidden" },
+          { "type": "refactor", "section": "Code Refactoring", "effect": "hidden" },
+          { "type": "test", "section": "Tests", "effect": "hidden" },
+          { "type": "build", "section": "Build System", "effect": "hidden" },
+          { "type": "ci", "section": "Continuous Integration", "effect": "hidden" },
+          { "type": "revert", "section": "Reverts", "effect": "hidden" }
+        ]
+      },
+      "infile": "CHANGELOG.md",
+      "gitRawCommitsOpts": {
+        "path": [
+          "packages/virtual-scroll-core/src",
+          "packages/virtual-scroll-vue/src",
+          "packages/virtual-scroll-react/src",
+          "packages/virtual-scroll-solid/src",
+          "packages/virtual-scroll-svelte/src",
+          "packages/virtual-scroll-angular/src",
+          "packages/virtual-scroll-*/package.json",
+          "packages/virtual-scroll-*/vite.config*.ts"
+        ]
+      },
+      "commitsOpts": {
+        "path": [
+          "packages/virtual-scroll-core/src",
+          "packages/virtual-scroll-vue/src",
+          "packages/virtual-scroll-react/src",
+          "packages/virtual-scroll-solid/src",
+          "packages/virtual-scroll-svelte/src",
+          "packages/virtual-scroll-angular/src",
+          "packages/virtual-scroll-*/package.json",
+          "packages/virtual-scroll-*/vite.config*.ts"
+        ]
+      }
     }
   },
   "hooks": {
