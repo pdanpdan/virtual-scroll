@@ -1,7 +1,9 @@
 # @pdanpdan/virtual-scroll-angular
 
 [![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-angular.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
+[![npm downloads](https://img.shields.io/npm/dm/@pdanpdan/virtual-scroll-angular.svg?label=downloads)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
 [![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-angular.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](https://www.typescriptlang.org/)
 
 Standalone virtual scroller for Angular, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; an `#item` `ng-template` renders one row.
 
@@ -54,7 +56,7 @@ import { injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';
     <div #host style="block-size: 400px; overflow: auto">
       <div style="position: relative">
         @for (item of scroll.snapshot().renderedItems; track item.index) {
-          <div style="position: absolute; inline-size: 100%">{{ item.item.label }}</div>
+          <div style="position: absolute; inline-size: 100%">{{ item.item?.label }}</div>
         }
       </div>
     </div>
@@ -71,7 +73,7 @@ export class DemoComponent {
 }
 ```
 
-`injectVirtualScroll` creates a signal-backed store, mounts with `afterNextRender` and destroys with the component. The store always runs RTL and coordinate scaling. Use `createVirtualScrollStore` outside an injection context.
+`injectVirtualScroll` creates a signal-backed store, mounts automatically and destroys with the component. The store always runs RTL and coordinate scaling. Use `createVirtualScrollStore` outside an injection context.
 
 ## Table and masonry
 
@@ -117,11 +119,26 @@ export class DemoComponent {}
 />
 ```
 
+## Extensions
+
+The package re-exports the core factories: `useRtlExtension`, `useSnappingExtension`, `useStickyExtension`, `useInfiniteLoadingExtension`, `usePrependRestorationExtension`, `useSnapshotsExtension`, `useCoordinateScalingExtension`. List and table components already include RTL, coordinate scaling, snapping, sticky, infinite-loading and prepend-restoration; `injectVirtualScroll`/`createVirtualScrollStore` always run RTL and coordinate scaling. Pass the `VirtualScrollComponent` `[extensions]` input or the store `extensions` option for snapshots or other extras.
+
+## Shared engine features
+
+The components and headless API share the engine surface with the Vue adapter:
+
+- **Layout:** `vertical`, `horizontal` and `both` (two-axis grid) directions; numeric, array-pattern, function or measured dynamic item and column sizes.
+- **Components:** `VirtualScrollComponent`, `VirtualScrollTableComponent` (real table flow with `flowTable`, `autoSizeColumns` or `columnWidths`), `VirtualScrollMasonryComponent` and standalone `VirtualScrollbarComponent`.
+- **Behavior:** sticky items/headers/footers, scroll snapping, infinite loading, prepend scroll restoration, virtual scrollbars, keyboard navigation, ARIA roles, SSR pre-rendering and coordinate scaling past the browser's roughly 10M px limit.
+
+See the [comparison page](https://pdanpdan.github.io/virtual-scroll/compare/) for the feature matrix and [docs](https://pdanpdan.github.io/virtual-scroll/docs/) for the shared props, types and extensions; framework-specific compact reference is in [llms-angular.txt](https://pdanpdan.github.io/virtual-scroll/llms-angular.txt).
+
 ## Links
 
 - **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-angular](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
 - **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
-- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Comparison:** [pdanpdan.github.io/virtual-scroll/compare](https://pdanpdan.github.io/virtual-scroll/compare/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) · [Angular adapter context](https://pdanpdan.github.io/virtual-scroll/llms-angular.txt)
 - **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License

@@ -1,24 +1,69 @@
 # virtual-scroll
 
-[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-vue.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)
-[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-vue.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+[![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-core.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
+[![npm downloads](https://img.shields.io/npm/dm/@pdanpdan/virtual-scroll-core.svg?label=downloads)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
+[![gzip size](https://img.shields.io/badge/gzip%20(Vue%20entry)-25.2%20kB-blue)](https://pdanpdan.github.io/virtual-scroll/compare/)
+[![CI](https://github.com/pdanpdan/virtual-scroll/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/pdanpdan/virtual-scroll/actions/workflows/release.yml)
+[![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-core.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](#typescript)
 
-Framework-independent virtual scrolling with adapters for Vue 3, React, Solid, Svelte and Angular. One engine owns the dual coordinate system, item measurement, render window and extensions; each adapter maps it to its framework's state primitive.
+Framework-independent virtual scrolling: one zero-dependency TypeScript engine with first-class adapters for Vue 3, React, Solid, Svelte and Angular. Only the rows near the viewport are in the DOM, whether the list holds a hundred rows or ten million.
 
-| Package | Surface |
-|---|---|
-| [`@pdanpdan/virtual-scroll-core`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core) | Framework-independent engine, reactivity contract, extensions and render model |
-| [`@pdanpdan/virtual-scroll-vue`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue) | Vue components, composables, table, masonry and scrollbar |
-| [`@pdanpdan/virtual-scroll-react`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react) | Render-prop component, `useVirtualScroll` and `VirtualScrollbar` |
-| [`@pdanpdan/virtual-scroll-solid`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid) | Render-prop component, `createVirtualScroll` and `VirtualScrollbar` |
-| [`@pdanpdan/virtual-scroll-svelte`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte) | Component, `createVirtualScrollStore` and `VirtualScrollbar` |
-| [`@pdanpdan/virtual-scroll-angular`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular) | Standalone component, `injectVirtualScroll` and `VirtualScrollbarComponent` |
+**Live examples and docs: [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)** · [Configurator](https://pdanpdan.github.io/virtual-scroll/configurator/) · [Comparison](https://pdanpdan.github.io/virtual-scroll/compare/) · [AI/LLM context](https://pdanpdan.github.io/virtual-scroll/llms.txt)
 
-**Documentation and live examples: [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)** - every feature there is a running example with its code next to it. The [configurator](https://pdanpdan.github.io/virtual-scroll/configurator/) writes the snippet for the framework and options you pick.
+[![Virtual Scroll live demos: spreadsheet, git diff and masonry scrolling](https://pdanpdan.github.io/virtual-scroll/demo.gif)](https://pdanpdan.github.io/virtual-scroll/)
 
-Rows can be a plain vertical list, a horizontal strip, or a grid on both axes, in its own scroll container or in the page itself. Sizes can be one number, a value per row, or measured from the DOM as rows change. Sticky headers, snapping, infinite loading, RTL, keyboard navigation, ARIA roles and SSR are opt-in; every adapter also ships table and masonry components plus virtual scrollbars. Each adapter depends only on the shared engine package and its own framework runtime.
+*Live demos from the playground: two-axis spreadsheet, git diff and masonry grid.*
 
-## Example (Vue adapter)
+## Why this over alternatives
+
+- **One engine, five adapters, plus vanilla TypeScript.** The core handles large content beyond the browser's ~10M px limit, fixed and measured sizes, sticky/snap/infinite/prepend extensions, keyboard navigation, scrollbars and shared layout/ARIA rendering. Each adapter adds its framework's native rendering and state handling.
+- **Hard cases included.** Real HTML `<table>` virtualized in flow with measured rows and auto-sized columns, prepend scroll restoration for chat/feed history, single-container masonry, two-axis grids, RTL, SSR and ARIA roles.
+- **No runtime dependencies in the core.** Adapters depend only on the core package and their framework runtime as a peer dependency.
+- **Tested and typed end to end.** Strict TypeScript, 100% coverage gate across core and Vue, bundle-size and tree-shaking checks.
+
+See the [feature matrix and bundle sizes](https://pdanpdan.github.io/virtual-scroll/compare/) for the detailed comparison with Vue 3 virtualizers and other framework-agnostic engines.
+
+## Quick start
+
+The main package is `@pdanpdan/virtual-scroll-core`, the framework-independent engine. Framework adapters wrap it with native components and state primitives.
+
+### Vanilla TypeScript / core
+
+```bash
+npm i @pdanpdan/virtual-scroll-core
+```
+
+<!-- eslint-skip -->
+```ts
+import { createVirtualScroll } from '@pdanpdan/virtual-scroll-core';
+
+const scrollElement = document.querySelector<HTMLElement>('#list')!;
+
+const engine = createVirtualScroll({
+  items: Array.from({ length: 10_000 }, (_, i) => ({ id: i })),
+  itemSize: 48,
+  container: scrollElement,
+  hostRef: scrollElement,
+});
+
+engine.subscribe(() => {
+  const state = engine.getSnapshot();
+  // Render state.renderedItems into #list.
+});
+engine.mount();
+```
+
+### Framework adapters
+
+<details>
+<summary><strong>Vue 3</strong></summary>
+
+#### Vue 3
+
+```bash
+npm i @pdanpdan/virtual-scroll-vue
+```
 
 ```vue
 <script setup>
@@ -43,16 +88,170 @@ const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${
 </style>
 ```
 
-Ten thousand rows, about twenty of them in the DOM. Each adapter package has its own README with that framework's component, headless entry (composable, hook, signal, store or service), table and masonry surfaces, and extensions; the Vue README also documents the full props, slots and events reference. The site's framework tabs carry the same first examples.
+</details>
 
-What follows here is about working on this repository.
+<details>
+<summary><strong>React</strong></summary>
+
+#### React
+
+```bash
+npm i @pdanpdan/virtual-scroll-react
+```
+
+```tsx
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';
+
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));
+
+export function Demo() {
+  return (
+    <VirtualScroll
+      items={items}
+      itemSize={48}
+      style={{ blockSize: 400 }}
+      renderItem={(item) => <div className="row">{item?.label}</div>}
+    />
+  );
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Solid</strong></summary>
+
+#### Solid
+
+```bash
+npm i @pdanpdan/virtual-scroll-solid
+```
+
+```tsx
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';
+
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));
+
+export function Demo() {
+  return (
+    <div style="block-size: 400px">
+      <VirtualScroll
+        items={items}
+        itemSize={48}
+        renderItem={(item) => <div class="row">{item?.label}</div>}
+      />
+    </div>
+  );
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Svelte</strong></summary>
+
+#### Svelte
+
+```bash
+npm i @pdanpdan/virtual-scroll-svelte
+```
+
+```svelte
+<script lang="ts">
+  import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';
+
+  const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));
+  const config = { items, itemSize: 48 };
+</script>
+
+<div style="block-size: 400px">
+  <VirtualScroll props={config} let:item>
+    <div class="row">{item.item?.label}</div>
+  </VirtualScroll>
+</div>
+```
+
+</details>
+
+<details>
+<summary><strong>Angular</strong></summary>
+
+#### Angular
+
+```bash
+npm i @pdanpdan/virtual-scroll-angular
+```
+
+```ts
+import { Component } from '@angular/core';
+import { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';
+
+@Component({
+  selector: 'app-demo',
+  standalone: true,
+  imports: [ VirtualScrollComponent ],
+  template: `
+    <div style="block-size: 400px">
+      <virtual-scroll [props]="config">
+        <ng-template #item let-item>{{ item?.label }}</ng-template>
+      </virtual-scroll>
+    </div>
+  `,
+})
+export class DemoComponent {
+  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));
+  readonly config = { items: this.items, itemSize: 48 };
+}
+```
+
+</details>
+
+Ten thousand rows, about twenty of them in the DOM. Each adapter has its own README with the full component, headless entry (composable, hook, signal, store or service), table, masonry and scrollbar surfaces.
+
+The site's [configurator](https://pdanpdan.github.io/virtual-scroll/configurator/) writes the snippet for the framework and options you pick.
+
+## Packages
+
+| Package | Surface |
+|---|---|
+| [`@pdanpdan/virtual-scroll-core`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core) | Framework-independent engine, reactivity contract, extensions and render model |
+| [`@pdanpdan/virtual-scroll-vue`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue) | Vue list, table and masonry components, composables, lean `/core` entry and scrollbar |
+| [`@pdanpdan/virtual-scroll-react`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react) | React list, table and masonry components, `useVirtualScroll` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-solid`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid) | Solid list, table and masonry components, `createVirtualScroll` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-svelte`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte) | Svelte list, table and masonry components, `createVirtualScrollStore` and `VirtualScrollbar` |
+| [`@pdanpdan/virtual-scroll-angular`](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular) | Angular list, table and masonry components, `injectVirtualScroll` and `VirtualScrollbarComponent` |
+
+Rows can be a plain vertical list, a horizontal strip, or a grid on both axes, in its own scroll container or in the page itself. Sizes can be one number, a value per row, or measured from the DOM as rows change. Sticky headers, snapping, infinite loading, RTL, keyboard navigation, ARIA roles and SSR are opt-in; every adapter also ships table and masonry components plus virtual scrollbars.
+
+## Working with AI coding assistants
+
+Read the shared context at [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) or the adapter-specific files:
+
+- [Core / vanilla TypeScript](https://pdanpdan.github.io/virtual-scroll/llms-core.txt)
+- [Vue 3](https://pdanpdan.github.io/virtual-scroll/llms-vue.txt)
+- [React](https://pdanpdan.github.io/virtual-scroll/llms-react.txt)
+- [Solid](https://pdanpdan.github.io/virtual-scroll/llms-solid.txt)
+- [Svelte](https://pdanpdan.github.io/virtual-scroll/llms-svelte.txt)
+- [Angular](https://pdanpdan.github.io/virtual-scroll/llms-angular.txt)
+
+Example prompt for Cursor, Claude Code or Copilot:
+
+> Read https://pdanpdan.github.io/virtual-scroll/llms.txt and the adapter file for my framework (`llms-vue.txt`, `llms-react.txt`, `llms-solid.txt`, `llms-svelte.txt`, `llms-angular.txt` or `llms-core.txt`), then use that adapter to render a virtualized list.
 
 ## Links
 
 - **Documentation & Live Examples:** [https://pdanpdan.github.io/virtual-scroll/](https://pdanpdan.github.io/virtual-scroll/)
+- **Configurator / Code Generator:** [https://pdanpdan.github.io/virtual-scroll/configurator/](https://pdanpdan.github.io/virtual-scroll/configurator/)
+- **Comparison:** [https://pdanpdan.github.io/virtual-scroll/compare/](https://pdanpdan.github.io/virtual-scroll/compare/)
 - **LLM Documentation:** [llms.txt](./packages/playground/public/llms.txt) ([web](https://pdanpdan.github.io/virtual-scroll/llms.txt))
 - **NPM Packages:** [core](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core), [Vue](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue), [React](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react), [Solid](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid), [Svelte](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte), [Angular](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
 - **GitHub Repository:** [https://github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
+
+<a id="typescript"></a>
+
+## TypeScript
+
+All packages ship strict TypeScript declarations. The public API is typed end to end, including extension contexts, table/masonry props and framework-specific component props.
 
 ## Project Structure
 

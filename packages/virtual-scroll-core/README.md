@@ -1,18 +1,20 @@
 # @pdanpdan/virtual-scroll-core
 
 [![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-core.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
+[![npm downloads](https://img.shields.io/npm/dm/@pdanpdan/virtual-scroll-core.svg?label=downloads)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
 [![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-core.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](https://www.typescriptlang.org/)
 
-Framework-independent virtual scrolling engine. The Vue, React, Solid, Svelte and Angular packages wrap this engine; use it directly only when you are building another adapter.
+Framework-independent virtual scrolling engine. The Vue, React, Solid, Svelte and Angular packages wrap this engine; you can also use it directly from vanilla TypeScript or as the base for another adapter.
 
 ## What it owns
 
-- The VU/DU dual coordinate system and coordinate scaling past the browser's content limit.
-- Fenwick-tree item and column sizes, ResizeObserver measurements and scroll correction.
-- The render window, sticky/snapping/infinite-loading/prepend-restoration extensions.
-- Keyboard navigation, inertia, scrollbar geometry and the shared render model (styles + ARIA).
+- Virtual scrolling that handles content beyond the browser's ~10M px limit.
+- Fixed, patterned, function-based and automatically measured item and column sizes.
+- The rendered window, sticky/snapping/infinite-loading/prepend-restoration extensions.
+- Keyboard navigation, inertia, scrollbar geometry and shared layout/ARIA helpers.
 
-It renders nothing. Adapters render the container, wrapper and items from the snapshot of the shared component controllers (`createVirtualScrollList`, `createVirtualScrollTable`, `createVirtualScrollMasonry`), which build their styles and ARIA bags on `createRenderModel`.
+It renders nothing. Adapters render the container, wrapper and items from the snapshot of the shared controllers (`createVirtualScrollList`, `createVirtualScrollTable`, `createVirtualScrollMasonryComponent`), which build their styles and ARIA attributes with `createRenderModel`.
 
 ## Install
 
@@ -37,7 +39,7 @@ engine.mount();
 
 engine.subscribe(() => {
   const state = engine.getSnapshot();
-  render(state.renderedItems);
+  // Render state.renderedItems into scrollElement.
 });
 
 engine.scrollToIndex(500, null, { align: 'start' });
@@ -50,14 +52,14 @@ engine.unmount();
 
 ## Reactivity
 
-The engine needs `ref`, `computed`, `reactive`, `watch`, `watchEffect`, `nextTick` and lifecycle hooks. By default it creates a lightweight `DefaultReactivity` instance per engine. Adapters pass their framework's primitives through the same contract:
+By default each engine uses `DefaultReactivity`. Custom adapters can pass a `ReactivityInstance` as the third argument:
 
 <!-- eslint-skip -->
 ```ts
 createVirtualScroll(props, extensions, { reactivity });
 ```
 
-See `ReactivityInstance` for the full contract. Vue passes Vue's own functions; React, Solid, Svelte and Angular use the default implementation and bridge the snapshot to their state primitive.
+See `ReactivityInstance` for the full contract. Vue supplies Vue's primitives; the other adapters use the default implementation and bridge the engine snapshot to their framework state.
 
 ## Extensions
 
@@ -74,7 +76,7 @@ import {
 } from '@pdanpdan/virtual-scroll-core';
 ```
 
-Pass them as the second argument to `createVirtualScroll`. Extensions create their computed/watcher state during engine construction.
+Pass extensions as the second argument to `createVirtualScroll`. Extensions are fixed for the lifetime of the engine.
 
 ## Internals
 
@@ -84,7 +86,8 @@ The pure `calculate*` layer, DOM scroll helpers, masonry layout, sizing composab
 
 - **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-core](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
 - **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
-- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Comparison:** [pdanpdan.github.io/virtual-scroll/compare](https://pdanpdan.github.io/virtual-scroll/compare/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) · [Core adapter context](https://pdanpdan.github.io/virtual-scroll/llms-core.txt)
 - **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License

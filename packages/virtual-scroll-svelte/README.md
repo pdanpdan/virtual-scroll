@@ -1,7 +1,9 @@
 # @pdanpdan/virtual-scroll-svelte
 
 [![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-svelte.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte)
+[![npm downloads](https://img.shields.io/npm/dm/@pdanpdan/virtual-scroll-svelte.svg?label=downloads)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte)
 [![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-svelte.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](https://www.typescriptlang.org/)
 
 Virtual scroller for Svelte, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; the default slot renders one row.
 
@@ -40,26 +42,33 @@ The default slot receives the rendered entry as `item` (data item at `item.item`
 <!-- eslint-skip -->
 ```svelte
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
   import { createVirtualScrollStore } from '@pdanpdan/virtual-scroll-svelte';
 
   let host: HTMLDivElement | undefined;
   const config = () => ({ items, itemSize: 48, container: host, hostRef: host });
   const scroll = createVirtualScrollStore<Item>({ props: config });
   $: scroll.setProps(config());
+
+  onMount(() => {
+    scroll.setProps(config());
+    scroll.mount();
+  });
+  onDestroy(() => scroll.destroy());
 </script>
 
 <div bind:this={host} style="block-size: 400px; overflow: auto">
   <div style="position: relative; block-size: {$scroll.totalHeight}px">
     {#each $scroll.renderedItems as item (item.index)}
       <div style="position: absolute; inline-size: 100%; transform: translateY({item.offset.y}px)">
-        {item.item.label}
+        {item.item?.label}
       </div>
     {/each}
   </div>
 </div>
 ```
 
-The store drives the engine with Svelte's `tick()`, always runs RTL and coordinate scaling, and exposes `subscribe`, `getSnapshot`, `setProps`, `mount`, `destroy` and the engine.
+The store keeps the engine in sync with Svelte, always runs RTL and coordinate scaling, and exposes `subscribe`, `getSnapshot`, `setProps`, `mount`, `destroy` and `engine`. Call `mount()` on component mount and `destroy()` on teardown; use `scroll.engine` for imperative methods.
 
 ## Table and masonry
 
@@ -103,11 +112,26 @@ The store drives the engine with Svelte's `tick()`, always runs RTL and coordina
 />
 ```
 
+## Extensions
+
+The package re-exports the core factories: `useRtlExtension`, `useSnappingExtension`, `useStickyExtension`, `useInfiniteLoadingExtension`, `usePrependRestorationExtension`, `useSnapshotsExtension`, `useCoordinateScalingExtension`. List and table components already include RTL, coordinate scaling, snapping, sticky, infinite-loading and prepend-restoration; `createVirtualScrollStore` always runs RTL and coordinate scaling. Pass the `VirtualScroll` `extensions` prop or the store `extensions` option for snapshots or other extras.
+
+## Shared engine features
+
+The components and headless API share the engine surface with the Vue adapter:
+
+- **Layout:** `vertical`, `horizontal` and `both` (two-axis grid) directions; numeric, array-pattern, function or measured dynamic item and column sizes.
+- **Components:** `VirtualScroll`, `VirtualScrollTable` (real table flow with `flowTable`, `autoSizeColumns` or `columnWidths`), `VirtualScrollMasonry` and standalone `VirtualScrollbar`.
+- **Behavior:** sticky items/headers/footers, scroll snapping, infinite loading, prepend scroll restoration, virtual scrollbars, keyboard navigation, ARIA roles, SSR pre-rendering and coordinate scaling past the browser's roughly 10M px limit.
+
+See the [comparison page](https://pdanpdan.github.io/virtual-scroll/compare/) for the feature matrix and [docs](https://pdanpdan.github.io/virtual-scroll/docs/) for the shared props, types and extensions; framework-specific compact reference is in [llms-svelte.txt](https://pdanpdan.github.io/virtual-scroll/llms-svelte.txt).
+
 ## Links
 
 - **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-svelte](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte)
 - **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
-- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Comparison:** [pdanpdan.github.io/virtual-scroll/compare](https://pdanpdan.github.io/virtual-scroll/compare/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) · [Svelte adapter context](https://pdanpdan.github.io/virtual-scroll/llms-svelte.txt)
 - **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License

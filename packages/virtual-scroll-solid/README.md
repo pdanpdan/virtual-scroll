@@ -1,9 +1,11 @@
 # @pdanpdan/virtual-scroll-solid
 
 [![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-solid.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid)
+[![npm downloads](https://img.shields.io/npm/dm/@pdanpdan/virtual-scroll-solid.svg?label=downloads)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid)
 [![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-solid.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](https://www.typescriptlang.org/)
 
-Render-prop virtual scroller for Solid, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; `renderItem` returns the markup for one row. It also handles keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, the loading slot, snapping, infinite loading and prepend restoration; an `extensions` prop appends to the built-in set.
+Render-prop virtual scroller for Solid, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; `renderItem` returns the markup for one row. It also handles keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, loading content, snapping, infinite loading and prepend restoration; an `extensions` prop appends to the built-in set.
 
 ## Install
 
@@ -56,7 +58,7 @@ export function Demo() {
         <For each={vs.snapshot().renderedItems}>
           {item => (
             <div style={{ position: 'absolute', transform: `translateY(${item.offset.y}px)`, inlineSize: '100%' }}>
-              {item.item.label}
+              {item.item?.label}
             </div>
           )}
         </For>
@@ -116,11 +118,26 @@ import { VirtualScrollbar } from '@pdanpdan/virtual-scroll-solid';
 />
 ```
 
+## Extensions
+
+The package re-exports the core factories: `useRtlExtension`, `useSnappingExtension`, `useStickyExtension`, `useInfiniteLoadingExtension`, `usePrependRestorationExtension`, `useSnapshotsExtension`, `useCoordinateScalingExtension`. List and table components already include RTL, coordinate scaling, snapping, sticky, infinite-loading and prepend-restoration; `createVirtualScroll` always runs RTL and coordinate scaling. Pass extensions to the `VirtualScroll` `extensions` prop or the `createVirtualScroll` second argument for snapshots or other extras.
+
+## Shared engine features
+
+The components and headless API share the engine surface with the Vue adapter:
+
+- **Layout:** `vertical`, `horizontal` and `both` (two-axis grid) directions; numeric, array-pattern, function or measured dynamic item and column sizes.
+- **Components:** `VirtualScroll`, `VirtualScrollTable` (real table flow with `flowTable`, `autoSizeColumns` or `columnWidths`), `VirtualScrollMasonry` and standalone `VirtualScrollbar`.
+- **Behavior:** sticky items/headers/footers, scroll snapping, infinite loading, prepend scroll restoration, virtual scrollbars, keyboard navigation, ARIA roles, SSR pre-rendering and coordinate scaling past the browser's roughly 10M px limit.
+
+See the [comparison page](https://pdanpdan.github.io/virtual-scroll/compare/) for the feature matrix and [docs](https://pdanpdan.github.io/virtual-scroll/docs/) for the shared props, types and extensions; framework-specific compact reference is in [llms-solid.txt](https://pdanpdan.github.io/virtual-scroll/llms-solid.txt).
+
 ## Links
 
 - **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-solid](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid)
 - **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
-- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- **Comparison:** [pdanpdan.github.io/virtual-scroll/compare](https://pdanpdan.github.io/virtual-scroll/compare/)
+- **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) · [Solid adapter context](https://pdanpdan.github.io/virtual-scroll/llms-solid.txt)
 - **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)
 
 ## License
