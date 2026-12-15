@@ -38,7 +38,10 @@ const CDN_BABEL = 'https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js
 const CDN_REACT = 'https://esm.sh/react@19';
 const CDN_REACT_JSX_RUNTIME = 'https://esm.sh/react@19/jsx-runtime';
 const CDN_REACT_DOM_CLIENT = 'https://esm.sh/react-dom@19/client?external=react';
-const CDN_REACT_VS_JS = `https://esm.sh/@pdanpdan/virtual-scroll-react@${ virtualScrollReactPackage.version }?external=react,react/jsx-runtime`;
+// The slash in `react/jsx-runtime` must be percent-encoded: esm.sh's build
+// entry resolver returns 404 (`could not resolve build entry`) for a raw slash
+// in the `external` query parameter.
+const CDN_REACT_VS_JS = `https://esm.sh/@pdanpdan/virtual-scroll-react@${ virtualScrollReactPackage.version }?external=react,react%2Fjsx-runtime`;
 
 interface CodePenPayload {
   title: string;
