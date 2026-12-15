@@ -1,0 +1,313 @@
+# Virtual Scroll — Vue 3 adapter
+
+> Package: `@pdanpdan/virtual-scroll-vue` · Peer: `vue` ^3.5 · Stylesheet: required (`@pdanpdan/virtual-scroll-vue/style.css`).
+> Covers the Vue API and idioms. Shared behavior, props, events, methods and extensions are in [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt).
+
+## Install
+
+```bash
+npm i @pdanpdan/virtual-scroll-vue
+```
+
+Import the stylesheet once in your app entry:
+
+```ts
+import '@pdanpdan/virtual-scroll-vue/style.css';
+```
+
+A lean entry without optional wiring (keyboard, custom scrollbars, snapping, sticky items, infinite loading, prepend restoration) is available as `@pdanpdan/virtual-scroll-vue/core` with `@pdanpdan/virtual-scroll-vue/core/style.css`. There `virtualScrollbar`, `snap`, `stickyIndices`, `loadDistance` and `restoreScrollOnPrepend` are accepted but inert; `loading` still drives the loading slot and `aria-busy`.
+
+Raw SFCs are exported for bundlers that compile `.vue` files themselves: `@pdanpdan/virtual-scroll-vue/VirtualScroll.vue`, `VirtualScrollTable.vue`, `VirtualScrollMasonry.vue`, `VirtualScrollbar.vue`. Import public APIs from the package root; `@pdanpdan/virtual-scroll-vue/internal` is not covered by semver.
+
+## Component
+
+```vue
+<script setup>
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+
+import '@pdanpdan/virtual-scroll-vue/style.css';
+
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));
+</script>
+
+<template>
+  <VirtualScroll :items="items" :item-size="50" class="list">
+    <template #item="{ item, index }">
+      <div class="row">{{ index }}: {{ item.label }}</div>
+    </template>
+  </VirtualScroll>
+</template>
+
+<style scoped>
+.list { height: 500px; }
+.row { height: 50px; }
+</style>
+```
+
+- The scroll container needs a definite height along the scroll axis (`height`, `h-dvh`, or a flex/grid fill with `min-height: 0`).
+- Slot root should fill the item box (`height: 100%; box-sizing: border-box`).
+- Sparse `new Array(10_000)` is valid; render from `index` when there is no data item.
+- Omit `item-size` (or pass `0`/`null`) to measure dynamic row heights automatically; pass a number/array/function for fixed sizes.
+
+## Headless composable
+
+```vue
+<script setup>
+import { useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import { computed, ref } from 'vue';
+
+const scrollEl = ref(null);
+const items = ref(Array.from({ length: 10_000 }, (_, i) => ({ id: i })));
+const props = computed(() => ({ items: items.value, itemSize: 50, hostRef: scrollEl.value }));
+const { renderedItems, scrollDetails } = useVirtualScroll(props);
+</script>
+```
+
+Pass extensions as the second argument to `useVirtualScroll`: `useVirtualScroll(props, [useRtlExtension(), useSnappingExtension(), ...])`. Unlike `<VirtualScroll>`, the composable does not wire built-in extensions automatically.
+
+## Table and masonry
+
+```vue
+<script setup>
+import { VirtualScrollMasonry, VirtualScrollTable } from '@pdanpdan/virtual-scroll-vue';
+</script>
+
+<template>
+  <VirtualScrollTable
+    style="height: 400px"
+    :items="items"
+    flow-table
+    auto-size-columns
+    :virtual-scrollbar="true"
+  >
+    <template #header>
+      <tr><th>#</th><th>Name</th></tr>
+    </template>
+    <template #item="{ item, index }">
+      <td>{{ index + 1 }}</td>
+      <td>{{ item.label }}</td>
+    </template>
+  </VirtualScrollTable>
+
+  <VirtualScrollMasonry
+    style="height: 400px"
+    :items="cards"
+    :item-height="(card) => 48 + card.lines * 20"
+    :target-column-width="240"
+  >
+    <template #item="{ item, index }">
+      <div>{{ item.label }}</div>
+    </template>
+  </VirtualScrollMasonry>
+</template>
+```
+
+`flow-table` keeps mounted rows in real `<table>` flow with measured heights and spacer rows. Omit `flow-table` for absolutely positioned rows.
+
+## Common props, events and methods
+
+Shared props: `items`, `itemSize`, `direction` (`vertical`/`horizontal`/`both`), `columnCount`, `columnWidth`, `container` (element or `window`), `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`. See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for full types and shared behavior.
+
+Events: `scroll`, `visibleRangeChange`, `load`, `itemActivate`. Exposed methods via ref: `scrollToIndex(index, col?, options?)`, `scrollToOffset(x, y, options?)`, `refresh()`. The masonry ref additionally exposes `scrollDetails`, `columns`, `columnWidth`, `totalHeight`, `totalHeightExact`, `scrollToIndex(index, { align, behavior })`, `scrollToOffset(offset)` and `refresh()`.
+
+## Common patterns
+
+### 1. Basic vertical list
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/essential-vertical-fixed)
+
+```vue
+<VirtualScroll :items="items" :item-size="50">
+  <template #item="{ item, index }">
+    <div class="item">{{ index }}: {{ item.label }}</div>
+  </template>
+</VirtualScroll>
+```
+
+### 2. Grid (table/spreadsheet)
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/essential-grid-fixed)
+
+```vue
+<VirtualScroll
+  :items="items"
+  direction="both"
+  :column-count="10"
+  :column-width="150"
+  :item-size="40"
+>
+  <template #item="{ item, index }">
+    <div class="cell">{{ item.value }}</div>
+  </template>
+</VirtualScroll>
+```
+
+### 3. Chat interface
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/pattern-chat)
+
+Features: dynamic heights, initial scroll to bottom, scroll restoration on history load.
+
+```vue
+<VirtualScroll
+  ref="virtualScrollRef"
+  :items="messages"
+  restore-scroll-on-prepend
+  :initial-scroll-index="messages.length - 1"
+  initial-scroll-align="end"
+  sticky-footer
+>
+  <template #item="{ item }">
+    <div class="chat-bubble">{{ item.text }}</div>
+  </template>
+  <template #footer>
+    <div class="input-area"><!-- Input field here --></div>
+  </template>
+</VirtualScroll>
+```
+
+### 4. Semantic HTML table
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/pattern-table)
+
+Use `VirtualScrollTable` for real `<table>` markup with header, body and column handling. Add `flow-table` to keep mounted rows in normal table flow with measured heights.
+
+```vue
+<VirtualScrollTable :items="items" :item-size="40" flow-table>
+  <template #header>
+    <tr><th>ID</th><th>Name</th></tr>
+  </template>
+  <template #item="{ item }">
+    <td>{{ item.id }}</td><td>{{ item.name }}</td>
+  </template>
+</VirtualScrollTable>
+```
+
+### 5. Infinite scroll
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/feature-infinite-scroll)
+
+```vue
+<VirtualScroll
+  :items="items"
+  :loading="isLoading"
+  @load="fetchMoreItems"
+>
+  <template #item="{ item }">...</template>
+  <template #loading>
+    <div class="spinner">Loading more...</div>
+  </template>
+</VirtualScroll>
+```
+
+### 6. Sticky sections
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/feature-sticky-sections)
+
+Section headers that stick and get pushed out by the next one.
+
+```vue
+<VirtualScroll :items="items" :sticky-indices="[0, 20, 40]">
+  <template #item="{ item, isStickyActive }">
+    <div :class="{ 'sticky-header': item.type === 'header', 'active': isStickyActive }">
+      {{ item.label }}
+    </div>
+  </template>
+</VirtualScroll>
+```
+
+### 7. Data browser
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/pattern-data-browser)
+
+Grouped directory pattern: sticky section headers, search that rebuilds the section index, and jump-to navigation with configurable alignment over 250,000 records. `itemSize` can be a function returning different fixed sizes per item type (headers vs rows); pass `null` for measured dynamic sizes.
+
+```vue
+<VirtualScroll :items="items" :item-size="(item) => item.isHeader ? 40 : 64" :sticky-indices="stickyIndices" :gap="gap">
+  <template #item="{ item, isStickyActive }">
+    <div :class="{ 'sticky-header': item.type === 'header', 'active': isStickyActive }">
+      {{ item.label }}
+    </div>
+  </template>
+</VirtualScroll>
+```
+
+### 8. Data-less uniform list (10M+ rows)
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/essential-vertical-fixed)
+
+A sparse `items` placeholder plus a numeric `itemSize`: no per-row data, and memory stays flat as the list grows. Render content from `index` only.
+
+```vue
+<script setup lang="ts">
+const items = new Array(10_000_000); // sparse placeholder, no data objects
+</script>
+
+<template>
+  <VirtualScroll :items="items" :item-size="40">
+    <template #item="{ index }">
+      <div class="item">Fixed Item {{ index }}</div>
+    </template>
+  </VirtualScroll>
+</template>
+```
+
+With sparse/holey `items` the `item` slot prop is `undefined` - derive content from `index`. Measured dynamic sizes work the same way (sizes come from the rendered DOM).
+
+### 9. Masonry grid (single scroll container)
+
+[Live Example](https://pdanpdan.github.io/virtual-scroll/essential-masonry)
+
+`VirtualScrollMasonry` virtualizes cards of a masonry layout inside one scroll container. The column count re-flows from the container width, and a reflow keeps the topmost visible card in place. Heights come from the deterministic `itemHeight` function: reserve media space so the rendered card matches the height it returns.
+
+```vue
+<script setup lang="ts">
+import type { MasonryScrollDetails } from '@pdanpdan/virtual-scroll-vue';
+import { VirtualScrollMasonry } from '@pdanpdan/virtual-scroll-vue';
+import { ref } from 'vue';
+
+type Card = { id: number; height: number; color: string };
+const items = ref<Card[]>(cards); // cards from your data source
+const lastScroll = ref<MasonryScrollDetails<Card> | null>(null);
+
+// pure function of (item, index, resolved columnWidth) - must be deterministic
+function itemHeight(item: Card, _index: number, width: number) {
+  return Math.max(60, item.height * (width / 240));
+}
+</script>
+
+<template>
+  <VirtualScrollMasonry
+    :items="items"
+    :item-height="itemHeight"
+    :target-column-width="240"
+    :min-columns="2"
+    :max-columns="8"
+    :gap="16"
+    @scroll="(details) => lastScroll = details"
+  >
+    <template #item="{ item, index, column, width, height }">
+      <div class="card" :style="{ height, backgroundColor: item.color }">
+        Card {{ index }} · col {{ column }} · {{ Math.round(height) }}px
+      </div>
+    </template>
+  </VirtualScrollMasonry>
+</template>
+```
+
+By default cards must render at the height `itemHeight` returns; with `measuredHeights` mounted cards size to their own content and drive the layout instead.
+
+## Usage notes
+
+- Use `<script setup>` or the Options API; use Vue props/slots (`@click`, `:items`, `#item`) and `@pdanpdan/virtual-scroll-vue` exports.
+- Import `@pdanpdan/virtual-scroll-vue/style.css` once per app.
+- Use `ref`/template refs for exposed methods; `scrollDetails` and `renderedItems` are returned from the headless composable in refs.
+- For shared behavior (extensions, ARIA model and methods), see [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt).
+
+## Links
+
+- [Shared guide (llms.txt)](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
+- [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)
+- [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)

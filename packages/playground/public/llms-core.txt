@@ -1,0 +1,102 @@
+# Virtual Scroll — Core / vanilla TypeScript
+
+> Package: `@pdanpdan/virtual-scroll-core` · Peer dependencies: none · Stylesheet: none (the core renders no DOM).
+> Use this file when using the core directly or building an adapter, with [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for shared behavior, props, methods and extensions. If you are using Vue 3, React, Solid, Svelte or Angular, start with that adapter's guide instead.
+
+## Install
+
+```bash
+npm i @pdanpdan/virtual-scroll-core
+```
+
+The core has no runtime dependencies and renders nothing. It provides the virtual scroll engine, measurement, rendered window, extensions and render-model helpers; your code creates the container, wrapper and item elements.
+
+## Engine
+
+```ts
+import { createVirtualScroll } from '@pdanpdan/virtual-scroll-core';
+
+const engine = createVirtualScroll({
+  items: new Array(10_000), // sparse index-only rows are fine
+  itemSize: 48,             // number | array pattern | (item, index) => number | null to measure
+  container: scrollElement, // HTMLElement | Window
+  hostRef: scrollElement,
+});
+
+const unsubscribe = engine.subscribe(() => {
+  const state = engine.getSnapshot();
+  // state.renderedItems: { index, item, offset, ... }[]; render only these
+});
+
+engine.mount();
+engine.scrollToIndex(500, null, { align: 'start' });
+
+// Later:
+unsubscribe();
+engine.unmount();
+```
+
+- `engine.updateProps(next)` pushes new props.
+- `engine.getSnapshot()` returns plain values and is stable between changes.
+- `engine.subscribe(listener)` returns the unsubscribe function.
+- For a custom reactivity integration, pass a `ReactivityInstance` as `createVirtualScroll(props, extensions, { reactivity })`; the default implementation is used otherwise.
+
+## Extensions
+
+```ts
+import {
+  useCoordinateScalingExtension,
+  useInfiniteLoadingExtension,
+  usePrependRestorationExtension,
+  useRtlExtension,
+  useSnappingExtension,
+  useSnapshotsExtension,
+  useStickyExtension,
+} from '@pdanpdan/virtual-scroll-core';
+
+const engine = createVirtualScroll(props, [
+  useRtlExtension(),
+  useSnappingExtension(),
+  useStickyExtension(),
+  useInfiniteLoadingExtension(),
+  usePrependRestorationExtension(),
+  useCoordinateScalingExtension(),
+]);
+```
+
+Extensions are fixed for the engine's lifetime. Adapter components wire the built-in set automatically; the core engine only gets the extensions you pass.
+
+## Shared props you will most often use
+
+- `items`: `T[]`; may be sparse (`new Array(n)`) for index-only rows.
+- `itemSize`: `number | (number | null | undefined)[] | ((item, index) => number) | null`; omitted/`null`/`0` measures rows from the DOM.
+- `direction`: `'vertical' | 'horizontal' | 'both'`.
+- `columnCount`, `columnWidth`: grid mode columns (also arrays/functions/`null`).
+- `container`: scroll element or `window`; give the scroll element a definite height.
+- `ssrRange`: `{ start, end, colStart?, colEnd? }` for server-rendered pre-render blocks.
+- Component-only helpers such as `stickyHeader`, `stickyFooter` and `virtualScrollbar` are supplied by adapter components; core callers set `stickyStart`/`stickyEnd` and render their own scrollbars.
+
+See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for the shared props, events and methods.
+
+## Rendering contract
+
+The core does not create DOM. Your render layer must:
+
+1. Mount a scroll container with a definite size along the scroll axis.
+2. Render a wrapper sized from the snapshot total size (or `createRenderModel` if you want the shared styles and ARIA attributes).
+3. Render only `snapshot.renderedItems`, positioned with the snapshot offsets.
+4. Call `engine.unmount()` when done and call the unsubscribe function returned by `subscribe()`.
+
+## Usage notes
+
+- Use `createVirtualScroll`, `engine.mount()`, `engine.subscribe(...)`, `engine.getSnapshot()` and `engine.updateProps(...)`; the core does not create a component or DOM structure for you.
+- Pass built-in extension factories explicitly when you need RTL, scaling, sticky, snapping, infinite loading, prepend restoration or snapshots.
+- Keep render output idempotent and avoid stale state in recycled rows.
+
+## Links
+
+- [Shared guide (llms.txt)](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
+- [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
+- [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)

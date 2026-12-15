@@ -1,0 +1,125 @@
+# Virtual Scroll — React adapter
+
+> Package: `@pdanpdan/virtual-scroll-react` · Peer: `react` >=18 · Stylesheet: none required.
+> Covers the React API and idioms. Shared behavior, props, events, methods and extensions are in [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt).
+
+## Install
+
+```bash
+npm i @pdanpdan/virtual-scroll-react
+```
+
+No stylesheet import is required: layout and scrollbar/table rules are carried in inline styles.
+
+## Exports
+
+- `VirtualScroll`, `VirtualScrollTable`, `VirtualScrollMasonry`, `VirtualScrollbar`
+- `useVirtualScroll` (headless hook)
+- Shared extension factories re-exported from `@pdanpdan/virtual-scroll-core`
+- Public types: `VirtualScrollComponentProps`, `VirtualScrollTableProps`, `VirtualScrollMasonryProps`, `VirtualScrollbarComponentProps`, `UseVirtualScrollResult`
+
+## Component
+
+```tsx
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';
+
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+
+export function Demo() {
+  return (
+    <VirtualScroll
+      items={items}
+      itemSize={48}
+      style={{ blockSize: 400 }}
+      renderItem={(item) => <div className="row">{item?.label}</div>}
+    />
+  );
+}
+```
+
+`renderItem(item, slot)` receives the data item and engine slot props (`index`, `offset`, `columnRange`, sticky flags, ARIA helpers). The component renders a focusable scroll container, forwards a `ref` to the engine, and calls `onScroll`, `onVisibleRangeChange`, `onLoad` and `onItemActivate`. Built-in extensions are always on; the `extensions` prop appends more.
+
+## Hook
+
+```tsx
+import { useVirtualScroll } from '@pdanpdan/virtual-scroll-react';
+import { useState } from 'react';
+
+export function Demo({ items }: { items: { id: number; label: string }[] }) {
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const vs = useVirtualScroll({
+    items,
+    itemSize: 48,
+    container: host ?? undefined,
+    hostRef: host ?? undefined,
+  });
+
+  return (
+    <div ref={setHost} style={{ blockSize: 400, overflow: 'auto' }}>
+      <div style={{ position: 'relative', blockSize: `${vs.totalHeight}px` }}>
+        {vs.renderedItems.map((item) => (
+          <div
+            key={item.index}
+            style={{ position: 'absolute', transform: `translateY(${item.offset.y}px)`, inlineSize: '100%' }}
+          >
+            {item.item?.label}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+The hook always runs RTL and coordinate scaling; pass additional extensions as the second argument. It mounts after commit and unmounts with the component.
+
+## Table, masonry and scrollbar
+
+`VirtualScrollTable`, `VirtualScrollMasonry` and `VirtualScrollbar` are exported from the same package. Use `flowTable` with `autoSizeColumns` (or explicit `columnWidths`) for real table flow; use `itemHeight` + `targetColumnWidth` for masonry.
+
+```tsx
+import { VirtualScrollMasonry, VirtualScrollTable } from '@pdanpdan/virtual-scroll-react';
+
+<VirtualScrollTable
+  items={items}
+  itemSize={40}
+  flowTable
+  autoSizeColumns
+  virtualScrollbar
+  header={<tr><th>#</th><th>Name</th></tr>}
+  renderItem={(item, slot) => (
+    <>
+      <td>{slot.index + 1}</td>
+      <td>{item?.label}</td>
+    </>
+  )}
+/>
+
+<VirtualScrollMasonry
+  items={items}
+  itemHeight={(item, index) => 80 + (index % 4) * 30}
+  targetColumnWidth={240}
+  renderItem={(card) => <div style={{ blockSize: `${card.height}px` }}>{card.item?.label}</div>}
+/>
+```
+
+## Props, events and behavior
+
+Same shared engine props (`items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel`) mapped to camelCase React props. The component also accepts `renderItem`, `className`, `style`, `wrapperClassName`, `header`, `footer`, `loadingContent`, `extensions`, and the `onScroll`/`onVisibleRangeChange`/`onLoad`/`onItemActivate` callbacks. `VirtualScrollTable` adds `header`, `footer` and `loadingContent`; table and masonry both accept `renderItem`, `className`, `style`, `wrapperClassName`, `renderScrollbar` and their callback props.
+
+Use a React ref to the component (or `vs.engine` from the hook) for exposed methods (`scrollToIndex(row, col?, options?)`, `scrollToOffset(x, y, options?)`, `refresh()`). See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for shared types, events, extensions and behavior.
+
+## Usage notes
+
+- Use JSX, camelCase props and render props (`renderItem`, `header`).
+- Use stable `key` values (`item.id` or `index` for index-only lists).
+- Keep item state in the data model; recycled rows must render idempotently.
+- Only the props, events and methods listed here and in the shared guide are supported.
+
+## Links
+
+- [Shared guide (llms.txt)](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
+- [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react)
+- [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)

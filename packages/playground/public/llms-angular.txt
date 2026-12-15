@@ -1,0 +1,137 @@
+# Virtual Scroll — Angular adapter
+
+> Package: `@pdanpdan/virtual-scroll-angular` · Peers: `@angular/core` and `@angular/common` >=19 · Stylesheet: none required.
+> Covers the Angular API and idioms. Shared behavior, props, events, methods and extensions are in [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt).
+
+## Install
+
+```bash
+npm i @pdanpdan/virtual-scroll-angular
+```
+
+No stylesheet import is required.
+
+## Exports
+
+- `VirtualScrollComponent`, `VirtualScrollTableComponent`, `VirtualScrollMasonryComponent`, `VirtualScrollbarComponent`
+- `injectVirtualScroll`, `createVirtualScrollStore` (signal-backed store)
+- Shared extension factories re-exported from `@pdanpdan/virtual-scroll-core`
+- Public types: `VirtualScrollProps`, `VirtualScrollComponentProps`, `VirtualScrollTableComponentProps`, `VirtualScrollMasonryComponentProps`, `AngularVirtualScrollStore`
+
+## Component
+
+```ts
+import { Component } from '@angular/core';
+import { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';
+
+@Component({
+  selector: 'app-demo',
+  standalone: true,
+  imports: [VirtualScrollComponent],
+  template: `
+    <div style="block-size: 400px">
+      <virtual-scroll [props]="config">
+        <ng-template #item let-item>{{ item?.label }}</ng-template>
+      </virtual-scroll>
+    </div>
+  `,
+})
+export class DemoComponent {
+  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+  readonly config = { items: this.items, itemSize: 48 };
+}
+```
+
+The component renders `div` elements for the scroll container, items wrapper, header, footer and items. The content template context exposes `$implicit`/`item`, `index`, `slot`, `isActive`, and in grid mode `columnRange`, `getColumnWidth`, `columnGap`. It wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer` templates, loading template, snapping, infinite loading and prepend restoration. `[extensions]` appends core extension factories to the built-in set.
+
+## Signals store
+
+```ts
+import { Component, effect, ElementRef, viewChild } from '@angular/core';
+import { injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';
+
+@Component({
+  selector: 'app-demo',
+  standalone: true,
+  template: `
+    <div #host style="block-size: 400px; overflow: auto">
+      <div style="position: relative">
+        @for (item of scroll.snapshot().renderedItems; track item.index) {
+          <div style="position: absolute; inline-size: 100%">{{ item.item.label }}</div>
+        }
+      </div>
+    </div>
+  `,
+})
+export class DemoComponent {
+  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+  readonly host = viewChild<ElementRef<HTMLDivElement>>('host');
+  readonly config = () => ({
+    items: this.items,
+    itemSize: 48,
+    container: this.host()?.nativeElement,
+    hostRef: this.host()?.nativeElement,
+  });
+  readonly scroll = injectVirtualScroll({ props: this.config });
+
+  constructor() {
+    effect(() => this.scroll.setProps(this.config()));
+  }
+}
+```
+
+`injectVirtualScroll` creates a signal-backed store, mounts automatically and destroys with the component. The store always runs RTL and coordinate scaling. Use `createVirtualScrollStore` outside an injection context.
+
+## Table and masonry
+
+```ts
+import { Component } from '@angular/core';
+import { VirtualScrollMasonryComponent, VirtualScrollTableComponent } from '@pdanpdan/virtual-scroll-angular';
+
+@Component({
+  imports: [VirtualScrollTableComponent, VirtualScrollMasonryComponent],
+  template: `
+    <virtual-scroll-table [props]="{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }">
+      <ng-template #header><tr><th>#</th><th>Name</th></tr></ng-template>
+      <ng-template #item let-item let-index="index">
+        <td>{{ index + 1 }}</td>
+        <td>{{ item?.label }}</td>
+      </ng-template>
+    </virtual-scroll-table>
+
+    <virtual-scroll-masonry [props]="{ items, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }">
+      <ng-template #item let-item let-height="height">
+        <div [style.block-size.px]="height">{{ item?.label }}</div>
+      </ng-template>
+    </virtual-scroll-masonry>
+  `,
+})
+export class DemoComponent {
+  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+}
+```
+
+`VirtualScrollbarComponent` is exported for standalone scrollbars.
+
+## Props, events and behavior
+
+The Angular components accept the shared configuration through `[props]`; `VirtualScrollComponent` also accepts `[extensions]` for extra extension factories. Shared props: `items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel` (table and masonry use their own prop sets). Component outputs are `(scroll)`, `(visibleRangeChange)`, `(load)` and `(itemActivate)` (list and table; masonry exposes `(scroll)`). The `(load)` and `(itemActivate)` outputs emit single objects: `{ direction, details }` and `{ index, item }`.
+
+The headless store exposes `snapshot`, `engine`, `setProps`, `mount` and `destroy`; call `scrollToIndex`/`scrollToOffset`/`refresh` on `store.engine`. The component's public `controller` is also available for imperative actions.
+
+See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for shared types, extensions and ARIA behavior.
+
+## Usage notes
+
+- Use Angular control flow (`@for`, `@if`), `ng-template` slots and standalone components as shown.
+- The Angular component renders `div` elements and does not honour custom tag-name props; use `VirtualScrollTableComponent` for real table markup.
+- Use stable tracks (`track item.index`) and render recycled rows idempotently.
+- Only the props, events and methods listed here and in the shared guide are supported.
+
+## Links
+
+- [Shared guide (llms.txt)](https://pdanpdan.github.io/virtual-scroll/llms.txt)
+- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
+- [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
+- [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)
