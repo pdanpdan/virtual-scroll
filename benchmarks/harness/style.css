@@ -1,0 +1,24 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+.bench-scroller {
+  block-size: 640px;
+  inline-size: 720px;
+  margin: 24px auto;
+  overflow: auto;
+  border: 1px solid #ccc;
+}
+
+.bench-row {
+  display: flex;
+  align-items: center;
+  padding-inline: 12px;
+  border-block-end: 1px solid #ddd;
+  font-size: 14px;
+}

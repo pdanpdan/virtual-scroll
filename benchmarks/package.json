@@ -1,0 +1,20 @@
+{
+  "name": "@pdanpdan/virtual-scroll-benchmarks",
+  "type": "module",
+  "private": true,
+  "description": "Reproducible browser benchmarks for Virtual Scroll against @tanstack/vue-virtual and virtua.",
+  "scripts": {
+    "bench": "node run.mjs"
+  },
+  "dependencies": {
+    "@pdanpdan/virtual-scroll-vue": "workspace:*",
+    "@tanstack/vue-virtual": "catalog:",
+    "virtua": "catalog:",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
+    "vite": "catalog:"
+  }
+}

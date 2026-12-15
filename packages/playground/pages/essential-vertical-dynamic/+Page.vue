@@ -7,6 +7,7 @@ import { computed, inject, ref } from 'vue';
 import CodeBlock from '#/components/CodeBlock.vue';
 import ExampleContainer from '#/components/ExampleContainer.vue';
 import ImplementationGuide from '#/components/ImplementationGuide.vue';
+import SandboxLinks from '#/components/SandboxLinks.vue';
 import ScrollControls from '#/components/ScrollControls.vue';
 import ScrollStatus from '#/components/ScrollStatus.vue';
 import { useExampleScroll } from '#/lib/useExampleScroll';
@@ -93,6 +94,10 @@ const debugMode = inject<Ref<boolean>>('debugMode', ref(false));
         @scroll-to-offset="handleScrollToOffset"
         @refresh="virtualScrollRef?.refresh()"
       />
+    </template>
+
+    <template #example-controls>
+      <SandboxLinks example="essential-vertical-dynamic" />
     </template>
 
     <VirtualScroll

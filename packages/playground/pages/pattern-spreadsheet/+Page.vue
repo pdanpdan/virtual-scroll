@@ -7,6 +7,7 @@ import { computed, inject, reactive, ref } from 'vue';
 import CodeBlock from '#/components/CodeBlock.vue';
 import ExampleContainer from '#/components/ExampleContainer.vue';
 import ImplementationGuide from '#/components/ImplementationGuide.vue';
+import SandboxLinks from '#/components/SandboxLinks.vue';
 import ScrollControls from '#/components/ScrollControls.vue';
 import ScrollStatus from '#/components/ScrollStatus.vue';
 import { useExampleScroll } from '#/lib/useExampleScroll';
@@ -185,6 +186,10 @@ function stopResizing() {
         @scroll-to-offset="handleScrollToOffset"
         @refresh="virtualScrollRef?.refresh()"
       />
+    </template>
+
+    <template #example-controls>
+      <SandboxLinks example="pattern-spreadsheet" />
     </template>
 
     <VirtualScroll

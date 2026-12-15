@@ -124,7 +124,7 @@ The components and headless API share the engine surface with the Vue adapter:
 - **Components:** `VirtualScroll`, `VirtualScrollTable` (real table flow with `flowTable`, `autoSizeColumns` or `columnWidths`), `VirtualScrollMasonry` and standalone `VirtualScrollbar`.
 - **Behavior:** sticky items/headers/footers, scroll snapping, infinite loading, prepend scroll restoration, virtual scrollbars, keyboard navigation, ARIA roles, SSR pre-rendering and coordinate scaling past the browser's roughly 10M px limit.
 
-See the [comparison page](https://pdanpdan.github.io/virtual-scroll/compare/) for the feature matrix and [docs](https://pdanpdan.github.io/virtual-scroll/docs/) for the shared props, types and extensions; framework-specific compact reference is in [llms-svelte.txt](https://pdanpdan.github.io/virtual-scroll/llms-svelte.txt).
+See the [comparison page](https://pdanpdan.github.io/virtual-scroll/compare/) for the feature matrix, [components & props](https://pdanpdan.github.io/virtual-scroll/docs/components/) and [headless & extensions](https://pdanpdan.github.io/virtual-scroll/docs/headless/) for the shared APIs, and [API reference](https://pdanpdan.github.io/virtual-scroll/docs/api/) for types and methods; framework-specific compact reference is in [llms-svelte.txt](https://pdanpdan.github.io/virtual-scroll/llms-svelte.txt).
 
 ## Links
 

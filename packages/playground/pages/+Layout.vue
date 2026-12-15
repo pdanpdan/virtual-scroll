@@ -5,6 +5,7 @@ import { computed, onMounted, provide, ref, watch } from 'vue';
 import AppLink from '#/components/AppLink.vue';
 import AppLogo from '#/components/AppLogo.vue';
 import OnThisPage from '#/components/OnThisPage.vue';
+import { DOCS_PAGES } from '#/lib/docs-pages';
 
 import { version } from '../../virtual-scroll-vue/package.json';
 
@@ -156,7 +157,6 @@ interface Link {
 
 const navLinks: Link[] = [
   { href: '/', label: 'Welcome' },
-  { href: '/docs', label: 'Documentation' },
   { href: '/configurator', label: 'Configurator / Code Generator' },
   { href: '/compare', label: 'Comparison' },
   { href: '/changelog', label: 'Changelog' },
@@ -165,6 +165,14 @@ const navLinks: Link[] = [
     label: 'AI / LLM guides',
     props: { rel: 'external', target: '_blank' },
   },
+];
+
+const docsLinks: Link[] = DOCS_PAGES.map(({ path, label }) => ({ href: path, label }));
+
+const migrateLinks: Link[] = [
+  { href: '/migrate/from-tanstack-virtual', label: 'From TanStack Virtual' },
+  { href: '/migrate/from-vue-virtual-scroller', label: 'From vue-virtual-scroller' },
+  { href: '/migrate/from-react-window', label: 'From react-window' },
 ];
 
 const essentialLinks: Link[] = [
@@ -178,6 +186,7 @@ const essentialLinks: Link[] = [
   { href: '/essential-grid-dynamic', label: 'Grid Dynamic' },
   { href: '/essential-flow-table', label: 'Flow Table' },
   { href: '/essential-masonry', label: 'Masonry Grid' },
+  { href: '/essential-vanilla-core', label: 'Core / Vanilla TS' },
 ];
 
 const featureLinks: Link[] = [
@@ -225,6 +234,8 @@ const isExamplePage = computed(() => {
 const isDocsPage = computed(() => pageContext.urlPathname.includes('/docs'));
 
 const linkGroups = [
+  { title: 'Documentation', links: docsLinks },
+  { title: 'Migrate', links: migrateLinks },
   { title: 'Essentials', links: essentialLinks },
   { title: 'Features', links: featureLinks },
   { title: 'Patterns', links: patternLinks },

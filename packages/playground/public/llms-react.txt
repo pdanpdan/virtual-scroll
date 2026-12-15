@@ -119,7 +119,11 @@ Use a React ref to the component (or `vs.engine` from the hook) for exposed meth
 ## Links
 
 - [Shared guide (llms.txt)](https://pdanpdan.github.io/virtual-scroll/llms.txt)
-- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Components & Props](https://pdanpdan.github.io/virtual-scroll/docs/components/)
+- [Headless & Extensions](https://pdanpdan.github.io/virtual-scroll/docs/headless/)
+- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/api/)
+- [Sizing & Performance](https://pdanpdan.github.io/virtual-scroll/docs/sizing-performance/)
+- [Migration Guides](https://pdanpdan.github.io/virtual-scroll/migrate/)
 - [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
 - [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react)
 - [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)

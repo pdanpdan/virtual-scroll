@@ -114,14 +114,25 @@ function stopDevServer(): Promise<void> {
   return promise;
 }
 
-function getRoutes(): string[] {
+function getRoutes(dir = PAGES_DIR, prefix = ''): string[] {
   // vike serves routes with a trailing slash (trailingSlash: true), matching the app's own normalizeHref
-  return fs.readdirSync(PAGES_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(PAGES_DIR, entry.name, '+Page.vue')))
-    .map((entry) => (entry.name === 'index'
-      ? '/'
-      : `/${ entry.name }/`))
-    .sort();
+  const routes: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    const fullPath = path.join(dir, entry.name);
+    const route = entry.name === 'index'
+      ? prefix
+      : `${ prefix }${ entry.name }/`;
+    if (fs.existsSync(path.join(fullPath, '+Page.vue'))) {
+      routes.push(route === ''
+        ? '/'
+        : `/${ route }`);
+    }
+    routes.push(...getRoutes(fullPath, route));
+  }
+  return routes.sort();
 }
 
 function resolveRoute(route: string): string {

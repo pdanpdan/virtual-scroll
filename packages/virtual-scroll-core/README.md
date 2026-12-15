@@ -16,6 +16,8 @@ Framework-independent virtual scrolling engine. The Vue, React, Solid, Svelte an
 
 It renders nothing. Adapters render the container, wrapper and items from the snapshot of the shared controllers (`createVirtualScrollList`, `createVirtualScrollTable`, `createVirtualScrollMasonryComponent`), which build their styles and ARIA attributes with `createRenderModel`.
 
+When rendering items yourself, add `position: absolute; inset-block-start: 0; inset-inline-start: 0` to each rendered item element (the rule adapter stylesheets apply) so `getItemStyle()`'s `transform` offsets position them from the wrapper origin: `createRenderModel()` provides sizes, offsets, transforms and ARIA attributes, not that positioning rule. Table-flow rows are the exception.
+
 ## Install
 
 ```bash
@@ -86,6 +88,7 @@ The pure `calculate*` layer, DOM scroll helpers, masonry layout, sizing composab
 
 - **npm:** [npmjs.com/package/@pdanpdan/virtual-scroll-core](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
 - **Documentation & live examples:** [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)
+- **Docs:** [Getting Started](https://pdanpdan.github.io/virtual-scroll/docs/) · [Components & Props](https://pdanpdan.github.io/virtual-scroll/docs/components/) · [API Reference](https://pdanpdan.github.io/virtual-scroll/docs/api/) · [Core / Vanilla TS example](https://pdanpdan.github.io/virtual-scroll/essential-vanilla-core/)
 - **Comparison:** [pdanpdan.github.io/virtual-scroll/compare](https://pdanpdan.github.io/virtual-scroll/compare/)
 - **LLM documentation:** [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) · [Core adapter context](https://pdanpdan.github.io/virtual-scroll/llms-core.txt)
 - **Repository:** [github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)

@@ -1,0 +1,376 @@
+{
+  "environment": {
+    "date": "2026-12-15",
+    "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+    "cores": 16,
+    "platform": "linux 7.2.15-76070215-generic x64",
+    "browser": "Chromium 160.0.8195.19 (headless metrics) + Chromium 160.0.8195.19 (headed drag)",
+    "versions": {
+      "@pdanpdan/virtual-scroll-vue": "2.4.1",
+      "@tanstack/vue-virtual": "3.13.50",
+      "virtua": "0.54.0"
+    },
+    "viewport": "1000x800",
+    "rows": 100000,
+    "scenarios": {
+      "dynamic": "vertical rows, heights 40 / 72 / 104 px by index % 3 (measured dynamically)",
+      "fixed": "vertical rows, fixed 48 px height",
+      "horizontal": "horizontal rows, fixed 80 px width"
+    },
+    "iterations": 3,
+    "scroll": "3000 ms at 60 px/frame",
+    "jump": "instant scrollToIndex(80000) until target row is in the DOM",
+    "smoothJump": "smooth scrollToIndex(80000) from index 0 until the first rendered window update",
+    "drag": "native scrollbar thumb drag (pointer down + 60px drag) until the first rendered window update; headed Chromium only"
+  },
+  "results": {
+    "dynamic": {
+      "ours": {
+        "mountMs": 30.8,
+        "scrollFps": 60.5,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 14.6,
+        "smoothJumpLatencyMs": 44.7,
+        "dragLatencyMs": 193.4,
+        "samples": [
+          {
+            "mountMs": 30.80000001192093,
+            "fps": 60.491242064679106,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.600000023841858,
+            "smoothJumpLatencyMs": 44.80000001192093,
+            "dragLatencyMs": 226.5
+          },
+          {
+            "mountMs": 30.799999982118607,
+            "fps": 60.37685774946921,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15,
+            "smoothJumpLatencyMs": 38.89999997615814,
+            "dragLatencyMs": 193.40000000596046
+          },
+          {
+            "mountMs": 38.900000005960464,
+            "fps": 60.57983556853699,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.100000023841858,
+            "smoothJumpLatencyMs": 44.70000001788139,
+            "dragLatencyMs": 160.40000000596046
+          }
+        ]
+      },
+      "tanstack": {
+        "mountMs": 26.1,
+        "scrollFps": 60.4,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 16.2,
+        "smoothJumpLatencyMs": 42.5,
+        "dragLatencyMs": 204.5,
+        "samples": [
+          {
+            "mountMs": 26.099999994039536,
+            "fps": 60.412932350793334,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 16.19999998807907,
+            "smoothJumpLatencyMs": 43.599999994039536,
+            "dragLatencyMs": 141.40000000596046
+          },
+          {
+            "mountMs": 32.79999998211861,
+            "fps": 60.42095478387889,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 16.19999998807907,
+            "smoothJumpLatencyMs": 42.5,
+            "dragLatencyMs": 204.5
+          },
+          {
+            "mountMs": 21.5,
+            "fps": 60.45708211581233,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 16.30000001192093,
+            "smoothJumpLatencyMs": 42.30000001192093,
+            "dragLatencyMs": 227.2999999821186
+          }
+        ]
+      },
+      "virtua": {
+        "mountMs": 30.5,
+        "scrollFps": 60.5,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 15,
+        "smoothJumpLatencyMs": 2598.5,
+        "dragLatencyMs": 181.2,
+        "samples": [
+          {
+            "mountMs": 29.30000001192093,
+            "fps": 60.43499917032737,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.800000011920929,
+            "smoothJumpLatencyMs": 2598.5,
+            "dragLatencyMs": 162.39999997615814
+          },
+          {
+            "mountMs": 30.5,
+            "fps": 60.475161986801496,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15,
+            "smoothJumpLatencyMs": 2817,
+            "dragLatencyMs": 181.19999998807907
+          },
+          {
+            "mountMs": 34.099999994039536,
+            "fps": 60.5173904370422,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.100000023841858,
+            "smoothJumpLatencyMs": 2542.9000000059605,
+            "dragLatencyMs": 222.09999999403954
+          }
+        ]
+      }
+    },
+    "fixed": {
+      "ours": {
+        "mountMs": 31.2,
+        "scrollFps": 60.4,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 14.8,
+        "smoothJumpLatencyMs": 45.9,
+        "dragLatencyMs": 194.4,
+        "samples": [
+          {
+            "mountMs": 34,
+            "fps": 60.32931137912153,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.399999976158142,
+            "smoothJumpLatencyMs": 45.20000001788139,
+            "dragLatencyMs": 181.80000001192093
+          },
+          {
+            "mountMs": 29.100000023841858,
+            "fps": 60.56370836281087,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.400000005960464,
+            "smoothJumpLatencyMs": 45.900000005960464,
+            "dragLatencyMs": 194.40000000596046
+          },
+          {
+            "mountMs": 31.19999998807907,
+            "fps": 60.437006043820226,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.799999982118607,
+            "smoothJumpLatencyMs": 46.80000001192093,
+            "dragLatencyMs": 196.5
+          }
+        ]
+      },
+      "tanstack": {
+        "mountMs": 25,
+        "scrollFps": 60.5,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 15.3,
+        "smoothJumpLatencyMs": 46.1,
+        "dragLatencyMs": 179.3,
+        "samples": [
+          {
+            "mountMs": 25,
+            "fps": 60.396893874148795,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 16,
+            "smoothJumpLatencyMs": 46.20000001788139,
+            "dragLatencyMs": 162.19999998807907
+          },
+          {
+            "mountMs": 30.600000023841858,
+            "fps": 60.455073908108396,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.300000011920929,
+            "smoothJumpLatencyMs": 46.099999994039536,
+            "dragLatencyMs": 180.5
+          },
+          {
+            "mountMs": 23.599999994039536,
+            "fps": 60.53751995778423,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 13.199999988079071,
+            "smoothJumpLatencyMs": 42.400000005960464,
+            "dragLatencyMs": 179.30000001192093
+          }
+        ]
+      },
+      "virtua": {
+        "mountMs": 23.3,
+        "scrollFps": 60.6,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 15.1,
+        "smoothJumpLatencyMs": 2559.3,
+        "dragLatencyMs": 193.7,
+        "samples": [
+          {
+            "mountMs": 24.80000001192093,
+            "fps": 60.56773935940732,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.099999994039536,
+            "smoothJumpLatencyMs": 2559.300000011921,
+            "dragLatencyMs": 189.7000000178814
+          },
+          {
+            "mountMs": 23.299999982118607,
+            "fps": 60.63028849308897,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.100000023841858,
+            "smoothJumpLatencyMs": 2544.2000000178814,
+            "dragLatencyMs": 195.89999997615814
+          },
+          {
+            "mountMs": 22.700000017881393,
+            "fps": 60.46913416161857,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.700000017881393,
+            "smoothJumpLatencyMs": 2771.399999976158,
+            "dragLatencyMs": 193.7000000178814
+          }
+        ]
+      }
+    },
+    "horizontal": {
+      "ours": {
+        "mountMs": 24.7,
+        "scrollFps": 60.5,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 14.8,
+        "smoothJumpLatencyMs": 46.8,
+        "dragLatencyMs": 191.5,
+        "samples": [
+          {
+            "mountMs": 21.5,
+            "fps": 60.523427887213344,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.5,
+            "smoothJumpLatencyMs": 45.79999998211861,
+            "dragLatencyMs": 192.7999999821186
+          },
+          {
+            "mountMs": 24.69999998807907,
+            "fps": 60.622210378934994,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.900000005960464,
+            "smoothJumpLatencyMs": 47,
+            "dragLatencyMs": 177.90000000596046
+          },
+          {
+            "mountMs": 30.69999998807907,
+            "fps": 60.43700604346136,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.800000011920929,
+            "smoothJumpLatencyMs": 46.79999998211861,
+            "dragLatencyMs": 191.5
+          }
+        ]
+      },
+      "tanstack": {
+        "mountMs": 28.6,
+        "scrollFps": 60.4,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 15.7,
+        "smoothJumpLatencyMs": 45.3,
+        "dragLatencyMs": 227.9,
+        "samples": [
+          {
+            "mountMs": 28.599999994039536,
+            "fps": 60.54557551539529,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 16.200000017881393,
+            "smoothJumpLatencyMs": 46.20000001788139,
+            "dragLatencyMs": 207.40000000596046
+          },
+          {
+            "mountMs": 30.80000001192093,
+            "fps": 60.414937758977494,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.5,
+            "smoothJumpLatencyMs": 43.5,
+            "dragLatencyMs": 228.40000000596046
+          },
+          {
+            "mountMs": 23.799999982118607,
+            "fps": 60.41694330126153,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.700000017881393,
+            "smoothJumpLatencyMs": 45.30000001192093,
+            "dragLatencyMs": 227.90000000596046
+          }
+        ]
+      },
+      "virtua": {
+        "mountMs": 24.3,
+        "scrollFps": 60.6,
+        "maxFrameMs": 16.8,
+        "slowFrames": 0,
+        "jumpLatencyMs": 15.5,
+        "smoothJumpLatencyMs": 2962.9,
+        "dragLatencyMs": 229.5,
+        "samples": [
+          {
+            "mountMs": 24.099999994039536,
+            "fps": 60.589919435021166,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.700000017881393,
+            "smoothJumpLatencyMs": 2895.5999999940395,
+            "dragLatencyMs": 227.59999999403954
+          },
+          {
+            "mountMs": 24.30000001192093,
+            "fps": 60.5959713664983,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 15.5,
+            "smoothJumpLatencyMs": 2962.9000000059605,
+            "dragLatencyMs": 230.59999999403954
+          },
+          {
+            "mountMs": 32.5,
+            "fps": 60.42897934837663,
+            "maxFrameMs": 16.800000000000182,
+            "slowFrames": 0,
+            "jumpLatencyMs": 14.900000005960464,
+            "smoothJumpLatencyMs": 3168.5,
+            "dragLatencyMs": 229.5
+          }
+        ]
+      }
+    }
+  }
+}

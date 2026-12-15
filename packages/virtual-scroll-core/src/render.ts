@@ -31,6 +31,12 @@ export interface VirtualScrollRenderModel<T = unknown> {
  *
  * Kept framework-neutral so geometry and accessibility do not drift between
  * the Vue components and the renderless adapters.
+ *
+ * Item positioning is intentionally left to the renderer's CSS: for
+ * transform-based lists the item element needs `position: absolute;
+ * inset-block-start: 0; inset-inline-start: 0` (as the adapter stylesheets
+ * supply), because `getItemStyle` only returns size, offset and transform
+ * declarations.
  */
 export function createRenderModel<T = unknown>(
   input: VirtualScrollRenderInput<T>,

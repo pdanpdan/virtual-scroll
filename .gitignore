@@ -20,6 +20,7 @@ TODO__*
 /AGENTS.md
 /improve/
 sitemap.xml
+/benchmarks/.cache
 
 # configurator output compiled by test:types
 packages/playground/tmp-generated

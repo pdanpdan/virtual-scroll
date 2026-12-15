@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Static comparison page - no virtual scroll involved.
 import { CONTENDERS_MEASURED_ON, OURS_RELEASED, OURS_VERSION, SIZES } from '#/lib/compare-sizes';
+import { normalizeHref } from '#/lib/url';
 
 type ContenderKey = 'ours' | 'vvs' | 'tanstack' | 'virtua' | 'vueuc' | 'vvsl' | 'vlist' | 'cerious';
 
@@ -109,6 +110,7 @@ const MAX_SCORE = FEATURES.reduce((total, feature) => total + feature.weight, 0)
 const SCORES = CONTENDERS.map((contender, column) =>
   MATRIX.reduce((score, feature) => score + feature.weight * (SUPPORT_POINTS[ feature.cells[ column ] ?? '' ] ?? 0), 0));
 
+const migrateHref = normalizeHref('/migrate');
 const columnOf = (key: ContenderKey) => CONTENDERS.findIndex((contender) => contender.key === key);
 const scoreFor = (key: ContenderKey) => SCORES[ columnOf(key) ] ?? 0;
 const percent = (score: number) => `${ Math.round((score / MAX_SCORE) * 100) }%`;
@@ -239,7 +241,13 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
           <li><code>@tanstack/virtual-core</code> - the core behind the <code>@tanstack/vue-virtual</code> row; virtual-core is not scored separately.</li>
           <li><code>virtua</code> - measured through its <code>virtua/vue</code> entry.</li>
           <li><code>vlist</code> - measured through <code>vlist/vue</code> over the vanilla core.</li>
+          <li><a href="https://github.com/NeXTs/Clusterize.js" target="_blank" rel="noopener" class="link">Clusterize.js</a> - vanilla JS that keeps chunks of table/list rows mounted instead of windowing a component tree; outside this Vue matrix.</li>
         </ul>
+        <p class="text-sm opacity-80 mt-3">
+          Switching from one of these?
+          <a :href="migrateHref" class="link link-primary font-semibold">Migration guides</a>
+          cover <code>@tanstack/virtual</code>, <code>vue-virtual-scroller</code> and <code>react-window</code>.
+        </p>
       </div>
     </div>
   </div>
@@ -501,6 +509,9 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
 
   <p class="text-xs opacity-70 mb-12 -mt-6">
     ✅ built-in &nbsp;•&nbsp; 🟠 partial, limited, or requires custom code &nbsp;•&nbsp; ❌ not supported
+    <br />
+    Runtime benchmarks (mount time, 100k-row scroll FPS and jump latency) live in the
+    <a href="https://github.com/pdanpdan/virtual-scroll/tree/main/benchmarks" target="_blank" rel="noopener" class="link link-primary">benchmarks folder</a>.
     <br />
     Feature score weights each feature by how much of a library it is - 3 an engine of its own, 2 a built-in
     subsystem, 1 table stakes - with ✅ counting full weight, 🟠 half and ❌ none, out of {{ MAX_SCORE }}.

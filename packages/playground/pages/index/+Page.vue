@@ -36,6 +36,45 @@ const heroStats = {
     </div>
   </div>
 
+  <section class="mb-8" aria-label="Why not TanStack Virtual">
+    <div class="card bg-base-300 border-2 border-secondary/30">
+      <div class="card-body p-4 @4xl:p-5">
+        <div class="flex flex-col @3xl:flex-row @3xl:items-start @3xl:justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-lg @4xl:text-xl font-black text-secondary">Why not <code>@tanstack/virtual</code>?</h2>
+            <p class="text-sm opacity-70 mt-1 max-w-4xl">
+              TanStack Virtual is the default choice across frameworks. Here is what this library adds on top of the same native-scroll container model:
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold shrink-0">
+            <a :href="compareHref" class="link link-primary">Full comparison</a>
+            <a :href="normalizeHref('/migrate/from-tanstack-virtual')" class="link link-primary">Migration guide</a>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 @3xl:grid-cols-3 gap-3">
+          <div class="rounded-box border border-base-content/10 bg-base-200 p-3">
+            <h3 class="font-bold text-sm">No 10M px ceiling</h3>
+            <p class="text-xs opacity-70 mt-1">
+              Automatic dual-coordinate scaling on element containers keeps lists past the browser's ~10,000,000 px limit working without manual clamping.
+            </p>
+          </div>
+          <div class="rounded-box border border-base-content/10 bg-base-200 p-3">
+            <h3 class="font-bold text-sm">Virtual scrollbars</h3>
+            <p class="text-xs opacity-70 mt-1">
+              Pointer-following scrollbars avoid native thumb-drag throttling on huge lists, and can be styled with CSS variables or replaced with your own markup.
+            </p>
+          </div>
+          <div class="rounded-box border border-base-content/10 bg-base-200 p-3">
+            <h3 class="font-bold text-sm">Hard cases built in</h3>
+            <p class="text-xs opacity-70 mt-1">
+              Real flow <code>&lt;table&gt;</code> rows, sticky headers that push, prepend scroll restoration and single-container masonry are part of the library, not userland workarounds.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <HomeShowcase />
 
   <section class="mb-12" aria-label="Hard problems solved">

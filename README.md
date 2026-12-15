@@ -9,6 +9,8 @@
 
 Framework-independent virtual scrolling: one zero-dependency TypeScript engine with first-class adapters for Vue 3, React, Solid, Svelte and Angular. Only the rows near the viewport are in the DOM, whether the list holds a hundred rows or ten million.
 
+**Maintained by Dan Popescu ([@pdanpdan](https://github.com/pdanpdan))** - former [Quasar Framework](https://quasar.dev/meet-the-team) core team member (UI components, directives and plugins).
+
 **Live examples and docs: [pdanpdan.github.io/virtual-scroll](https://pdanpdan.github.io/virtual-scroll/)** · [Configurator](https://pdanpdan.github.io/virtual-scroll/configurator/) · [Comparison](https://pdanpdan.github.io/virtual-scroll/compare/) · [AI/LLM context](https://pdanpdan.github.io/virtual-scroll/llms.txt)
 
 [![Virtual Scroll live demos: spreadsheet, git diff and masonry scrolling](https://pdanpdan.github.io/virtual-scroll/demo.gif)](https://pdanpdan.github.io/virtual-scroll/)
@@ -23,6 +25,18 @@ Framework-independent virtual scrolling: one zero-dependency TypeScript engine w
 - **Tested and typed end to end.** Strict TypeScript, 100% coverage gate across core and Vue, bundle-size and tree-shaking checks.
 
 See the [feature matrix and bundle sizes](https://pdanpdan.github.io/virtual-scroll/compare/) for the detailed comparison with Vue 3 virtualizers and other framework-agnostic engines.
+
+## Benchmarks
+
+A reproducible browser harness compares 100,000 rows against pinned `@tanstack/vue-virtual` and `virtua` versions across dynamic-height vertical, fixed-height vertical and horizontal scenarios (median of 3 runs; run with `pnpm --filter @pdanpdan/virtual-scroll-benchmarks bench`). Dynamic-height results:
+
+| Library | Mount (ms) | Scroll FPS | Jump (ms) | Smooth start (ms) | Drag (ms) |
+|---|---:|---:|---:|---:|---:|
+| `@pdanpdan/virtual-scroll-vue` | 30.8 | 60.5 | 14.6 | 44.7 | 193.4 |
+| `@tanstack/vue-virtual` | 26.1 | 60.4 | 16.2 | 42.5 | 204.5 |
+| `virtua` | 30.5 | 60.5 | 15.0 | 2598.5 | 181.2 |
+
+See [benchmarks/README.md](./benchmarks/README.md) for all scenarios, environment, methodology (headless for mount/FPS/jump, headed Chromium for native scrollbar drag) and `history.jsonl` trend tracking.
 
 ## Quick start
 
@@ -243,6 +257,7 @@ Example prompt for Cursor, Claude Code or Copilot:
 - **Documentation & Live Examples:** [https://pdanpdan.github.io/virtual-scroll/](https://pdanpdan.github.io/virtual-scroll/)
 - **Configurator / Code Generator:** [https://pdanpdan.github.io/virtual-scroll/configurator/](https://pdanpdan.github.io/virtual-scroll/configurator/)
 - **Comparison:** [https://pdanpdan.github.io/virtual-scroll/compare/](https://pdanpdan.github.io/virtual-scroll/compare/)
+- **Migration Guides:** [https://pdanpdan.github.io/virtual-scroll/migrate/](https://pdanpdan.github.io/virtual-scroll/migrate/)
 - **LLM Documentation:** [llms.txt](./packages/playground/public/llms.txt) ([web](https://pdanpdan.github.io/virtual-scroll/llms.txt))
 - **NPM Packages:** [core](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core), [Vue](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue), [React](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react), [Solid](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid), [Svelte](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte), [Angular](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)
 - **GitHub Repository:** [https://github.com/pdanpdan/virtual-scroll](https://github.com/pdanpdan/virtual-scroll)

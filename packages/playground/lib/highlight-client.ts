@@ -12,10 +12,25 @@ const LANGUAGE_LOADERS: Record<HighlightLang, () => Promise<unknown>> = {
 };
 
 let highlighterPromise: Promise<HighlighterCore> | undefined;
-const loadedLanguages = new Set<HighlightLang>();
+const languageLoads = new Map<HighlightLang, Promise<void>>();
 
 function isHighlightLang(lang: string): lang is HighlightLang {
   return lang in LANGUAGE_LOADERS;
+}
+
+function loadLanguage(highlighter: HighlighterCore, lang: HighlightLang): Promise<void> {
+  let pending = languageLoads.get(lang);
+  if (!pending) {
+    pending = Promise.resolve(LANGUAGE_LOADERS[ lang ]())
+      .then((language) => highlighter.loadLanguage(language as Parameters<HighlighterCore[ 'loadLanguage' ]>[ 0 ]))
+      .then(() => undefined)
+      .catch((error) => {
+        languageLoads.delete(lang);
+        throw error;
+      });
+    languageLoads.set(lang, pending);
+  }
+  return pending;
 }
 
 async function getHighlighter() {
@@ -56,10 +71,7 @@ export async function highlightClient(code: string, lang: string): Promise<strin
   const resolvedLang: HighlightLang = isHighlightLang(lang)
     ? lang
     : 'ts';
-  if (!loadedLanguages.has(resolvedLang)) {
-    await highlighter.loadLanguage(LANGUAGE_LOADERS[ resolvedLang ]() as Parameters<HighlighterCore[ 'loadLanguage' ]>[ 0 ]);
-    loadedLanguages.add(resolvedLang);
-  }
+  await loadLanguage(highlighter, resolvedLang);
   return highlighter.codeToHtml(code, {
     lang: resolvedLang,
     theme: 'css-variables',

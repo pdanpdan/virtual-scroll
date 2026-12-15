@@ -788,7 +788,9 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
         bullets: [
           '<code>createRenderModel</code> returns container, wrapper and item styles plus ARIA attributes.',
           'Use <code>snapshot.renderedItems</code> and the rendered dimensions to size and position the wrapper.',
+          'Item positioning CSS is yours: add <code>position: absolute; inset-block-start: 0; inset-inline-start: 0</code> to rendered items for transform-based lists (adapter stylesheets supply this rule). Table-flow rows are the exception.',
           'The same render model is used by the Vue, React, Solid, Svelte and Angular adapters.',
+          '<a href="/virtual-scroll/essential-vanilla-core/" class="link link-primary">Live Core / Vanilla TS example</a>',
         ],
         tone: 'source',
       },

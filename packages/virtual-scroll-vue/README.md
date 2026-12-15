@@ -221,7 +221,7 @@ Rows are positioned with `translateY()` (or `translateX()` / `translate()`) from
 - **Virtual scrollbars**: overlay bars that follow the pointer on lists of any size and look the same across browsers.
 - **Extensions**: RTL, snapping, sticky items, infinite loading, prepend restoration and coordinate scaling.
 - **Scroll container**: the component host, another element, or the browser `window`/`body`.
-- **SSR**: pre-render a range of rows on the server (see [SSR & Hydration](https://pdanpdan.github.io/virtual-scroll/docs/#ssr-support)).
+- **SSR**: pre-render a range of rows on the server (see [SSR & Hydration](https://pdanpdan.github.io/virtual-scroll/docs/api/#ssr-support)).
 - **Accessibility**: ARIA roles for lists, grids, trees, listboxes and menus.
 
 
@@ -292,7 +292,7 @@ the pure calculation helpers (`calculate*`), the DOM scroll helpers, the sizing 
 `@pdanpdan/virtual-scroll-vue/internal`; that entry also carries the masonry layout engine and its types,
 which the root entry never exported. Nothing there is covered by semver: shapes and signatures may
 change in any release, including a patch, and the source is the documentation. (`FenwickTree`, the structure the sizing layer builds on,
-is exported from the root; its methods are listed in the [API reference](https://pdanpdan.github.io/virtual-scroll/docs/#fenwick-tree).)
+is exported from the root; its methods are listed in the [API reference](https://pdanpdan.github.io/virtual-scroll/docs/api/#fenwick-tree).)
 
 ### `useVirtualScroll(props, extensions?)`
 

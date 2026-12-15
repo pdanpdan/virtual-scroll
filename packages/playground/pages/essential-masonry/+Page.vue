@@ -8,6 +8,7 @@ import { computed, inject, onBeforeUnmount, ref, watch } from 'vue';
 import CodeBlock from '#/components/CodeBlock.vue';
 import ExampleContainer from '#/components/ExampleContainer.vue';
 import ImplementationGuide from '#/components/ImplementationGuide.vue';
+import SandboxLinks from '#/components/SandboxLinks.vue';
 import ScrollStatus from '#/components/ScrollStatus.vue';
 import { createSeededRandom } from '#/lib/random';
 
@@ -216,6 +217,7 @@ function handleJump() {
 
     <template #example-controls>
       <div class="flex flex-wrap gap-4 items-center">
+        <SandboxLinks example="essential-masonry" />
         <label class="settings-item group">
           <span class="settings-label pe-4">Cards</span>
           <input

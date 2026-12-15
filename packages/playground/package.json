@@ -29,6 +29,7 @@
     "@vitejs/plugin-vue": "catalog:",
     "daisyui": "catalog:",
     "esbuild": "catalog:",
+    "lz-string": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"

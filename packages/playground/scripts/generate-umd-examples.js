@@ -10,6 +10,8 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import LZString from 'lz-string';
+
 /**
  * Configuration and Paths
  *
@@ -55,6 +57,15 @@ const RELEVANT_PAGES = [
   'feature-sticky-sections',
   'pattern-chat',
   'pattern-table',
+  'pattern-spreadsheet',
+  'essential-masonry',
+];
+
+const SANDBOX_PAGES = [
+  'essential-vertical-dynamic',
+  'pattern-spreadsheet',
+  'pattern-chat',
+  'essential-masonry',
 ];
 
 // Clean and recreate output directory
@@ -174,7 +185,7 @@ const baseHtml = `<!DOCTYPE html>
   <!-- Application Logic -->
   <script>
     const { createApp, ref, computed } = Vue;
-    const { VirtualScroll } = window.VirtualScroll;
+    const { VirtualScroll, VirtualScrollMasonry } = window.VirtualScroll;
 
     createApp({
       setup() {
@@ -215,6 +226,7 @@ const baseHtml = `<!DOCTYPE html>
       }
     })
     .component('virtual-scroll', VirtualScroll)
+    .component('virtual-scroll-masonry', VirtualScrollMasonry)
     .mount('#app');
   </script>
 </body>
@@ -536,6 +548,99 @@ const pageConfigs = {
       </div>
     `,
   },
+  'pattern-spreadsheet': {
+    direction: 'both',
+    content: `
+    <virtual-scroll
+      ref="vs"
+      virtual-scrollbar
+      class="flex-1"
+      direction="both"
+      :items="items"
+      :item-size="itemSize"
+      :column-count="columnCount"
+      :column-width="columnSize"
+      :sticky-indices="stickyIndices"
+      @scroll="onScroll"
+    >
+      <template #item="{ index, columnRange }">
+        <div v-if="columnRange" class="flex h-full">
+          <div
+            v-for="col in (columnRange.end - columnRange.start)"
+            :key="col"
+            class="grid-cell shrink-0 font-mono"
+            :class="{ 'font-bold bg-base-300': index === 0 || columnRange.start + col - 1 === 0 }"
+            :style="{
+              width: columnSize + 'px',
+              height: itemSize + 'px',
+              position: columnRange.start + col - 1 === 0 ? 'sticky' : undefined,
+              insetInlineStart: columnRange.start + col - 1 === 0 ? '0' : undefined,
+              zIndex: index === 0 || columnRange.start + col - 1 === 0 ? 2 : undefined,
+            }"
+          >
+            {{ cellText(index, columnRange.start + col - 1) }}
+          </div>
+        </div>
+      </template>
+    </virtual-scroll>
+    `,
+    logic: `
+        itemCount.value = 1000;
+        itemSize.value = 35;
+        const columnCount = 1001;
+        const columnSize = 100;
+        const stickyIndices = [0];
+        const colLabel = (index) => {
+          let label = '';
+          let i = index - 1;
+          while (i >= 0) {
+            label = String.fromCharCode(65 + (i % 26)) + label;
+            i = Math.floor(i / 26) - 1;
+          }
+          return label;
+        };
+        const cellText = (row, col) => {
+          if (row === 0 && col === 0) return '';
+          if (row === 0) return colLabel(col);
+          if (col === 0) return row;
+          return 'R' + row + 'C' + col;
+        };
+    `,
+    expose: 'columnCount, columnSize, stickyIndices, cellText',
+  },
+  'essential-masonry': {
+    content: `
+    <virtual-scroll-masonry
+      ref="vs"
+      virtual-scrollbar
+      class="flex-1"
+      :items="cards"
+      :item-height="cardHeight"
+      :target-column-width="240"
+      :gap="12"
+      @scroll="onScroll"
+    >
+      <template #item="{ item, index }">
+        <div
+          class="p-3 rounded-box border border-base-content/10 shadow-sm font-bold text-xs"
+          :style="{ height: cardHeight(item) + 'px', backgroundColor: 'hsl(' + item.hue + ', 55%, 78%)' }"
+        >
+          Card #{{ index }}
+        </div>
+      </template>
+    </virtual-scroll-masonry>
+    `,
+    logic: `
+        itemCount.value = 200;
+        const cards = computed(() => Array.from({ length: itemCount.value }, (_, i) => ({
+          id: i,
+          hue: (i * 137.5) % 360,
+          lines: 2 + (i % 4),
+        })));
+        const cardHeight = (item) => 48 + (item?.lines ?? 2) * 28;
+    `,
+    expose: 'cards, cardHeight',
+  },
 };
 
 const links = [];
@@ -579,11 +684,11 @@ pages.forEach((page) => {
     extraStyle: '',
   };
 
-  const direction = page.includes('grid')
+  const direction = pageConfig.direction ?? (page.includes('grid')
     ? 'both'
     : page.includes('horizontal')
       ? 'horizontal'
-      : 'vertical';
+      : 'vertical');
 
   const html = baseHtml
     .replace(reReplaceTitle, title)
@@ -656,6 +761,42 @@ const indexHtml = `<!DOCTYPE html>
 </html>`;
 
 writeFileSync(join(OUTPUT_DIR, 'index.html'), cleanHtml(indexHtml));
+
+/**
+ * Sandbox examples (CodeSandbox / StackBlitz)
+ * Precompute the compressed CodeSandbox define payload and keep the standalone
+ * HTML for StackBlitz in one generated module imported by pattern pages.
+ */
+const sandboxExamples = {};
+for (const page of SANDBOX_PAGES) {
+  const html = readFileSync(join(OUTPUT_DIR, `${ page }.html`), 'utf8');
+  const link = links.find((entry) => entry.href === `${ page }.html`);
+  if (!link) {
+    continue;
+  }
+  sandboxExamples[ page ] = {
+    title: `${ link.title } - Virtual Scroll`,
+    description: link.description,
+    codeSandboxParameters: LZString.compressToBase64(JSON.stringify({
+      files: {
+        'index.html': { content: html },
+      },
+    })),
+    html,
+  };
+}
+const sandboxModule = `/* eslint-disable style/comma-dangle, style/quote-props, style/quotes -- generated JSON literals */
+// Generated by scripts/generate-umd-examples.js - do not edit by hand.
+export interface SandboxExample {
+  title: string;
+  description: string;
+  codeSandboxParameters: string;
+  html: string;
+}
+
+export const SANDBOX_EXAMPLES = ${ JSON.stringify(sandboxExamples, null, 2) } as const satisfies Record<string, SandboxExample>;
+`;
+writeFileSync(join(PLAYGROUND_DIR, 'lib', 'sandbox-examples.ts'), sandboxModule);
 
 /**
  * Console Output

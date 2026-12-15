@@ -9,24 +9,24 @@ const PAGES_DIR = path.resolve(__dirname, '../pages');
 const OUTPUT_FILE = path.resolve(__dirname, '../public/sitemap.xml');
 const BASE_URL = 'https://pdanpdan.github.io/virtual-scroll';
 
-function getPages(dir) {
+function getPages(dir, prefix = '') {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   const pages = [];
 
   for (const entry of entries) {
-    if (entry.isDirectory()) {
-      const fullPath = path.join(dir, entry.name);
-      const hasPage = fs.existsSync(path.join(fullPath, '+Page.vue'));
-
-      if (hasPage) {
-        const route = entry.name === 'index'
-          ? ''
-          : entry.name;
-        pages.push(route
-          ? `${ route }/`
-          : '');
-      }
+    if (!entry.isDirectory()) {
+      continue;
     }
+    const fullPath = path.join(dir, entry.name);
+    const hasPage = fs.existsSync(path.join(fullPath, '+Page.vue'));
+    const route = entry.name === 'index'
+      ? prefix
+      : `${ prefix }${ entry.name }/`;
+
+    if (hasPage) {
+      pages.push(route);
+    }
+    pages.push(...getPages(fullPath, route));
   }
 
   return pages;

@@ -307,7 +307,11 @@ By default cards must render at the height `itemHeight` returns; with `measuredH
 ## Links
 
 - [Shared guide (llms.txt)](https://pdanpdan.github.io/virtual-scroll/llms.txt)
-- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Components & Props](https://pdanpdan.github.io/virtual-scroll/docs/components/)
+- [Headless & Extensions](https://pdanpdan.github.io/virtual-scroll/docs/headless/)
+- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/api/)
+- [Sizing & Performance](https://pdanpdan.github.io/virtual-scroll/docs/sizing-performance/)
+- [Migration Guides](https://pdanpdan.github.io/virtual-scroll/migrate/)
 - [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
 - [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue)
 - [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)

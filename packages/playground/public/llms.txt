@@ -36,7 +36,7 @@ The Vue adapter additionally exposes raw `.vue` SFCs and a lean `@pdanpdan/virtu
 - `VirtualScrollMasonry` `itemHeight(item, index, columnWidth)` must be deterministic and pure; reserve media space so rendered card height matches what it returns. Use `measuredHeights` if cards must size to their own content.
 - `flowTable` rows must contain the same number of cells in every row and use valid `<tr>`/cell structure.
 - Keep row state in the data model; recycled rows are reused while scrolling, so rendering must be idempotent. Reserve media dimensions (`aspect-ratio`), avoid native `loading="lazy"`, and bound offscreen prefetch.
-- Use the props, events and methods listed in this guide or the official [API Reference](https://pdanpdan.github.io/virtual-scroll/docs/).
+- Use the props, events and methods listed in this guide or the official docs: [Components & Props](https://pdanpdan.github.io/virtual-scroll/docs/components/) and [API Reference](https://pdanpdan.github.io/virtual-scroll/docs/api/).
 
 ## Core features
 
@@ -58,7 +58,7 @@ The Vue adapter additionally exposes raw `.vue` SFCs and a lean `@pdanpdan/virtu
 
 ## Shared API highlights
 
-These are the most-used shared props. All adapters accept the same engine props (framework naming conventions apply); the [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/) has the complete tables.
+These are the most-used shared props. All adapters accept the same engine props (framework naming conventions apply); the [Components & Props](https://pdanpdan.github.io/virtual-scroll/docs/components/#props) and [API Reference](https://pdanpdan.github.io/virtual-scroll/docs/api/) pages have the complete tables.
 
 | Prop | Type / default | Notes |
 |---|---|---|
@@ -119,7 +119,14 @@ Live examples and demos (all framework-agnostic concepts):
 ## Links
 
 - [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
-- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Getting Started](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Components & Props](https://pdanpdan.github.io/virtual-scroll/docs/components/)
+- [Headless & Extensions](https://pdanpdan.github.io/virtual-scroll/docs/headless/)
+- [API Reference](https://pdanpdan.github.io/virtual-scroll/docs/api/)
+- [Sizing & Performance](https://pdanpdan.github.io/virtual-scroll/docs/sizing-performance/)
+- [Migration Guides](https://pdanpdan.github.io/virtual-scroll/migrate/)
+- [Core / Vanilla TS example](https://pdanpdan.github.io/virtual-scroll/essential-vanilla-core/)
+- [Benchmarks](https://github.com/pdanpdan/virtual-scroll/tree/main/benchmarks)
 - [Configurator / Code Generator](https://pdanpdan.github.io/virtual-scroll/configurator/)
 - [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)
 - NPM packages: [core](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core), [vue](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-vue), [react](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-react), [solid](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-solid), [svelte](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-svelte), [angular](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-angular)

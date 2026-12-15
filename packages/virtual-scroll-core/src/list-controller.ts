@@ -712,6 +712,16 @@ function buildController<T>(
         style.columnGap = `${ value.columnGap }px`;
       }
     }
+    // Adapters without a stylesheet (React, Solid, Svelte, Angular) rely on
+    // inline styles for the item box; Vue ships the same rules in its CSS.
+    style.display ??= 'grid';
+    style.boxSizing ??= 'border-box';
+    style.willChange ??= 'transform';
+    if (isHydrated.value) {
+      style.position = 'absolute';
+      style.insetBlockStart ??= 0;
+      style.insetInlineStart ??= 0;
+    }
     if (item.index === keyboard.activeIndex.value) {
       style.outline = '2px solid currentColor';
       style.outlineOffset = '-2px';

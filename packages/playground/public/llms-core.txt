@@ -92,11 +92,16 @@ The core does not create DOM. Your render layer must:
 - Use `createVirtualScroll`, `engine.mount()`, `engine.subscribe(...)`, `engine.getSnapshot()` and `engine.updateProps(...)`; the core does not create a component or DOM structure for you.
 - Pass built-in extension factories explicitly when you need RTL, scaling, sticky, snapping, infinite loading, prepend restoration or snapshots.
 - Keep render output idempotent and avoid stale state in recycled rows.
+- `createRenderModel()` supplies container/wrapper styles, ARIA attributes and item size/offset/transform styles, but not item positioning: give rendered item elements `position: absolute; inset-block-start: 0; inset-inline-start: 0` (the rule adapter stylesheets apply) when using transform-based positioning. Table-flow rows are the exception.
 
 ## Links
 
 - [Shared guide (llms.txt)](https://pdanpdan.github.io/virtual-scroll/llms.txt)
-- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/)
+- [Live Core / Vanilla TS example](https://pdanpdan.github.io/virtual-scroll/essential-vanilla-core/)
+- [Components & Props](https://pdanpdan.github.io/virtual-scroll/docs/components/)
+- [Headless & Extensions](https://pdanpdan.github.io/virtual-scroll/docs/headless/)
+- [Sizing & Performance](https://pdanpdan.github.io/virtual-scroll/docs/sizing-performance/)
+- [Full API Reference](https://pdanpdan.github.io/virtual-scroll/docs/api/)
 - [Documentation & Examples](https://pdanpdan.github.io/virtual-scroll/)
 - [NPM Package](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
 - [GitHub Repository](https://github.com/pdanpdan/virtual-scroll)
