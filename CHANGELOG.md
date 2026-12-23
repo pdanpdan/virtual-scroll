@@ -2,6 +2,21 @@
 
 All notable changes to the library packages are documented in this file.
 
+## [3.0.0](https://github.com/pdanpdan/virtual-scroll/compare/v2.5.0...v3.0.0) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* **svelte:** `@pdanpdan/virtual-scroll-svelte` now requires Svelte 5. Slots and `on:` events are replaced by snippets and callback props (`onScroll`, `onVisibleRangeChange`, `onLoad`, `onItemActivate`); the `header`/`footer` value props are renamed to `headerContent`/`footerContent`.
+
+### Features
+
+* **svelte:** migrate adapter to Svelte 5 runes and snippets ([42941ea](https://github.com/pdanpdan/virtual-scroll/commit/42941eac3dab0152cfa1dbca72274063f5a95633))
+
+### Bug Fixes
+
+* **angular:** wire bound extensions during init ([2045e9c](https://github.com/pdanpdan/virtual-scroll/commit/2045e9c4a8fc27bc31082cc9ea21aee9662da916))
+* **svelte:** render flow table spacer heights ([313dfb1](https://github.com/pdanpdan/virtual-scroll/commit/313dfb1fad0e358d3aed53d3c649bc87053f9dc2))
+
 ## [2.5.0](https://github.com/pdanpdan/virtual-scroll/compare/v2.4.1...v2.5.0) (2026-12-15)
 
 ### Bug Fixes
