@@ -27,9 +27,10 @@ const {
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>
-          RTL, snapping, sticky items, infinite loading, scroll snapshots and coordinate scaling are extensions: each
-          one hooks into the scroll lifecycle, so a list includes only the behavior it configures. Custom extensions
-          use the same interface.
+          Adapter components wire the built-in extensions automatically; extensions are only needed for custom
+          behavior or when using the headless engine directly. RTL, snapping, sticky items, infinite loading, scroll
+          snapshots and coordinate scaling are extensions: each one hooks into the scroll lifecycle, so a list
+          includes only the behavior it configures. Custom extensions use the same interface.
         </p>
       </div>
 
@@ -162,7 +163,7 @@ scrollToIndex
                 <tr>
                   <td><code class="docs-prop-name">totalWidth</code> / <code class="docs-prop-name">totalHeight</code></td>
                   <td><code>Ref&lt;number&gt;</code></td>
-                  <td>Calculated total size of the scrollable content area (DU).</td>
+                  <td>Calculated total size of the scrollable content area (VU).</td>
                 </tr>
                 <tr id="rendered-dimensions">
                   <td><code class="docs-prop-name">renderedWidth</code> / <code class="docs-prop-name">renderedHeight</code></td>
@@ -195,21 +196,6 @@ scrollToIndex
                   <td>Inline-start/block-start padding of the scroll container (DU), used to align the virtual scrollbar overlay with the scrollport.</td>
                 </tr>
                 <tr>
-                  <td><code class="docs-prop-name">activeIndex</code></td>
-                  <td><code>Ref&lt;number&gt;</code></td>
-                  <td>Index of the item tracked by keyboard navigation, <code>-1</code> when none.</td>
-                </tr>
-                <tr>
-                  <td><a :href="docsAnchorHref('method-setactiveindex')" class="link font-bold text-secondary">setActiveIndex</a></td>
-                  <td><code>Function</code></td>
-                  <td>Sets (<code>null</code> clears) the active item without scrolling, so a click or an external selection can be synced in.</td>
-                </tr>
-                <tr>
-                  <td><a :href="docsAnchorHref('method-handleitemactivate')" class="link font-bold text-secondary">handleItemActivate</a></td>
-                  <td><code>Function</code></td>
-                  <td>Marks an item active and calls <code>onActivate</code> (emits <code>itemActivate</code> on the component).</td>
-                </tr>
-                <tr>
                   <td><a :href="docsAnchorHref('method-scrolltoindex')" class="link font-bold text-secondary">scrollToIndex</a></td>
                   <td><code>Function</code></td>
                   <td>Programmatic scroll to a specific index. End-anchored scrolls re-clamp while settling measurements move the real end, so a first jump to the end lands flush on dynamic lists.</td>
@@ -238,11 +224,6 @@ scrollToIndex
                   <td><a :href="docsAnchorHref('method-refresh')" class="link font-bold text-secondary">refresh</a></td>
                   <td><code>Function</code></td>
                   <td>Resets all measurements and state.</td>
-                </tr>
-                <tr>
-                  <td><a :href="docsAnchorHref('method-remeasureitem')" class="link font-bold text-secondary">remeasureItem</a></td>
-                  <td><code>Function</code></td>
-                  <td>Re-read the size of one rendered item from its element.</td>
                 </tr>
                 <tr>
                   <td><a :href="docsAnchorHref('method-updateitemsize')" class="link font-bold text-secondary">updateItemSize</a></td>
@@ -698,14 +679,23 @@ const {
   handleItemActivate
 } = useVirtualScrollKeyboard({
   props,
+  virtualScrollProps,
   scrollDetails,
+  isRtl,
   scrollToIndex: (row, col, opt) => { /* ... */ },
   scrollToOffset: (x, y, opt) => { /* ... */ },
   stopProgrammaticScroll: () => { /* ... */ },
+  getRowHeight,
+  getColumnWidth,
+  getRowOffset,
+  getColumnOffset,
+  getItemOffset,
+  getItemSize,
+  getRowIndexAt,
+  getColumnIndexAt,
   getLoadingSlotSize: () => loadingEl?.offsetHeight ?? 0, // optional
   activationMode: 'viewport', // 'viewport' (default) | 'item' - a ref or getter is accepted
   onActivate: (index) => { /* ... */ }, // Enter/Space, or handleItemActivate
-  // ... resolvers
 });"
           />
 
@@ -717,11 +707,13 @@ const {
           <div class="prose prose-sm max-w-none mb-6 text-base-content/80">
             <p>Accepts an <code>UseVirtualScrollKeyboardOptions</code> object.</p>
             <ul class="list-disc ps-5 space-y-1">
+              <li><code>props</code> (required): the list props (plain object, ref or getter). <code>virtualScrollProps</code> (required) is a <code>Ref</code> carrying the resolved props used for bounds, axis and column count; <code>isRtl</code> (required) is the <code>Ref&lt;boolean&gt;</code> direction flag.</li>
+              <li><code>getRowHeight</code>, <code>getColumnWidth</code>, <code>getRowOffset</code>, <code>getColumnOffset</code>, <code>getItemOffset</code>, <code>getItemSize</code>, <code>getRowIndexAt</code> and <code>getColumnIndexAt</code> (required): sizing, offset and index resolvers.</li>
               <li><a :href="docsAnchorHref('method-scrolltooffset')" class="link font-bold text-secondary">scrollToOffset</a>: Scrolls to a pixel position. For the <code>End</code> key the composable requests extra range (<code>endExtraX</code> / <code>endExtraY</code> options) so the scroll clamp extends past the virtual content (the loading slot below the items).</li>
-              <li><code>getLoadingSlotSize</code> (optional): Height of the loading slot. When provided, <code>End</code> includes it in the target so the last item plus the slot fit in the viewport.</li>
+              <li><code>getLoadingSlotSize</code> (optional, <code>() =&gt; number</code>): Height of the loading slot. When provided, <code>End</code> includes it in the target so the last item plus the slot fit in the viewport.</li>
               <li><code>activationMode</code> (optional, accepts a ref or getter): <code>'viewport'</code> (default) scrolls the viewport only and tracks no active item; <code>'item'</code> moves a roving active item and exposes it through <code>activeIndex</code>/<code>isActive</code>/<code>aria-activedescendant</code>. The component derives it from the container role - see <a :href="docsAnchorHref('props')" class="link link-primary">keyboardActivation</a>.</li>
               <li><code>onActivate</code> (optional): Called with the item index when the active item is activated - <code>Enter</code>/<code>Space</code> on the container, or an explicit <code><a :href="docsAnchorHref('method-handleitemactivate')" class="link link-primary">handleItemActivate</a></code> call. Never called in <code>'viewport'</code> mode.</li>
-              <li>The engine handles it drives - <code>props</code>, <code>scrollDetails</code>, <code><a :href="docsAnchorHref('method-scrolltoindex')" class="link link-primary">scrollToIndex</a></code>, <code><a :href="docsAnchorHref('method-stopprogrammaticscroll')" class="link link-primary">stopProgrammaticScroll</a></code> and the index/offset resolvers (<code><a :href="docsAnchorHref('method-getrowheight')" class="link link-primary">getRowHeight</a></code>, <code><a :href="docsAnchorHref('method-getrowoffset')" class="link link-primary">getRowOffset</a></code>, <code><a :href="docsAnchorHref('method-getitemoffset')" class="link link-primary">getItemOffset</a></code>, <code><a :href="docsAnchorHref('method-getitemsize')" class="link link-primary">getItemSize</a></code>, <code><a :href="docsAnchorHref('method-getrowindexat')" class="link link-primary">getRowIndexAt</a></code>, <code><a :href="docsAnchorHref('method-getcolindexat')" class="link link-primary">getColumnIndexAt</a></code>, etc.) - are the ones documented under <a href="#use-virtual-scroll" class="link link-primary">useVirtualScroll</a>.</li>
+              <li>The engine handles it drives - <code>props</code>, <code>scrollDetails</code>, <code><a :href="docsAnchorHref('method-scrolltoindex')" class="link link-primary">scrollToIndex</a></code>, <code><a :href="docsAnchorHref('method-stopprogrammaticscroll')" class="link link-primary">stopProgrammaticScroll</a></code> and the index/offset resolvers listed above - are the ones documented under <a href="#use-virtual-scroll" class="link link-primary">useVirtualScroll</a>.</li>
             </ul>
           </div>
 
@@ -881,11 +873,13 @@ const { setItemRef } = useVirtualScrollObservers({
         <div class="docs-alert mb-10">
           <h4 class="font-bold mb-2">Shared snapshot and methods</h4>
           <p class="opacity-90">
-            The headless {{ docs.headless.kind }} exposes the same snapshot fields and engine methods documented in
-            the shared <a :href="docsAnchorHref('api-reference')" class="link link-primary">API Reference</a>:
-            <code>renderedItems</code>, <code>scrollDetails</code>, <code>columnRange</code>,
-            <code>totalHeight</code>, <code>scrollToIndex</code>, <code>scrollToOffset</code> and the sizing/ARIA
-            resolvers. Detailed adapter helpers and examples are also available in the
+            Snapshot fields such as <code>renderedItems</code>, <code>scrollDetails</code>,
+            <code>columnRange</code> and <code>totalHeight</code> live on the snapshot (or on the object returned
+            by the React hook). Imperative methods and sizing resolvers such as <code>scrollToIndex</code>,
+            <code>scrollToOffset</code> and the ARIA getters live on <code>.engine</code>, not directly on the
+            hook or store return. See the shared
+            <a :href="docsAnchorHref('api-reference')" class="link link-primary">API Reference</a>; detailed
+            adapter helpers and examples are also in the
             <a :href="docs.llms" target="_blank" rel="noopener" class="link link-primary">{{ docs.label }} compact reference</a>.
           </p>
         </div>
@@ -920,6 +914,7 @@ const { setItemRef } = useVirtualScrollObservers({
           code="interface VirtualScrollExtension<T> {
   name: string;
   onInit?(ctx: ExtensionContext<T>): void;
+  includeIndices?(ctx: ExtensionContext<T>): number[];
   onScroll?(ctx: ExtensionContext<T>, event: Event): void;
   onScrollEnd?(ctx: ExtensionContext<T>): void;
   // Post-processes the rendered window; must return the items to render.
@@ -1042,7 +1037,7 @@ const { setItemRef } = useVirtualScrollObservers({
         </h3>
         <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
           <p>
-            Sticky rows and columns, driven by the <code>stickyIndices</code>, <code>stickyHeader</code> and <code>stickyFooter</code> props. The extension owns the pinning: it keeps the nearest sticky item above the window rendered through <code>includeIndices</code> and computes <code>isStickyActive</code>/<code>stickyOffset</code> for the items in view. Without it, <code>stickyIndices</code> still reserves the layout offsets but nothing pins.
+            Sticky rows and columns. Adapter components drive it from the <code>stickyIndices</code>, <code>stickyHeader</code> and <code>stickyFooter</code> props; core headless callers pass <code>stickyIndices</code>, <code>stickyStart</code> and <code>stickyEnd</code>. The extension owns the pinning: it keeps the nearest sticky item above the window rendered through <code>includeIndices</code> and computes <code>isStickyActive</code>/<code>stickyOffset</code> for the items in view. Without it, <code>stickyIndices</code> still adjusts scroll-to-index targeting while <code>stickyStart</code>/<code>stickyEnd</code> reserve layout offsets, but nothing pins.
           </p>
         </div>
 

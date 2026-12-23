@@ -40,8 +40,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Bidirectional Scrolling</h4>
-              <p class="docs-feature-card-description">Virtualize rows and columns together, for grids that scroll both ways.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('core-configuration')" class="link">Bidirectional Scrolling</a>
+              </h4>
+              <p class="docs-feature-card-description">Virtualize rows and columns together with <code>direction="both"</code> and <code>columnCount</code>.</p>
             </div>
           </div>
         </div>
@@ -49,8 +51,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Dynamic Item Sizes</h4>
-              <p class="docs-feature-card-description">Rows re-measure automatically when their content changes.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('sizing-guide')" class="link">Dynamic Item Sizes</a>
+              </h4>
+              <p class="docs-feature-card-description">Omit <code>itemSize</code> (or pass <code>null</code>) and mounted rows are measured with <code>ResizeObserver</code>.</p>
             </div>
           </div>
         </div>
@@ -58,8 +62,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">RTL Support</h4>
-              <p class="docs-feature-card-description">Detects RTL from the container and keeps horizontal positions correct.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('core-configuration')" class="link">RTL Support</a>
+              </h4>
+              <p class="docs-feature-card-description">Detects RTL from the container automatically and keeps horizontal offsets correct.</p>
             </div>
           </div>
         </div>
@@ -67,8 +73,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Native Window Scroll</h4>
-              <p class="docs-feature-card-description">Use the browser window/body as the scroll container.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('core-configuration')" class="link">Native Window Scroll</a>
+              </h4>
+              <p class="docs-feature-card-description">Pass <code>container="window"</code> to use the browser window/body as the scroll container.</p>
             </div>
           </div>
         </div>
@@ -76,8 +84,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Sticky Headers/Footers</h4>
-              <p class="docs-feature-card-description">Headers and footers that stick and push each other, for grouped and sectioned lists.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('features-behavior')" class="link">Sticky Headers/Footers</a>
+              </h4>
+              <p class="docs-feature-card-description"><code>stickyHeader</code>, <code>stickyFooter</code> and <code>stickyIndices</code> pin headers and section rows, pushing each other out.</p>
             </div>
           </div>
         </div>
@@ -85,8 +95,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Scroll Restoration</h4>
-              <p class="docs-feature-card-description">Keeps the view in place when items are prepended - chat and live logs.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('features-behavior')" class="link">Scroll Restoration</a>
+              </h4>
+              <p class="docs-feature-card-description"><code>restoreScrollOnPrepend</code> keeps the view in place when items are prepended - chat and live logs.</p>
             </div>
           </div>
         </div>
@@ -94,8 +106,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">SSR & Hydration</h4>
-              <p class="docs-feature-card-description">Pre-renders a range on the server and hydrates it in place.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('ssr-support')" class="link">SSR &amp; Hydration</a>
+              </h4>
+              <p class="docs-feature-card-description"><code>ssrRange</code> pre-renders a static range on the server and hydrates it in place.</p>
             </div>
           </div>
         </div>
@@ -103,8 +117,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Massive List Support</h4>
-              <p class="docs-feature-card-description">Goes past the browser's ~10M px size limit, except with window/body containers.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('performance')" class="link">Massive List Support</a>
+              </h4>
+              <p class="docs-feature-card-description">Coordinate scaling handles content past the browser's ~10M px limit, except with window/body containers.</p>
             </div>
           </div>
         </div>
@@ -112,8 +128,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Virtual Scrollbars</h4>
-              <p class="docs-feature-card-description">Overlay scrollbars that follow the pointer on lists of any size; restyle them with CSS variables or replace them with your own markup.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('virtual-scrollbar')" class="link">Virtual Scrollbars</a>
+              </h4>
+              <p class="docs-feature-card-description">Set <code>virtualScrollbar</code> or use <code>VirtualScrollbar</code>; restyle with <code>--vs-scrollbar-*</code> variables or replace with your own markup.</p>
             </div>
           </div>
         </div>
@@ -121,8 +139,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Scroll Snapping</h4>
-              <p class="docs-feature-card-description">Aligns to the start, center or end of an item when scrolling stops.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('core-configuration')" class="link">Scroll Snapping</a>
+              </h4>
+              <p class="docs-feature-card-description"><code>snap</code> (<code>"start"</code>, <code>"center"</code>, <code>"end"</code> or <code>"next"</code>) aligns items when scrolling stops.</p>
             </div>
           </div>
         </div>
@@ -130,8 +150,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Circular Sizing Patterns</h4>
-              <p class="docs-feature-card-description">Pass arrays to define repeating size patterns for items or columns.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('sizing-guide')" class="link">Circular Sizing Patterns</a>
+              </h4>
+              <p class="docs-feature-card-description">Pass an array to <code>itemSize</code> or <code>columnWidth</code> to repeat size patterns.</p>
             </div>
           </div>
         </div>
@@ -139,8 +161,10 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
           <div class="docs-feature-card-body">
             <div class="docs-feature-card-icon">✓</div>
             <div>
-              <h4 class="docs-feature-card-title">Masonry Layout</h4>
-              <p class="docs-feature-card-description">Masonry columns in a single scroll container: heights from the model; only visible cards are mounted.</p>
+              <h4 class="docs-feature-card-title">
+                <a :href="docsAnchorHref('virtual-scroll-masonry')" class="link">Masonry Layout</a>
+              </h4>
+              <p class="docs-feature-card-description"><code>VirtualScrollMasonry</code> lays out cards from <code>itemHeight</code> or <code>measuredHeights</code> in one scroll container.</p>
             </div>
           </div>
         </div>
@@ -157,8 +181,7 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
       <div class="prose prose-sm @4xl:prose-md max-w-none">
         <p>
           Install the package for the framework selected at the top of the page, or
-          <code>@pdanpdan/virtual-scroll-core</code> for vanilla TypeScript. The same selection drives every example,
-          component surface and headless API below.
+          <code>@pdanpdan/virtual-scroll-core</code> for vanilla TypeScript.
         </p>
       </div>
       <CodeBlock
@@ -230,7 +253,7 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
       <div class="prose prose-sm @4xl:prose-md max-w-none mt-4">
         <p>
           Every adapter exposes the same engine features: lists and grids, the table component with flow mode and
-          column pinning, masonry, keyboard navigation, extensions, the table/masonry virtual scrollbars, and a
+          fixed column widths, masonry, keyboard navigation, extensions, the table/masonry virtual scrollbars, and a
           standalone scrollbar component. Table and masonry are separate components in each package; the list
           component uses the rendering surface documented under
           <a :href="docsAnchorHref('slots')" class="link link-primary font-semibold">Rendering Surfaces</a>.
@@ -247,8 +270,8 @@ const { docs, docsAnchorHref, docsFramework, frameworkRows, wedgeLinks } = useDo
       </h2>
       <p class="text-sm opacity-70 mb-4">
         Adapters expose a compiled component plus a headless API (hook, signal, store or engine). Vue additionally
-        ships raw <code>.vue</code> SFCs and a UMD bundle; the other adapters expose a <code>/source</code> TypeScript
-        entry. The cards below follow the selected framework.
+        ships raw <code>.vue</code> SFCs and a UMD bundle, Svelte exports raw <code>.svelte</code> files, and the
+        other adapters expose a <code>/source</code> TypeScript entry.
       </p>
       <div class="docs-usage-grid">
         <div

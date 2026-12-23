@@ -77,7 +77,7 @@ import { normalizeHref } from '#/lib/url';
         </table>
       </div>
       <p class="text-sm opacity-80 mt-4">
-        <strong>Styles:</strong> the React adapter needs no stylesheet import - layout and scrollbar rules are applied inline. Set the
+        <strong>Styles:</strong> the React adapter needs no stylesheet import - layout styles are applied inline, and scrollbar/table rules are injected at runtime as <code>&lt;style&gt;</code> tags. Set the
         container size with <code>style</code> (for example <code>blockSize: 384</code>) and give each row its owned height.
       </p>
     </section>

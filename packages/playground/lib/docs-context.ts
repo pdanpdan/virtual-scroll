@@ -177,7 +177,12 @@ export function useDocsContext() {
 
   function methodBadge(label: string) {
     if (isVue.value) {
-      return label;
+      return label === 'component'
+        ? 'Component'
+        : label;
+    }
+    if (label === 'component') {
+      return 'Component / controller';
     }
     return label === 'useVirtualScroll'
       ? docs.value.methods.badgeMain

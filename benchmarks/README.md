@@ -3,9 +3,9 @@
 Measures 100,000 rows in Chromium against pinned baseline libraries, across three scenarios:
 dynamic-height vertical, fixed-height vertical, and fixed-width horizontal rows.
 
-## Latest results
+## Captured results
 
-Environment from `results.json`:
+The table below reflects one captured run against pinned baseline versions: `@pdanpdan/virtual-scroll-vue` 2.4.1, `@tanstack/vue-virtual` 3.13.50 and `virtua` 0.54.0. Environment from `results.json`:
 
 - **CPU:** Intel(R) Core(TM) Ultra 7 255H, 16 cores
 - **Platform:** linux 7.2.15-76070215-generic x64
@@ -35,7 +35,7 @@ Environment from `results.json`:
 - **Jump:** time from an instant `scrollToIndex(80_000)` until a row with index 80,000 is present in the DOM. `@pdanpdan/virtual-scroll` defaults to `behavior: 'smooth'`, so its harness passes `behavior: 'auto'` to match TanStack/virtua's instant behavior.
 - **Smooth start:** time from a smooth `scrollToIndex(80_000)` (ours `behavior: 'smooth'`, TanStack `behavior: 'smooth'`, virtua `smooth: true`) until the scroll offset moves and the rendered DOM window updates. This measures first-response latency; animation duration is browser-controlled and not a library metric.
 - **Drag:** native scrollbar thumb drag (pointer down, then 60 px drag) until the rendered DOM window updates. Native scrollbars are not hit-testable in headless Chromium, so this metric runs in headed Chromium when a display is available (or with `BENCH_DRAG=1`); otherwise it is recorded as `n/a`.
-- **Fairness:** each harness renders the same row content and scroll-container size, uses each library's documented Vue API, and relies on its default dynamic measurement for the dynamic scenario.
+- **Harness wiring:** each harness renders the same row content and scroll-container size using each library's documented Vue API. Our harness and virtua pass fixed sizes in the fixed and horizontal scenarios and leave `itemSize` unset in the dynamic scenario so rows are measured; TanStack uses `estimateSize` plus `measureElement` for dynamic rows and fixed estimates otherwise.
 
 ## Trend history
 

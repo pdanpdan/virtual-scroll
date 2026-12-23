@@ -20,8 +20,7 @@ const { docsAnchorHref } = useDocsContext();
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>
           Virtualization keeps the DOM small by rendering only the items in the viewport (plus a configurable
-          buffer), so the work per scroll does not grow with the dataset. Scroll handling differs per sizing mode;
-          the choices below have the largest effect.
+          buffer), so the work per scroll does not grow with the dataset.
         </p>
       </div>
 
@@ -78,121 +77,121 @@ const { docsAnchorHref } = useDocsContext();
           <strong>Massive lists need no configuration.</strong> Past the browser's ~10,000,000&nbsp;px limit the engine switches to coordinate scaling (virtual units mapped onto the display units the browser accepts) - except with window/body containers, where coordinate scaling and virtual scrollbars are unavailable.
         </li>
       </ul>
+    </section>
 
-      <div class="divider opacity-30" />
+    <div class="divider opacity-30" />
 
-      <!-- 2.0 Authoring content -->
-      <section id="authoring-content">
-        <h2 class="docs-section-header">
-          <a href="#authoring-content" aria-label="Link to Authoring content for virtualized lists section">
-            Authoring Content for Virtualized Lists
-          </a>
-        </h2>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-12">
-          <p>
-            Virtualization reuses a small window of DOM nodes: rows mount as they enter the viewport and unmount
-            when they leave. Most authoring is the same as for a normal list. Content that depends on staying
-            mounted, loads late or changes height after mount needs more care.
-          </p>
-          <ul class="list-disc ps-5 space-y-2">
-            <li>
-              <strong>Keep row state in the model, not the DOM.</strong> Selection, expanded rows, likes, cart
-              state or carousel positions belong in your data (keyed by item id) or a store. Rows are recycled by
-              index, so state stored in the element is lost when the row scrolls away and can appear on another
-              item.
-            </li>
-            <li>
-              <strong>Make row rendering idempotent.</strong> The item renderer runs whenever the item
-              enters the window (and again on scroll). Rendering the same item twice must produce the same result -
-              no one-time setup, no listeners bound per mount that are never removed, no DOM the component does not own.
-            </li>
-            <li>
-              <strong>Prefer delegated or component-scoped events.</strong> Interactions on rows should bubble to the
-              container or live in the item component's own handlers. State updates flow back into the model and the
-              visible rows re-render from it - never mutate row content from outside.
-            </li>
-            <li>
-              <strong>Reserve space for media.</strong> Give images/videos an explicit <code>width</code>/<code>height</code>
-              or <code>aspect-ratio</code>. Media that loads with unknown dimensions resizes the row after mount, which
-              the engine measures and corrects - but repeated late growth causes visible jumps and extra work.
-            </li>
-            <li>
-              <strong>Do not combine native <code>loading="lazy"</code> with virtualization.</strong> The visible window is
-              already the only mounted content; native lazy-loading adds browser heuristics on top of a scroll container
-              whose content keeps changing. This can starve or delay the images on screen. Load visible images eagerly,
-              or via your own bounded, low-priority prefetch window ahead of the viewport.
-            </li>
-            <li>
-              <strong>Prefetch offscreen content in bounded, deprioritised windows.</strong> If rows show remote data
-              (images, fetched text), prefetch only a small range past the viewport and give it lower priority than what
-              is visible, so on-screen content is never starved.
-            </li>
-            <li>
-              <strong>Avoid content that mounts asynchronously and changes row height late.</strong> Dynamic heights are
-              supported (rows are measured and the layout corrects itself), but content whose size is
-              stable or reserved up front scrolls smoother - especially in lists that also use snapping or sticky items.
-            </li>
-          </ul>
-          <p>
-            The chat, gallery, blog and data-browser examples apply these rules.
-          </p>
+    <!-- 2.0 Authoring content -->
+    <section id="authoring-content">
+      <h2 class="docs-section-header">
+        <a href="#authoring-content" aria-label="Link to Authoring content for virtualized lists section">
+          Authoring Content for Virtualized Lists
+        </a>
+      </h2>
+      <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-12">
+        <p>
+          Virtualization reuses a small window of DOM nodes: rows mount as they enter the viewport and unmount
+          when they leave. Most authoring is the same as for a normal list. Content that depends on staying
+          mounted, loads late or changes height after mount needs more care.
+        </p>
+        <ul class="list-disc ps-5 space-y-2">
+          <li>
+            <strong>Keep row state in the model, not the DOM.</strong> Selection, expanded rows, likes, cart
+            state or carousel positions belong in your data (keyed by item id) or a store. Rows are recycled by
+            index, so state stored in the element is lost when the row scrolls away and can appear on another
+            item.
+          </li>
+          <li>
+            <strong>Make row rendering idempotent.</strong> The item renderer runs whenever the item
+            enters the window (and again on scroll). Rendering the same item twice must produce the same result -
+            no one-time setup, no listeners bound per mount that are never removed, no DOM the component does not own.
+          </li>
+          <li>
+            <strong>Prefer delegated or component-scoped events.</strong> Interactions on rows should bubble to the
+            container or live in the item component's own handlers. State updates flow back into the model and the
+            visible rows re-render from it - never mutate row content from outside.
+          </li>
+          <li>
+            <strong>Reserve space for media.</strong> Give images/videos an explicit <code>width</code>/<code>height</code>
+            or <code>aspect-ratio</code>. Media that loads with unknown dimensions resizes the row after mount, which
+            the engine measures and corrects - but repeated late growth causes visible jumps and extra work.
+          </li>
+          <li>
+            <strong>Do not combine native <code>loading="lazy"</code> with virtualization.</strong> The visible window is
+            already the only mounted content; native lazy-loading adds browser heuristics on top of a scroll container
+            whose content keeps changing. This can starve or delay the images on screen. Load visible images eagerly,
+            or via your own bounded, low-priority prefetch window ahead of the viewport.
+          </li>
+          <li>
+            <strong>Prefetch offscreen content in bounded, deprioritised windows.</strong> If rows show remote data
+            (images, fetched text), prefetch only a small range past the viewport and give it lower priority than what
+            is visible, so on-screen content is never starved.
+          </li>
+          <li>
+            <strong>Avoid content that mounts asynchronously and changes row height late.</strong> Dynamic heights are
+            supported (rows are measured and the layout corrects itself), but content whose size is
+            stable or reserved up front scrolls smoother - especially in lists that also use snapping or sticky items.
+          </li>
+        </ul>
+        <p>
+          The chat, gallery, blog and data-browser examples apply these rules.
+        </p>
+      </div>
+    </section>
+
+    <div class="divider opacity-30" />
+
+    <!-- 2.1 Sizing Guide -->
+    <section id="sizing-guide">
+      <h2 class="docs-section-header">
+        <a href="#sizing-guide" aria-label="Link to Sizing Guide section">
+          Sizing Guide
+        </a>
+      </h2>
+      <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-12">
+        <p>
+          Sizes can be a single number, a repeating pattern, a value computed per item, or measured from the
+          DOM. Choose the first form that fits your data; the later forms do more work per scroll.
+        </p>
+        <div class="docs-table-container mt-4">
+          <table class="docs-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th><code>itemSize</code> / <code>columnWidth</code></th>
+                <th>Perf</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Fixed</strong></td>
+                <td><code>number</code></td>
+                <td><span class="badge badge-success badge-soft badge-sm">Best</span></td>
+                <td>Uniform size for all items. Fastest range calculations.</td>
+              </tr>
+              <tr>
+                <td><strong>Array (Circular Pattern)</strong></td>
+                <td><code>number[]</code></td>
+                <td><span class="badge badge-info badge-soft badge-sm">Great</span></td>
+                <td>Repeating size patterns from array (e.g. <code>[50, 100]</code>). Fast indexed lookups.</td>
+              </tr>
+              <tr>
+                <td><strong>Function</strong></td>
+                <td><code>(item, idx) => number</code></td>
+                <td><span class="badge badge-warning badge-soft badge-sm">Good</span></td>
+                <td>Provides exact initial sizes per item; items are still observed by <code>ResizeObserver</code> and update if rendered size differs, with per-item offset storage allocated.</td>
+              </tr>
+              <tr>
+                <td><strong>Dynamic</strong></td>
+                <td><code>0</code>, <code>null</code>, <code>undefined</code></td>
+                <td><span class="badge badge-soft badge-sm">Fair</span></td>
+                <td>Sizes measured from the DOM after rendering.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </section>
-
-      <div class="divider opacity-30" />
-
-      <!-- 2.1 Sizing Guide -->
-      <section id="sizing-guide">
-        <h2 class="docs-section-header">
-          <a href="#sizing-guide" aria-label="Link to Sizing Guide section">
-            Sizing Guide
-          </a>
-        </h2>
-        <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-12">
-          <p>
-            Sizes can be a single number, a repeating pattern, a value computed per item, or measured from the
-            DOM. Choose the first form that fits your data; the later forms do more work per scroll.
-          </p>
-          <div class="docs-table-container mt-4">
-            <table class="docs-table">
-              <thead>
-                <tr>
-                  <th>Type</th>
-                  <th><code>itemSize</code> / <code>columnWidth</code></th>
-                  <th>Perf</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Fixed</strong></td>
-                  <td><code>number</code></td>
-                  <td><span class="badge badge-success badge-soft badge-sm">Best</span></td>
-                  <td>Uniform size for all items. Fastest range calculations.</td>
-                </tr>
-                <tr>
-                  <td><strong>Array (Circular Pattern)</strong></td>
-                  <td><code>number[]</code></td>
-                  <td><span class="badge badge-info badge-soft badge-sm">Great</span></td>
-                  <td>Repeating size patterns from array (e.g. <code>[50, 100]</code>). Fast indexed lookups.</td>
-                </tr>
-                <tr>
-                  <td><strong>Function</strong></td>
-                  <td><code>(item, idx) => number</code></td>
-                  <td><span class="badge badge-warning badge-soft badge-sm">Good</span></td>
-                  <td>Known but variable sizes. No automatic measurement overhead unless the measured size differs.</td>
-                </tr>
-                <tr>
-                  <td><strong>Dynamic</strong></td>
-                  <td><code>0</code>, <code>null</code>, <code>undefined</code></td>
-                  <td><span class="badge badge-soft badge-sm">Fair</span></td>
-                  <td>Sizes measured from the DOM after rendering.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+      </div>
     </section>
   </DocsPageHeader>
 </template>

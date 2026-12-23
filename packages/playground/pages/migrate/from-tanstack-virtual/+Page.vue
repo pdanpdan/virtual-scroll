@@ -83,12 +83,15 @@ import { normalizeHref } from '#/lib/url';
       </div>
       <p class="text-sm opacity-80 mt-4">
         Need to keep your own DOM? Use <code>useVirtualScroll(props)</code> (Vue/React) or <code>createVirtualScroll</code> (core) and render
-        from <code>renderedItems</code> exactly as you did with <code>getVirtualItems()</code>.
+        from <code>renderedItems</code> exactly as you did with <code>getVirtualItems()</code>. Note the return-shape difference:
+        Vue's <code>useVirtualScroll(props)</code> returns reactive refs (<code>renderedItems.value</code> in script,
+        <code>renderedItems</code> in template), while React's <code>useVirtualScroll(props)</code> returns snapshot fields as
+        plain values (<code>renderedItems</code> array) alongside <code>engine</code> and <code>setProps</code>.
       </p>
       <p class="text-sm opacity-80 mt-4">
         <strong>Styles:</strong> the Vue adapter requires importing <code>@pdanpdan/virtual-scroll-vue/style.css</code>; the React, Solid,
-        Svelte and Angular adapters carry layout and scrollbar styles inline or through their own component markup, so no stylesheet import is needed.
-        The core package is unstyled.
+        Svelte and Angular adapters need no stylesheet import: layout styles are applied inline and scrollbar/table styles are
+        injected at runtime as <code>&lt;style&gt;</code> tags. The core package is unstyled.
       </p>
     </section>
 

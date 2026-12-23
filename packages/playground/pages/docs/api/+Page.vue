@@ -30,6 +30,15 @@ const {
         </a>
       </h3>
 
+      <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-6">
+        <p>
+          Two coordinate systems appear throughout these types: <strong>VU</strong> (virtual units) are the real
+          logical content sizes and scroll positions, while <strong>DU</strong> (display units) are the DOM pixels
+          the browser can handle, capped below the browser's roughly 10M px limit. When content exceeds that limit,
+          a scale factor maps VU to DU while wheel, touch and scrollbar input keep 1:1 content movement.
+        </p>
+      </div>
+
       <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-4 mb-12 text-base-content/80">
         <div id="scroll-direction" class="card bg-base-300 p-4 border border-base-content/5">
           <h4 id="scroll-direction-2" class="docs-prop-subheader text-primary mb-2">
@@ -222,42 +231,6 @@ const {
         </div>
       </section>
 
-      <!-- StickyParams -->
-      <section id="sticky-params" class="mb-12">
-        <h4 class="docs-prop-subheader">
-          <a href="#sticky-params" aria-label="Link to StickyParams section">
-            StickyParams
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
-          <p>
-            Parameters for calculating sticky item offsets (core engine's <code>calculateStickyItem</code>).
-            Part of the engine layer: import it from <code>{{ docs.internalEntry }}</code>; no
-            compatibility guarantee.
-          </p>
-        </div>
-        <div class="docs-table-container overflow-x-auto text-base-content/80">
-          <table class="table table-sm table-zebra w-full min-w-150">
-            <thead class="bg-base-300 text-base-content">
-              <tr><th class="w-1/4">Property</th><th class="w-1/4">Type</th><th>Description</th></tr>
-            </thead>
-            <tbody class="text-xs opacity-90">
-              <tr><td><code>index</code></td><td><code>number</code></td><td>Item index.</td></tr>
-              <tr><td><code>isSticky</code></td><td><code>boolean</code></td><td>Whether the item is configured as sticky.</td></tr>
-              <tr><td><code>direction</code></td><td><code><a href="#scroll-direction" class="link link-primary">ScrollDirection</a></code></td><td>Scroll direction.</td></tr>
-              <tr><td><code>relativeScrollX</code> / <code>relativeScrollY</code></td><td><code>number</code></td><td>Virtual scroll position (VU).</td></tr>
-              <tr><td><code>originalX</code> / <code>originalY</code></td><td><code>number</code></td><td>Virtual original position of the item (VU).</td></tr>
-              <tr><td><code>width</code> / <code>height</code></td><td><code>number</code></td><td>Virtual item size (VU).</td></tr>
-              <tr><td><code>stickyIndices</code></td><td><code>number[]</code></td><td>All configured sticky indices.</td></tr>
-              <tr><td><code>fixedSize</code> / <code>fixedWidth</code></td><td><code>number | null</code></td><td>Fixed item size / column width (VU), <code>null</code> for dynamic.</td></tr>
-              <tr><td><code>gap</code> / <code>columnGap</code></td><td><code>number</code></td><td>Item / column gap (VU).</td></tr>
-              <tr><td><code>getItemQueryY</code> / <code>getItemQueryX</code></td><td><code>(index: number) => number</code></td><td>Prefix sum resolvers for offsets (VU).</td></tr>
-              <tr><td><code>stickyStartX</code> / <code>stickyStartY</code></td><td><code>number</code></td><td>Size of sticky start elements (left/top) in DU. Sticky items stick below them; activation and the pushing effect are measured from this offset. Optional, defaults to <code>0</code>.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <!-- UseVirtualScrollbarProps -->
       <section id="use-virtual-scrollbar-props" class="mb-12">
         <h4 class="docs-prop-subheader">
@@ -418,67 +391,6 @@ const {
         </div>
       </section>
 
-      <!-- UseVirtualScrollSizesProps -->
-      <section id="use-virtual-scroll-sizes-props" class="mb-12">
-        <h4 class="docs-prop-subheader">
-          <a href="#use-virtual-scroll-sizes-props" aria-label="Link to UseVirtualScrollSizesProps section">
-            UseVirtualScrollSizesProps
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
-          <p>
-            Config of the internal sizing layer - import it from
-            <code>{{ docs.internalEntry }}</code>; no compatibility guarantee.
-          </p>
-        </div>
-        <div class="docs-table-container overflow-x-auto text-base-content/80">
-          <table class="table table-sm table-zebra w-full min-w-150">
-            <thead class="bg-base-300 text-base-content">
-              <tr><th class="w-1/4">Property</th><th class="w-1/4">Type</th><th>Description</th></tr>
-            </thead>
-            <tbody class="text-xs opacity-90">
-              <tr><td><code>props</code></td><td><code><a href="#virtual-scroll-props" class="link link-primary">VirtualScrollProps</a></code> or a ref/getter</td><td>Virtual scroll configuration; pass a ref or getter when it is derived, so bounds, axis and column count stay live.</td></tr>
-              <tr><td><code>isDynamicItemSize</code></td><td><code>boolean</code></td><td>Whether items have dynamic heights/widths.</td></tr>
-              <tr><td><code>isDynamicColumnWidth</code></td><td><code>boolean</code></td><td>Whether columns have dynamic widths.</td></tr>
-              <tr><td><code>defaultSize</code></td><td><code>number</code></td><td>Fallback size for items before they are measured.</td></tr>
-              <tr><td><code>fixedItemSize</code></td><td><code>number | null</code></td><td>Fixed item size if applicable.</td></tr>
-              <tr><td><code>direction</code></td><td><code><a href="#scroll-direction" class="link link-primary">ScrollDirection</a></code></td><td>The scroll direction.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- FenwickTree -->
-      <section id="fenwick-tree" class="mb-12">
-        <h4 class="docs-prop-subheader">
-          <a href="#fenwick-tree" aria-label="Link to FenwickTree section">
-            FenwickTree
-          </a>
-        </h4>
-        <div class="prose prose-sm max-w-none mb-4 text-base-content/80">
-          <p>A Fenwick tree (binary indexed tree): <em>O(log n)</em> prefix sums and point updates.</p>
-        </div>
-        <div class="docs-table-container text-base-content/80">
-          <table class="table table-sm @4xl:table-md table-zebra w-full">
-            <thead class="bg-base-300 text-base-content">
-              <tr><th class="w-1/4">Method</th><th class="w-1/4">Signature</th><th>Description</th></tr>
-            </thead>
-            <tbody class="text-xs @4xl:text-sm">
-              <tr><td><code>update</code></td><td><code>(index, delta) => void</code></td><td>Update value at index and propagate changes.</td></tr>
-              <tr><td><code>query</code></td><td><code>(index) => number</code></td><td>Get prefix sum up to index (exclusive).</td></tr>
-              <tr><td><code>get</code></td><td><code>(index) => number</code></td><td>Get individual value at index.</td></tr>
-              <tr><td><code>set</code></td><td><code>(index, value) => void</code></td><td>Set the individual value at an index without updating the prefix sum tree.</td></tr>
-              <tr><td><code>getValues</code></td><td><code>() =&gt; Readonly&lt;Float64Array&gt;</code></td><td>Get the underlying values as a read-only view (logical size).</td></tr>
-              <tr><td><code>length</code></td><td><code>number</code></td><td>Logical number of items in the tree (read-only property).</td></tr>
-              <tr><td><code>findLowerBound</code></td><td><code>(value) => number</code></td><td>Find largest index where prefix sum &lt;= value.</td></tr>
-              <tr><td><code>rebuild</code></td><td><code>() => void</code></td><td>Rebuild tree from current values in <em>O(n)</em>.</td></tr>
-              <tr><td><code>resize</code></td><td><code>(size) => void</code></td><td>Resize tree while preserving values.</td></tr>
-              <tr><td><code>shift</code></td><td><code>(offset) => void</code></td><td>Shift values by offset (useful for prepending).</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <h3 id="methods-3" class="docs-section-header text-2xl mt-24 text-secondary">
         <a href="#methods-3" aria-label="Link to Methods section">
           Methods
@@ -563,7 +475,7 @@ const {
         <!-- Method: remeasureItem -->
         <div id="method-remeasureitem" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> remeasureItem()
+            <span class="badge badge-secondary">{{ methodBadge('component') }}</span> remeasureItem()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -814,7 +726,7 @@ const {
         <!-- Method: getItemAriaProps -->
         <div id="method-getitemariaprops" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getItemAriaProps()
+            <span class="badge badge-secondary">{{ methodBadge('component') }}</span> getItemAriaProps()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getItemAriaProps(index: number): Record<string, string | number | undefined>" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -833,7 +745,7 @@ const {
         <!-- Method: getCellAriaProps -->
         <div id="method-getcellariaprops" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> getCellAriaProps()
+            <span class="badge badge-secondary">{{ methodBadge('component') }}</span> getCellAriaProps()
           </h4>
           <CodeBlock class="docs-code-block mb-4" lang="ts" code="getCellAriaProps(colIndex: number): Record<string, string | number | undefined>" />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
@@ -862,7 +774,7 @@ const {
         <!-- Method: setActiveIndex -->
         <div id="method-setactiveindex" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> setActiveIndex()
+            <span class="badge badge-secondary">{{ methodBadge('component') }}</span> setActiveIndex()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -889,7 +801,7 @@ const {
         <!-- Method: handleItemActivate -->
         <div id="method-handleitemactivate" class="docs-method-card">
           <h4 class="docs-method-title">
-            <span class="badge badge-secondary">{{ methodBadge('useVirtualScroll') }}</span> handleItemActivate()
+            <span class="badge badge-secondary">{{ methodBadge('component') }}</span> handleItemActivate()
           </h4>
           <CodeBlock
             class="docs-code-block mb-4"
@@ -996,7 +908,7 @@ const {
           <CodeBlock
             class="docs-code-block mb-4"
             lang="ts"
-            code="initializeSizes(): void"
+            code="initializeSizes(): ItemsChange"
           />
           <div class="prose prose-sm max-w-none opacity-90 space-y-4">
             <p>Rebuilds the size trees from the configured sizes and clears all measurement flags.</p>
@@ -1156,12 +1068,9 @@ const {
       </h2>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>
-          This section is an advanced reference for custom adapters and low-level integrations; most applications
-          only need the component, headless API and props documented above. The exports below are imported from
-          <code>{{ docs.internalEntry }}</code> - not from the package root - and carry
-          <strong>no compatibility guarantee</strong>: shapes and signatures may change in any release,
-          including a patch. Adapters re-export the shared helpers they use; the core package publishes the full
-          internal entry.
+          Advanced reference for custom adapters and low-level integrations. Everything here is imported from
+          <code>{{ docs.internalEntry }}</code> - not the package root - and carries
+          <strong>no compatibility guarantee</strong>.
         </p>
       </div>
       <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
@@ -1170,11 +1079,11 @@ const {
             Type Guards
           </h4>
           <div class="space-y-1 text-xs @4xl:text-sm opacity-80">
-            <p><code>isElement(val?)</code>: Checks if a value is a standard <code>HTMLElement</code> (explicitly excluding <code>window</code>). Optional.</p>
-            <p><code>isWindow(val?)</code>: Checks for global <code>window</code> object. Optional.</p>
-            <p><code>isBody(val?)</code>: Checks for <code>document.body</code>. Optional.</p>
-            <p><code>isWindowLike(val?)</code>: Matches <code>window</code> or <code>body</code>. Optional.</p>
-            <p><code>isScrollableElement(val?)</code>: Checks if a value is an <code>HTMLElement</code> that exposes native scroll properties like <code>scrollLeft</code>. Optional.</p>
+            <p><code>isElement(val?)</code>: Checks if a value is a standard <code>HTMLElement</code> (explicitly excluding <code>window</code>).</p>
+            <p><code>isWindow(val?)</code>: Checks for global <code>window</code> object.</p>
+            <p><code>isBody(val?)</code>: Checks for <code>document.body</code>.</p>
+            <p><code>isWindowLike(val?)</code>: Matches <code>window</code> or <code>body</code>.</p>
+            <p><code>isScrollableElement(val?)</code>: Checks if a value is an <code>HTMLElement</code> that exposes native scroll properties like <code>scrollLeft</code>.</p>
             <p><code>isScrollToIndexOptions(val)</code>: Type guard for <code>ScrollToIndexOptions</code> object.</p>
           </div>
         </div>
@@ -1191,7 +1100,7 @@ const {
           </div>
           <h4 class="font-bold text-accent mb-2">isItemVisible</h4>
           <p class="text-xs opacity-60 mb-2"><code>(itemPos, itemSize, scrollPos, viewSize, stickyStart?, stickyEnd?): boolean</code></p>
-          <p class="text-xs @4xl:text-sm opacity-80">Highly accurate visibility check (VU) used for auto-alignment and rendering ranges.</p>
+          <p class="text-xs @4xl:text-sm opacity-80">Checks whether an item intersects the visible range (VU), used for auto-alignment and rendering ranges.</p>
         </div>
         <div class="docs-card docs-card--utility text-base-content/80">
           <h4 class="font-bold text-accent mb-2">Default Values & Constants</h4>
@@ -1244,6 +1153,102 @@ const {
           </p>
         </div>
       </div>
+      <!-- StickyParams -->
+      <section id="sticky-params" class="mb-12">
+        <h4 class="docs-prop-subheader">
+          <a href="#sticky-params" aria-label="Link to StickyParams section">
+            StickyParams
+          </a>
+        </h4>
+        <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
+          <p>
+            Parameters for calculating sticky item offsets (core engine's <code>calculateStickyItem</code>).
+            Part of the engine layer: import it from <code>{{ docs.internalEntry }}</code>; no
+            compatibility guarantee.
+          </p>
+        </div>
+        <div class="docs-table-container overflow-x-auto text-base-content/80">
+          <table class="table table-sm table-zebra w-full min-w-150">
+            <thead class="bg-base-300 text-base-content">
+              <tr><th class="w-1/4">Property</th><th class="w-1/4">Type</th><th>Description</th></tr>
+            </thead>
+            <tbody class="text-xs opacity-90">
+              <tr><td><code>index</code></td><td><code>number</code></td><td>Item index.</td></tr>
+              <tr><td><code>isSticky</code></td><td><code>boolean</code></td><td>Whether the item is configured as sticky.</td></tr>
+              <tr><td><code>direction</code></td><td><code><a href="#scroll-direction" class="link link-primary">ScrollDirection</a></code></td><td>Scroll direction.</td></tr>
+              <tr><td><code>relativeScrollX</code> / <code>relativeScrollY</code></td><td><code>number</code></td><td>Virtual scroll position (VU).</td></tr>
+              <tr><td><code>originalX</code> / <code>originalY</code></td><td><code>number</code></td><td>Virtual original position of the item (VU).</td></tr>
+              <tr><td><code>width</code> / <code>height</code></td><td><code>number</code></td><td>Virtual item size (VU).</td></tr>
+              <tr><td><code>stickyIndices</code></td><td><code>number[]</code></td><td>All configured sticky indices.</td></tr>
+              <tr><td><code>fixedSize</code> / <code>fixedWidth</code></td><td><code>number | null</code></td><td>Fixed item size / column width (VU), <code>null</code> for dynamic.</td></tr>
+              <tr><td><code>gap</code> / <code>columnGap</code></td><td><code>number</code></td><td>Item / column gap (VU).</td></tr>
+              <tr><td><code>getItemQueryY</code> / <code>getItemQueryX</code></td><td><code>(index: number) => number</code></td><td>Prefix sum resolvers for offsets (VU).</td></tr>
+              <tr><td><code>stickyStartX</code> / <code>stickyStartY</code></td><td><code>number</code></td><td>Size of sticky start elements (left/top) in DU. Sticky items stick below them; activation and the pushing effect are measured from this offset. Optional, defaults to <code>0</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- UseVirtualScrollSizesProps -->
+      <section id="use-virtual-scroll-sizes-props" class="mb-12">
+        <h4 class="docs-prop-subheader">
+          <a href="#use-virtual-scroll-sizes-props" aria-label="Link to UseVirtualScrollSizesProps section">
+            UseVirtualScrollSizesProps
+          </a>
+        </h4>
+        <div class="prose prose-sm max-w-none mb-4 opacity-80 italic text-base-content/70">
+          <p>
+            Config of the internal sizing layer - import it from
+            <code>{{ docs.internalEntry }}</code>; no compatibility guarantee.
+          </p>
+        </div>
+        <div class="docs-table-container overflow-x-auto text-base-content/80">
+          <table class="table table-sm table-zebra w-full min-w-150">
+            <thead class="bg-base-300 text-base-content">
+              <tr><th class="w-1/4">Property</th><th class="w-1/4">Type</th><th>Description</th></tr>
+            </thead>
+            <tbody class="text-xs opacity-90">
+              <tr><td><code>props</code></td><td><code><a href="#virtual-scroll-props" class="link link-primary">VirtualScrollProps&lt;T&gt;</a></code></td><td>Virtual scroll configuration for the current props (the outer <code>useVirtualScrollSizes</code> argument accepts a ref or getter).</td></tr>
+              <tr><td><code>isDynamicItemSize</code></td><td><code>boolean</code></td><td>Whether items have dynamic heights/widths.</td></tr>
+              <tr><td><code>isDynamicColumnWidth</code></td><td><code>boolean</code></td><td>Whether columns have dynamic widths.</td></tr>
+              <tr><td><code>defaultSize</code></td><td><code>number</code></td><td>Fallback size for items before they are measured.</td></tr>
+              <tr><td><code>fixedItemSize</code></td><td><code>number | null</code></td><td>Fixed item size if applicable.</td></tr>
+              <tr><td><code>direction</code></td><td><code><a href="#scroll-direction" class="link link-primary">ScrollDirection</a></code></td><td>The scroll direction.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FenwickTree -->
+      <section id="fenwick-tree" class="mb-12">
+        <h4 class="docs-prop-subheader">
+          <a href="#fenwick-tree" aria-label="Link to FenwickTree section">
+            FenwickTree
+          </a>
+        </h4>
+        <div class="prose prose-sm max-w-none mb-4 text-base-content/80">
+          <p>A Fenwick tree (binary indexed tree): <em>O(log n)</em> prefix sums and point updates.</p>
+        </div>
+        <div class="docs-table-container text-base-content/80">
+          <table class="table table-sm @4xl:table-md table-zebra w-full">
+            <thead class="bg-base-300 text-base-content">
+              <tr><th class="w-1/4">Method</th><th class="w-1/4">Signature</th><th>Description</th></tr>
+            </thead>
+            <tbody class="text-xs @4xl:text-sm">
+              <tr><td><code>update</code></td><td><code>(index, delta) => void</code></td><td>Update value at index and propagate changes.</td></tr>
+              <tr><td><code>query</code></td><td><code>(index) => number</code></td><td>Get prefix sum up to index (exclusive).</td></tr>
+              <tr><td><code>get</code></td><td><code>(index) => number</code></td><td>Get individual value at index.</td></tr>
+              <tr><td><code>set</code></td><td><code>(index, value) => void</code></td><td>Set the individual value at an index without updating the prefix sum tree.</td></tr>
+              <tr><td><code>getValues</code></td><td><code>() =&gt; Readonly&lt;Float64Array&gt;</code></td><td>Get the underlying values as a read-only view (logical size).</td></tr>
+              <tr><td><code>length</code></td><td><code>number</code></td><td>Logical number of items in the tree (read-only property).</td></tr>
+              <tr><td><code>findLowerBound</code></td><td><code>(value) => number</code></td><td>Find largest index where prefix sum &lt;= value.</td></tr>
+              <tr><td><code>rebuild</code></td><td><code>() => void</code></td><td>Rebuild tree from current values in <em>O(n)</em>.</td></tr>
+              <tr><td><code>resize</code></td><td><code>(size) => void</code></td><td>Resize tree while preserving values.</td></tr>
+              <tr><td><code>shift</code></td><td><code>(offset) => void</code></td><td>Shift values by offset (useful for prepending).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
 
     <!-- 9. SSR Support -->

@@ -9,7 +9,7 @@
 npm i @pdanpdan/virtual-scroll-angular
 ```
 
-No stylesheet import is required.
+No stylesheet import is required: layout uses inline styles, and `VirtualScrollComponent`, `VirtualScrollTableComponent`, `VirtualScrollMasonryComponent` and `VirtualScrollbarComponent` inject their scrollbar/table rules at runtime as `<style>` tags.
 
 ## Exports
 
@@ -29,12 +29,11 @@ import { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';
   standalone: true,
   imports: [VirtualScrollComponent],
   template: `
-    <div style="block-size: 400px">
-      <virtual-scroll [props]="config">
-        <ng-template #item let-item>{{ item?.label }}</ng-template>
-      </virtual-scroll>
-    </div>
+    <virtual-scroll [props]="config" className="list">
+      <ng-template #item let-item>{{ item?.label }}</ng-template>
+    </virtual-scroll>
   `,
+  styles: ['.list { block-size: 400px; }'],
 })
 export class DemoComponent {
   readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
@@ -42,7 +41,7 @@ export class DemoComponent {
 }
 ```
 
-The component renders `div` elements for the scroll container, items wrapper, header, footer and items. The content template context exposes `$implicit`/`item`, `index`, `slot`, `isActive`, and in grid mode `columnRange`, `getColumnWidth`, `columnGap`. It wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer` templates, loading template, snapping, infinite loading and prepend restoration. `[extensions]` appends core extension factories to the built-in set.
+The component renders `div` elements for the scroll container, items wrapper, header, footer and items. Use the `className` and `wrapperClassName` inputs for the scroll container and items wrapper; custom tag-name props are not supported. The content template context exposes `$implicit`/`item` (the data item), `index`, `slot`, `isActive`, and `columnRange`, `getColumnWidth`, `columnGap` (always passed; used in grid mode). In `VirtualScrollTableComponent`, `$implicit` is the data item while `item` is the `RenderedItem` wrapper. The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer` templates, loading template, snapping, infinite loading and prepend restoration; `[extensions]` appends core extension factories to the built-in set. Size the component host itself (the example uses `className` + a component `styles` rule).
 
 ## Signals store
 
@@ -50,21 +49,26 @@ The component renders `div` elements for the scroll container, items wrapper, he
 import { Component, effect, ElementRef, viewChild } from '@angular/core';
 import { injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';
 
+type Item = { id: number; label: string };
+
 @Component({
   selector: 'app-demo',
   standalone: true,
   template: `
     <div #host style="block-size: 400px; overflow: auto">
-      <div style="position: relative">
+      <div style="position: relative" [style.block-size.px]="scroll.snapshot().renderedVirtualHeight">
         @for (item of scroll.snapshot().renderedItems; track item.index) {
-          <div style="position: absolute; inline-size: 100%">{{ item.item.label }}</div>
+          <div
+            style="position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 100%"
+            [style.transform]="'translateY(' + item.offset.y + 'px)'"
+          >{{ item.item?.label }}</div>
         }
       </div>
     </div>
   `,
 })
 export class DemoComponent {
-  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+  readonly items: Item[] = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
   readonly host = viewChild<ElementRef<HTMLDivElement>>('host');
   readonly config = () => ({
     items: this.items,
@@ -80,7 +84,7 @@ export class DemoComponent {
 }
 ```
 
-`injectVirtualScroll` creates a signal-backed store, mounts automatically and destroys with the component. The store always runs RTL and coordinate scaling. Use `createVirtualScrollStore` outside an injection context.
+`injectVirtualScroll` creates a signal-backed store, mounts automatically and destroys with the component via `DestroyRef`; it must run in an injection context. `createVirtualScrollStore` works anywhere and requires calling `destroy()` manually. Both always run RTL and coordinate scaling.
 
 ## Table and masonry
 
@@ -88,26 +92,36 @@ export class DemoComponent {
 import { Component } from '@angular/core';
 import { VirtualScrollMasonryComponent, VirtualScrollTableComponent } from '@pdanpdan/virtual-scroll-angular';
 
+type Item = { id: number; label: string };
+
 @Component({
+  selector: 'app-tables',
+  standalone: true,
   imports: [VirtualScrollTableComponent, VirtualScrollMasonryComponent],
   template: `
-    <virtual-scroll-table [props]="{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }">
-      <ng-template #header><tr><th>#</th><th>Name</th></tr></ng-template>
-      <ng-template #item let-item let-index="index">
-        <td>{{ index + 1 }}</td>
-        <td>{{ item?.label }}</td>
-      </ng-template>
-    </virtual-scroll-table>
+    <div class="list">
+      <virtual-scroll-table [props]="{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }">
+        <ng-template #header><tr><th>#</th><th>Name</th></tr></ng-template>
+        <ng-template #item let-item let-index="index">
+          <td>{{ index + 1 }}</td>
+          <td>{{ item?.label }}</td>
+        </ng-template>
+      </virtual-scroll-table>
+    </div>
 
-    <virtual-scroll-masonry [props]="{ items, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }">
-      <ng-template #item let-item let-height="height">
-        <div [style.block-size.px]="height">{{ item?.label }}</div>
-      </ng-template>
-    </virtual-scroll-masonry>
+    <div class="list">
+      <virtual-scroll-masonry [props]="{ items, itemHeight: itemHeight, targetColumnWidth: 240 }">
+        <ng-template #item let-item let-height="height">
+          <div [style.block-size.px]="height">{{ item?.label }}</div>
+        </ng-template>
+      </virtual-scroll-masonry>
+    </div>
   `,
+  styles: ['.list { block-size: 400px; }'],
 })
-export class DemoComponent {
-  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+export class TablesDemoComponent {
+  readonly items: Item[] = Array.from({ length: 500 }, (_, i) => ({ id: i, label: `Item ${i}` }));
+  readonly itemHeight = (_item: Item | undefined, index: number) => 80 + (index % 4) * 30;
 }
 ```
 
@@ -115,7 +129,7 @@ export class DemoComponent {
 
 ## Props, events and behavior
 
-The Angular components accept the shared configuration through `[props]`; `VirtualScrollComponent` also accepts `[extensions]` for extra extension factories. Shared props: `items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel` (table and masonry use their own prop sets). Component outputs are `(scroll)`, `(visibleRangeChange)`, `(load)` and `(itemActivate)` (list and table; masonry exposes `(scroll)`). The `(load)` and `(itemActivate)` outputs emit single objects: `{ direction, details }` and `{ index, item }`.
+The Angular components accept the shared configuration through `[props]` (camelCase keys). `VirtualScrollComponent` also accepts `className`, `wrapperClassName` and `[extensions]`. Shared props: `items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel` (table and masonry use their own prop sets). Component outputs are `(scroll)`, `(visibleRangeChange)`, `(load)` and `(itemActivate)` (list and table; masonry exposes `(scroll)`). The `(load)` and `(itemActivate)` outputs emit single objects: `{ direction, details }` and `{ index, item }`.
 
 The headless store exposes `snapshot`, `engine`, `setProps`, `mount` and `destroy`; call `scrollToIndex`/`scrollToOffset`/`refresh` on `store.engine`. The component's public `controller` is also available for imperative actions.
 
@@ -125,8 +139,8 @@ See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for shared ty
 
 - Use Angular control flow (`@for`, `@if`), `ng-template` slots and standalone components as shown.
 - The Angular component renders `div` elements and does not honour custom tag-name props; use `VirtualScrollTableComponent` for real table markup.
-- Use stable tracks (`track item.index`) and render recycled rows idempotently.
-- Only the props, events and methods listed here and in the shared guide are supported.
+- Use stable tracks (`track item.index`) and render rows idempotently.
+- See `llms.txt` and `/docs/api` for the full shared prop and method list.
 
 ## Links
 

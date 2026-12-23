@@ -4,14 +4,14 @@
 
 ## Start with your framework
 
-Each adapter guide below covers framework syntax and complete examples. The shared engine behavior, props, events, methods and extensions in this guide apply to every adapter.
+Each adapter guide covers framework syntax and working examples. The shared engine behavior, props, events, methods and extensions in this guide apply to every adapter.
 
 | Framework | Package | Peer dependency | Stylesheet | Adapter guide |
 |---|---|---|---|---|
 | Vue 3 | `@pdanpdan/virtual-scroll-vue` | `vue` ^3.5 | Required: `@pdanpdan/virtual-scroll-vue/style.css` | [llms-vue.txt](https://pdanpdan.github.io/virtual-scroll/llms-vue.txt) |
 | React | `@pdanpdan/virtual-scroll-react` | `react` >=18 | None | [llms-react.txt](https://pdanpdan.github.io/virtual-scroll/llms-react.txt) |
 | Solid | `@pdanpdan/virtual-scroll-solid` | `solid-js` >=2 | None | [llms-solid.txt](https://pdanpdan.github.io/virtual-scroll/llms-solid.txt) |
-| Svelte | `@pdanpdan/virtual-scroll-svelte` | `svelte` >=4 | None | [llms-svelte.txt](https://pdanpdan.github.io/virtual-scroll/llms-svelte.txt) |
+| Svelte | `@pdanpdan/virtual-scroll-svelte` | `svelte` ^5 | None | [llms-svelte.txt](https://pdanpdan.github.io/virtual-scroll/llms-svelte.txt) |
 | Angular | `@pdanpdan/virtual-scroll-angular` | `@angular/core`, `@angular/common` >=19 | None | [llms-angular.txt](https://pdanpdan.github.io/virtual-scroll/llms-angular.txt) |
 | Core / vanilla TS | `@pdanpdan/virtual-scroll-core` | None (zero runtime dependencies) | None | [llms-core.txt](https://pdanpdan.github.io/virtual-scroll/llms-core.txt) |
 
@@ -23,19 +23,19 @@ Every adapter ships:
 - A headless entry point: Vue `useVirtualScroll`, React `useVirtualScroll`, Solid `createVirtualScroll`, Svelte `createVirtualScrollStore`, Angular `injectVirtualScroll`/`createVirtualScrollStore`, core `createVirtualScroll`.
 - Shared extension factories: `useRtlExtension`, `useSnappingExtension`, `useStickyExtension`, `useInfiniteLoadingExtension`, `usePrependRestorationExtension`, `useCoordinateScalingExtension`, `useSnapshotsExtension`.
 
-The Vue adapter additionally exposes raw `.vue` SFCs and a lean `@pdanpdan/virtual-scroll-vue/core` entry; see [llms-vue.txt](https://pdanpdan.github.io/virtual-scroll/llms-vue.txt).
+The Vue adapter additionally exposes raw `.vue` SFCs and a lean `@pdanpdan/virtual-scroll-vue/core` entry; Svelte exports raw `.svelte` files; see [llms-vue.txt](https://pdanpdan.github.io/virtual-scroll/llms-vue.txt).
 
 ## Usage notes
 
 - Give the scroll container a definite height along the scroll axis (`height`, `h-dvh`, or a flex/grid fill with `min-height: 0`).
 - Make each item root fill its item box (`height: 100%; box-sizing: border-box`) unless using `flowTable` rows.
-- Import the Vue stylesheet once in the app entry. React, Solid, Svelte and Angular need no stylesheet import.
+- Import the Vue stylesheet once in the app entry. React, Solid, Svelte and Angular need no stylesheet import: layout uses inline styles and scrollbar/table rules are injected at runtime as `<style>` tags.
 - Use stable keys (`item.id` when available, otherwise `index` for index-only lists).
 - Sparse `items` (`new Array(n)`) are valid: holes render, the item renderer receives `undefined`, and content is derived from `index`.
-- `itemSize` accepts a number, repeating array pattern, `(item, index) => number`, or `null`/`0` for measured dynamic sizes. Arrays may contain `null`/`undefined` holes for measured indices.
+- `itemSize` accepts a number, repeating array pattern, `(item, index) => number`, or `null`/`0`/omitted for measured dynamic sizes. `null`/`undefined` entries in a pattern array fall back to `defaultItemSize` (`40`px); DOM measurement only turns on when the whole `itemSize` prop is omitted, `null` or `0`.
 - `VirtualScrollMasonry` `itemHeight(item, index, columnWidth)` must be deterministic and pure; reserve media space so rendered card height matches what it returns. Use `measuredHeights` if cards must size to their own content.
-- `flowTable` rows must contain the same number of cells in every row and use valid `<tr>`/cell structure.
-- Keep row state in the data model; recycled rows are reused while scrolling, so rendering must be idempotent. Reserve media dimensions (`aspect-ratio`), avoid native `loading="lazy"`, and bound offscreen prefetch.
+- `flowTable` rows must use valid `<tr>`/cell structure. `autoSizeColumns` requires the same cell count in every row.
+- Keep row state in the data model; rows mount/unmount as they enter and leave the viewport, so rendering must be idempotent. Reserve media dimensions (`aspect-ratio`), avoid native `loading="lazy"`, and bound offscreen prefetch.
 - Use the props, events and methods listed in this guide or the official docs: [Components & Props](https://pdanpdan.github.io/virtual-scroll/docs/components/) and [API Reference](https://pdanpdan.github.io/virtual-scroll/docs/api/).
 
 ## Core features
@@ -45,13 +45,13 @@ The Vue adapter additionally exposes raw `.vue` SFCs and a lean `@pdanpdan/virtu
 - **Directions**: `vertical`, `horizontal`, and `both` (two-axis grid).
 - **Sizing**: uniform number, repeating array pattern, per-item function, or measured dynamic sizes.
 - **Data-less rows**: sparse `items` plus numeric `itemSize` supports 10M+ rows with flat memory.
-- **Sticky sections**: `stickyIndices` (headers pushed out by the next sticky row) plus sticky `header`/`footer` slots. Adapter components wire the sticky extension automatically; with the headless composable/core pass `useStickyExtension()` explicitly or `stickyIndices` only reserves layout offsets.
+- **Sticky sections**: `stickyIndices` (`stickyStart`/`stickyEnd` in core headless) plus sticky `header`/`footer` slots. Adapter components wire the sticky extension automatically. Without `useStickyExtension()`, `stickyIndices` still adjusts scroll-to-index targeting and `stickyStart`/`stickyEnd` reserve layout offsets; `useStickyExtension()` owns keeping sticky items rendered and pinning them.
 - **Scroll snapping**: `snap` = `'auto' | 'start' | 'center' | 'end' | 'next'`.
 - **Scroll container**: own element, or `window`/`body` via the `container` prop.
 - **Virtual scrollbars**: built-in overlay bars via `virtualScrollbar`, or a custom scrollbar slot/`VirtualScrollbar` component.
-- **Table mode**: `VirtualScrollTable`; `flowTable` renders real table rows in flow between engine-sized spacers with measured heights, sticky header/footer, column pinning (`autoSizeColumns`/`columnWidths`), and horizontal scrolling when needed.
+- **Table mode**: `VirtualScrollTable`; `flowTable` renders real table rows in flow between engine-sized spacers with measured heights, sticky header/footer, fixed column widths (`autoSizeColumns`/`columnWidths`), and horizontal scrolling when needed. `flowTable` falls back to absolute rows when `gap`, `columnCount`, `stickyIndices`, `scrollPaddingStart`/`scrollPaddingEnd`, a non-vertical `direction`, or active coordinate scaling is present.
 - **Masonry mode**: one scroll container, responsive columns (`targetColumnWidth`/`minColumns`/`maxColumns`/`gap`), deterministic `itemHeight` or measured cards, and anchored reflow when sizes change.
-- **Infinite loading**: `loading` + `loadDistance` props, `load` event and `loading` slot.
+- **Infinite loading**: `loading` + `loadDistance` props, `load` event and loading content (Vue `#loading` slot, React/Solid `loadingContent` prop, Svelte `loading` snippet/`loadingContent`, Angular `#loading` template).
 - **SSR**: `ssrRange` pre-renders a static in-flow block server-side, then hydrates in place.
 - **Accessibility**: automatic list/grid/tree/listbox/menu ARIA roles, keyboard navigation, active-item management.
 - **Dynamic sizes**: offsets update incrementally when rows are measured; the whole list is not recomputed.
@@ -63,13 +63,13 @@ These are the most-used shared props. All adapters accept the same engine props 
 | Prop | Type / default | Notes |
 |---|---|---|
 | `items` | `T[]` (required) | May be sparse (`undefined` entries) for index-only lists. |
-| `itemSize` | `number \| (number \| null \| undefined)[] \| (item, index) => number \| null` | Omitted/`null`/`0` measures automatically; arrays define circular patterns; array holes mean measure. |
+| `itemSize` | `number \| (number \| null \| undefined)[] \| (item, index) => number \| null \| undefined` | Function returns a number. Omitted/`null`/`0` measures automatically; arrays define circular patterns and `null`/`undefined` entries fall back to `defaultItemSize` (`40`). |
 | `direction` | `'vertical' \| 'horizontal' \| 'both'` | Default `'vertical'`. |
 | `columnCount` / `columnWidth` | grid settings | `columnWidth` also accepts arrays/functions/`null` for dynamic widths. |
 | `container` | `HTMLElement \| Window` | Pass `window` for window/body scrolling. |
 | `snap` | `boolean \| 'auto' \| 'start' \| 'center' \| 'end' \| 'next'` | Default `false`. |
 | `stickyIndices` / `stickyHeader` / `stickyFooter` | sticky sections and edge slots | See sticky note above. |
-| `loading` / `loadDistance` | infinite loading state/threshold | Use with `load`/loading slot. |
+| `loading` / `loadDistance` | infinite loading state/threshold | Use with `load` and the adapter's loading slot/content. |
 | `virtualScrollbar` | `boolean` | Force built-in overlay scrollbars. |
 | `restoreScrollOnPrepend` | `boolean` | Prevents viewport jump when prepending items. |
 | `keyboardActivation` | `'auto' \| 'item' \| 'viewport'` | Default `'auto'`: roving active item for `listbox`/`menu`/`tree`, otherwise viewport scrolling. |
@@ -77,8 +77,8 @@ These are the most-used shared props. All adapters accept the same engine props 
 
 Events (names vary by adapter: Vue `@scroll`, React/Solid/Svelte `onScroll`, Angular `(scroll)`):
 - `scroll`, `visibleRangeChange`, `load`, `itemActivate`.
-- Vue, React, Solid and Svelte call `load(direction, details)` and `itemActivate(index, item)`. Angular outputs carry `{ direction, details }` and `{ index, item }`. `details` is `{ velocity, direction }`; `flingVelocity` suppresses mid-fling loads and `preload` loads ahead.
-- Masonry exposes `scrollDetails`, `columns`, `columnWidth`, `totalHeight`, `totalHeightExact`, `scrollToIndex(index, { align, behavior })`, `scrollToOffset(offset)` and `refresh()` through its component instance or headless engine, depending on the adapter.
+- Vue, React, Solid and Svelte call `load(direction, details)` and `itemActivate(index, item)`. Angular outputs carry `{ direction, details }` and `{ index, item }`. In `load(direction, details)`, the first argument is the axis (`'vertical' | 'horizontal'`), while `details.direction` is the scroll gesture direction (`'start' | 'end' | null`) and `details.velocity` is in VU/ms; `flingVelocity` suppresses mid-fling loads and `preload` loads ahead.
+- Masonry exposure differs by adapter: Vue exposes `scrollDetails`, `columns`, `columnWidth`, `totalHeight`, `totalHeightExact`, `scrollToIndex`, `scrollToOffset` and `refresh()` directly on the component instance; React exposes the controller through `ref` (`getSnapshot()` plus methods); Angular exposes `controller` and `snapshot()`; Solid components do not expose a ref.
 
 Programmatic methods (available on the engine or component instance appropriate to the adapter):
 - `scrollToIndex(row, col?, options?)` - `align: 'start' | 'center' | 'end' | 'auto'`, `behavior: 'auto' | 'smooth'`.
@@ -89,10 +89,9 @@ Extensions are passed at construction time and are fixed for an engine's lifetim
 
 ## Behavior notes
 
-- **Large content:** past the browser's roughly 10M px limit, the engine maps content positions to browser-safe display coordinates automatically; scrolling and item sizes continue to operate on the real content size.
 - **Dynamic sizes:** measured rows update offsets incrementally and preserve the visible position when rows above the viewport change size.
 - **Index-only rows:** only the visible window is read, so rows render from `index` alone without allocating data objects.
-- **Measurement:** mounted rows are measured automatically when `itemSize` requires dynamic sizing; keep row height stable or reserved for smoother scrolling.
+- **Measurement:** mounted rows are measured automatically when the whole `itemSize` prop is omitted/`null`/`0`; keep row height stable or reserved for smoother scrolling.
 
 ## CSS variables for scrollbars
 
@@ -100,21 +99,22 @@ Customize built-in virtual scrollbars with:
 - `--vs-scrollbar-size`: width/height of the scrollbar.
 - `--vs-scrollbar-bg`: track color.
 - `--vs-scrollbar-thumb-bg`: thumb color.
+- `--vs-scrollbar-thumb-hover-bg`: thumb color on hover/active.
 - `--vs-scrollbar-radius`: border radius.
+- `--vs-scrollbar-has-cross-gap`: whether a gap is shown where scrollbars meet.
+- `--vs-scrollbar-cross-gap`: size of the gap where scrollbars meet.
 
 ## Patterns and examples
 
-Each adapter file includes component, headless, table and masonry examples. The [Vue context file](https://pdanpdan.github.io/virtual-scroll/llms-vue.txt) additionally contains full copyable recipes for:
-- Vertical list, two-axis grid, chat with prepend restoration, semantic table, infinite scroll, sticky sections, grouped data browser with dynamic sizes, 10M+ index-only rows, and masonry with deterministic heights.
+Each adapter file includes component, headless, table and masonry examples. The [Vue context file](https://pdanpdan.github.io/virtual-scroll/llms-vue.txt) also contains recipes for vertical lists, two-axis grids, chat with prepend restoration, semantic tables, infinite scroll, sticky sections, grouped data browsers with dynamic sizes, 10M+ index-only rows, and masonry with deterministic heights.
 
-Live examples and demos (all framework-agnostic concepts):
-- [Masonry Grid](https://pdanpdan.github.io/virtual-scroll/essential-masonry): single-container responsive masonry with deterministic card heights, anchored reflow and jump-to-card.
-- [Masonry Gallery](https://pdanpdan.github.io/virtual-scroll/pattern-masonry-gallery): image cards with reserved aspect-ratio heights and bounded prefetch.
-- [Flow Table](https://pdanpdan.github.io/virtual-scroll/essential-flow-table): real table flow, measured heights, auto/first-window/custom column widths, sticky header/footer, horizontal scrollbar.
-- [Scroll Snap](https://pdanpdan.github.io/virtual-scroll/feature-scroll-snap), [Window/Body Scrolling](https://pdanpdan.github.io/virtual-scroll/essential-vertical-fixed-body), [Scroll Restoration](https://pdanpdan.github.io/virtual-scroll/feature-scroll-restoration), [SSR](https://pdanpdan.github.io/virtual-scroll/feature-ssr), [Custom Scrollbar](https://pdanpdan.github.io/virtual-scroll/feature-custom-scrollbar), [Independent Scrollbars](https://pdanpdan.github.io/virtual-scroll/feature-independent-scrollbars).
-- [Configurator](https://pdanpdan.github.io/virtual-scroll/configurator): generates adapter code for list, table and masonry.
-- [Layout Switcher](https://pdanpdan.github.io/virtual-scroll/pattern-layout-switcher), [Log Viewer](https://pdanpdan.github.io/virtual-scroll/pattern-log-viewer), [Code Viewer](https://pdanpdan.github.io/virtual-scroll/pattern-code-viewer), [Live Streaming](https://pdanpdan.github.io/virtual-scroll/pattern-streaming), [Async Content](https://pdanpdan.github.io/virtual-scroll/pattern-async-content), [Tree](https://pdanpdan.github.io/virtual-scroll/pattern-tree), [Gallery](https://pdanpdan.github.io/virtual-scroll/pattern-gallery), [Draggable](https://pdanpdan.github.io/virtual-scroll/pattern-draggable), [Search](https://pdanpdan.github.io/virtual-scroll/pattern-search), [Diff](https://pdanpdan.github.io/virtual-scroll/pattern-diff), [Spreadsheet](https://pdanpdan.github.io/virtual-scroll/pattern-spreadsheet).
-- Keyboard/a11y: `keyboardActivation` selects viewport scrolling or a roving active item; item model publishes `aria-activedescendant`, `isActive`, polite live region and `itemActivate` (`activeIndex`/`setActiveIndex`/`handleItemActivate` on the instance).
+Live examples and demos:
+- **Masonry**: [Masonry Grid](https://pdanpdan.github.io/virtual-scroll/essential-masonry) (single-container masonry, anchored reflow, jump-to-card), [Masonry Gallery](https://pdanpdan.github.io/virtual-scroll/pattern-masonry-gallery) (reserved aspect-ratio heights and bounded prefetch).
+- **Tables**: [Flow Table](https://pdanpdan.github.io/virtual-scroll/essential-flow-table) (real table flow, measured heights, auto/first-window/custom column widths, sticky header/footer, horizontal scrollbar).
+- **Scroll and layout**: [Scroll Snap](https://pdanpdan.github.io/virtual-scroll/feature-scroll-snap), [Window/Body Scrolling](https://pdanpdan.github.io/virtual-scroll/essential-vertical-fixed-body), [Scroll Restoration](https://pdanpdan.github.io/virtual-scroll/feature-scroll-restoration), [SSR](https://pdanpdan.github.io/virtual-scroll/feature-ssr), [Custom Scrollbar](https://pdanpdan.github.io/virtual-scroll/feature-custom-scrollbar), [Independent Scrollbars](https://pdanpdan.github.io/virtual-scroll/feature-independent-scrollbars).
+- **Patterns**: [Layout Switcher](https://pdanpdan.github.io/virtual-scroll/pattern-layout-switcher), [Log Viewer](https://pdanpdan.github.io/virtual-scroll/pattern-log-viewer), [Code Viewer](https://pdanpdan.github.io/virtual-scroll/pattern-code-viewer), [Live Streaming](https://pdanpdan.github.io/virtual-scroll/pattern-streaming), [Async Content](https://pdanpdan.github.io/virtual-scroll/pattern-async-content), [Tree](https://pdanpdan.github.io/virtual-scroll/pattern-tree), [Gallery](https://pdanpdan.github.io/virtual-scroll/pattern-gallery), [Draggable](https://pdanpdan.github.io/virtual-scroll/pattern-draggable), [Search](https://pdanpdan.github.io/virtual-scroll/pattern-search), [Diff](https://pdanpdan.github.io/virtual-scroll/pattern-diff), [Spreadsheet](https://pdanpdan.github.io/virtual-scroll/pattern-spreadsheet).
+- **Keyboard/a11y**: `keyboardActivation` selects viewport scrolling or a roving active item; item model publishes `aria-activedescendant`, `isActive`, polite live region and `itemActivate` (`activeIndex`/`setActiveIndex`/`handleItemActivate` on the instance).
+- **Configurator**: [generates adapter code](https://pdanpdan.github.io/virtual-scroll/configurator) for list, table and masonry.
 
 ## Links
 

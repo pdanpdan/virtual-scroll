@@ -1,6 +1,6 @@
 import type { Config } from 'vike/types';
 
 export default {
-  title: 'Components Docs | Virtual Scroll',
-  description: 'Virtual Scroll documentation: Components for the shared engine and the Vue, React, Solid, Svelte and Angular adapters.',
+  title: 'Components | Virtual Scroll',
+  description: 'Props, events, slots, CSS classes and exposed members for the list, table, masonry and scrollbar components.',
 } satisfies Config;

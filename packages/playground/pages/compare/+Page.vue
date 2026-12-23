@@ -199,9 +199,8 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
 
   <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-10">
     <p>
-      This page compares the Vue surface: which features each package includes, what an entry costs in
-      bytes, and how the APIs differ. The engine and the React, Solid, Svelte and Angular adapters are
-      listed below; the feature matrix is the only place where a support level is stated.
+      This page compares the Vue surface: which features each package includes and what an entry costs in
+      bytes. The engine and the React, Solid, Svelte and Angular adapters are listed below.
     </p>
     <p>
       The table covers the Vue adapter, <code>vue-virtual-scroller</code>, <code>@tanstack/vue-virtual</code>,
@@ -275,7 +274,7 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
           <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-vue</code></td>
           <td><code>VirtualScroll</code>, <code>VirtualScrollTable</code>, <code>VirtualScrollMasonry</code>, <code>VirtualScrollbar</code></td>
           <td><code>useVirtualScroll</code></td>
-          <td>Vue 3</td>
+          <td>Vue 3.5+</td>
         </tr>
         <tr>
           <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-react</code></td>
@@ -293,7 +292,7 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
           <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-svelte</code></td>
           <td><code>VirtualScroll</code>, <code>VirtualScrollTable</code>, <code>VirtualScrollMasonry</code>, <code>VirtualScrollbar</code></td>
           <td><code>createVirtualScrollStore</code></td>
-          <td>Svelte 4+</td>
+          <td>Svelte 5+</td>
         </tr>
         <tr>
           <td class="whitespace-nowrap"><code>@pdanpdan/virtual-scroll-angular</code></td>
@@ -441,36 +440,44 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
     </table>
   </div>
 
-  <p class="text-sm opacity-60 mb-12 -mt-6">
-    Bundle sizes: each library's entry for rendering a list, tree-shaken,
-    dependencies bundled and Vue external - installed from npm at the version listed above and bundled with
-    <code>esbuild --bundle --splitting --minify --format=esm --external:vue</code>, gzipped at level 9 and
-    reported in kB (1000 bytes). The gzip figure covers the JavaScript and the stylesheet concatenated, so a
-    row is what a page using that entry downloads; a dependency's lazy <code>import()</code> is a separate
-    chunk and is not counted until the feature that needs it is used. Each number includes the stylesheet
-    that entry needs: the Vue adapter,
-    <code>vue-virtual-scroller</code> and <code>vlist</code> (<code>vlist/styles</code>) ship theirs as a
-    separate import, while <code>vueuc</code> and <code>vue-cerious-scroll</code> inject
-    theirs from JavaScript. For the component libraries that is one component
-    (<code>RecycleScroller</code>, <code>VList</code>, <code>VVirtualList</code>, <code>VirtualList</code>,
-    <code>CeriousScroll</code>); for
-    <code>@tanstack/vue-virtual</code> it is <code>useVirtualizer</code> including the
-    <code>@tanstack/virtual-core</code> it depends on, and for <code>vlist</code> it is
-    <code>vlist/vue</code>'s <code>useVList</code> over the core, with plugins imported per feature: the
-    bare core with its stylesheet is {{ kB(SIZES.vlistBase.gz) }}&nbsp;kB gzip,
-    {{ kB(SIZES.vlistBaseScrollbar.gz) }}&nbsp;kB once the scrollbar plugin is added. The declarative
-    <code>vlist/config</code> layer the deprecated adapters use statically imports every plugin, so it gets
-    its own row at {{ kB(SIZES.vlistConfig.gz) }}&nbsp;kB. <code>virtua</code> is measured from its
-    <code>virtua/vue</code> entry, since the package root
-    is the React build. The Vue adapter is listed entry by entry - the package root with all six built-in extensions,
-    the lean
-    <code>/core</code> component, the headless <code>useVirtualScroll</code> composable, and that
-    composable with the observer, keyboard and scrollbar ones. Each row's score counts only the features
-    that entry ships, and it is measured from the Vue adapter's built entry files on every docs build. Every other row is the published version listed, in the snapshot
-    from {{ CONTENDERS_MEASURED_ON }}.
-    <code>vue-cerious-scroll</code> bundles its runtime dependency
-    (<code>@ceriousdevtech/cerious-scroll</code>) the way a consumer would.
-  </p>
+  <div class="text-sm opacity-60 mb-12 -mt-6 space-y-2">
+    <p>
+      Bundle sizes measure each library's entry for rendering a list, tree-shaken, dependencies bundled and Vue
+      external, with <code>esbuild --bundle --splitting --minify --format=esm --external:vue</code>, gzipped at
+      level 9 and reported in kB (1000 bytes). The gzip figure covers the JavaScript and the stylesheet
+      concatenated, so a row is what a page using that entry downloads; a dependency's lazy
+      <code>import()</code> is a separate chunk and is not counted until the feature that needs it is used.
+    </p>
+    <ul class="list-disc ps-5 space-y-1">
+      <li>
+        <strong>Stylesheets included per entry:</strong> the Vue adapter, <code>vue-virtual-scroller</code> and
+        <code>vlist</code> (<code>vlist/styles</code>) ship theirs as a separate import, while <code>vueuc</code>
+        and <code>vue-cerious-scroll</code> inject theirs from JavaScript.
+      </li>
+      <li>
+        <strong>What counts as one entry:</strong> for the component libraries one component
+        (<code>RecycleScroller</code>, <code>VList</code>, <code>VVirtualList</code>, <code>VirtualList</code>,
+        <code>CeriousScroll</code>); for <code>@tanstack/vue-virtual</code> <code>useVirtualizer</code> including the
+        <code>@tanstack/virtual-core</code> it depends on; for <code>vlist</code> <code>vlist/vue</code>'s
+        <code>useVList</code> over the core, with plugins imported per feature (the bare core with its stylesheet is
+        {{ kB(SIZES.vlistBase.gz) }}&nbsp;kB gzip, {{ kB(SIZES.vlistBaseScrollbar.gz) }}&nbsp;kB with the scrollbar
+        plugin, and <code>vlist/config</code> is its own row at {{ kB(SIZES.vlistConfig.gz) }}&nbsp;kB). For
+        <code>virtua</code> it is the <code>virtua/vue</code> entry, since the package root is the React build.
+      </li>
+      <li>
+        <strong>Our rows</strong> (measured from the Vue adapter's built entry files on every docs build): the
+        package root with all built-in extensions (six optional extensions are compiled out of <code>./core</code>;
+        coordinate scaling stays in both), the lean <code>/core</code> component, the headless
+        <code>useVirtualScroll</code> composable, and that composable with the observer, keyboard and scrollbar
+        composables. Each row's score counts only the features that entry ships.
+      </li>
+      <li>
+        <strong>Contender rows</strong> are the published versions listed above, measured in the snapshot from
+        {{ CONTENDERS_MEASURED_ON }}. <code>vue-cerious-scroll</code> bundles its runtime dependency
+        (<code>@ceriousdevtech/cerious-scroll</code>) the way a consumer would.
+      </li>
+    </ul>
+  </div>
 
   <h2 class="docs-prop-header text-secondary">Feature Matrix</h2>
 
@@ -635,8 +642,7 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
         and {{ kB(SIZES.oursWired.gz) }}&nbsp;kB with every exported extension. Per kB gzip the
         single-purpose libraries lead (<code>virtua</code>
         {{ perKb(scoreFor('virtua'), SIZES.virtua.gz) }}, <code>@tanstack/vue-virtual</code>
-        {{ perKb(scoreFor('tanstack'), SIZES.tanstack.gz) }}). The project is young and has a small
-        community.
+        {{ perKb(scoreFor('tanstack'), SIZES.tanstack.gz) }}).
       </li>
       <li>
         <strong>@ceriousdevtech/vue-cerious-scroll</strong> - the only other entry with real table rows; it
@@ -653,15 +659,15 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
         scrollbar plugin; document scrolling is a plugin, the custom scrollbar is an overlay, and
         <code>scroll.mode</code> hands a list to a synthetic driver when it passes the browser's size
         limit. It has no two-dimensional grid, no horizontal RTL, no snapping outside the carousel, no
-        real table rows and no forward-list prepend anchoring. First released this year.
+        real table rows and no forward-list prepend anchoring. First released in 2026.
       </li>
       <li>
         <strong>vue-virtual-scroller</strong> - a conventional component API with a long release history.
         Window scrolling, RTL and two-dimensional layouts are not included.
       </li>
       <li>
-        <strong>@tanstack/vue-virtual</strong> - a plain list with full control of the markup, in the
-        smallest bundle here. Grid, scrollbar and snapping code is yours to write.
+        <strong>@tanstack/vue-virtual</strong> - a plain list with full control of the markup, in one of the
+        smallest bundles here. Grid, scrollbar and snapping code is yours to write.
       </li>
       <li>
         <strong>virtua</strong> - small bundles, window scrolling, measured sizes, a two-dimensional grid
@@ -678,7 +684,7 @@ const perKb = (points: number, kb: number) => (points / kb).toFixed(1);
     </ul>
   </div>
 
-  <h2 class="docs-prop-header text-secondary">Bottom Line</h2>
+  <h2 class="docs-prop-header text-secondary">Summary</h2>
 
   <div class="docs-feature-card mb-12">
     <div class="docs-feature-card-body">

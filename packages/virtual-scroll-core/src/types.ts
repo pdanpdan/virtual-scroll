@@ -1095,7 +1095,8 @@ export interface VirtualScrollMasonryProps<T = unknown> {
    * committed to a column-frontier chain and replayed from stored snapshots.
    * Pure functions of the item model are the intended use (a seeded
    * pseudo-random height, an `aspect-ratio`-derived height, a model field).
-   * Non-finite or non-positive results fall back to {@link DEFAULT_ITEM_SIZE}.
+   * Non-finite results fall back to {@link DEFAULT_ITEM_SIZE}; finite values
+   * below 1 clamp to 1.
    */
   itemHeight: (item: T | undefined, index: number, columnWidth: number) => number;
 

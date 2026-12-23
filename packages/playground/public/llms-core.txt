@@ -18,7 +18,7 @@ import { createVirtualScroll } from '@pdanpdan/virtual-scroll-core';
 
 const engine = createVirtualScroll({
   items: new Array(10_000), // sparse index-only rows are fine
-  itemSize: 48,             // number | array pattern | (item, index) => number | null to measure
+  itemSize: 48,             // number | array pattern | (item, index) => number | omit to measure
   container: scrollElement, // HTMLElement | Window
   hostRef: scrollElement,
 });
@@ -50,7 +50,6 @@ import {
   usePrependRestorationExtension,
   useRtlExtension,
   useSnappingExtension,
-  useSnapshotsExtension,
   useStickyExtension,
 } from '@pdanpdan/virtual-scroll-core';
 
@@ -58,7 +57,7 @@ const engine = createVirtualScroll(props, [
   useRtlExtension(),
   useSnappingExtension(),
   useStickyExtension(),
-  useInfiniteLoadingExtension(),
+  useInfiniteLoadingExtension({ onLoad: (direction, details) => { /* fetch more */ } }),
   usePrependRestorationExtension(),
   useCoordinateScalingExtension(),
 ]);
@@ -69,7 +68,7 @@ Extensions are fixed for the engine's lifetime. Adapter components wire the buil
 ## Shared props you will most often use
 
 - `items`: `T[]`; may be sparse (`new Array(n)`) for index-only rows.
-- `itemSize`: `number | (number | null | undefined)[] | ((item, index) => number) | null`; omitted/`null`/`0` measures rows from the DOM.
+- `itemSize`: `number | (number | null | undefined)[] | ((item, index) => number) | null | undefined`; omitted/`null`/`0` measures rows from the DOM. In a pattern array, `null`/`undefined` entries fall back to `defaultItemSize` (`40`).
 - `direction`: `'vertical' | 'horizontal' | 'both'`.
 - `columnCount`, `columnWidth`: grid mode columns (also arrays/functions/`null`).
 - `container`: scroll element or `window`; give the scroll element a definite height.
@@ -83,15 +82,14 @@ See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for the share
 The core does not create DOM. Your render layer must:
 
 1. Mount a scroll container with a definite size along the scroll axis.
-2. Render a wrapper sized from the snapshot total size (or `createRenderModel` if you want the shared styles and ARIA attributes).
+2. Render a wrapper sized from the snapshot's `renderedVirtualWidth`/`renderedVirtualHeight` (display pixels, clamped when coordinate scaling is active - or use `createRenderModel`, which applies the same styles and ARIA attributes).
 3. Render only `snapshot.renderedItems`, positioned with the snapshot offsets.
 4. Call `engine.unmount()` when done and call the unsubscribe function returned by `subscribe()`.
 
 ## Usage notes
 
-- Use `createVirtualScroll`, `engine.mount()`, `engine.subscribe(...)`, `engine.getSnapshot()` and `engine.updateProps(...)`; the core does not create a component or DOM structure for you.
 - Pass built-in extension factories explicitly when you need RTL, scaling, sticky, snapping, infinite loading, prepend restoration or snapshots.
-- Keep render output idempotent and avoid stale state in recycled rows.
+- Keep render output idempotent: rows mount and unmount as they enter and leave the viewport, so do not keep state in the DOM.
 - `createRenderModel()` supplies container/wrapper styles, ARIA attributes and item size/offset/transform styles, but not item positioning: give rendered item elements `position: absolute; inset-block-start: 0; inset-inline-start: 0` (the rule adapter stylesheets apply) when using transform-based positioning. Table-flow rows are the exception.
 
 ## Links

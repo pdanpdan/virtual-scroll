@@ -22,7 +22,7 @@ const heroStats = {
         <h1 class="text-primary">Virtual Scroll</h1>
         <p class="text-base @4xl:text-xl opacity-60 font-medium mt-1">
           One framework-agnostic TypeScript engine for virtual lists, grids, real HTML tables and masonry,
-          with first-class adapters for Vue 3, React, Solid, Svelte and Angular.
+          with adapters for Vue 3, React, Solid, Svelte and Angular.
         </p>
         <div class="mt-3 flex flex-wrap gap-2 text-xs font-bold">
           <span class="badge badge-primary">Zero-dependency core</span>
@@ -36,14 +36,14 @@ const heroStats = {
     </div>
   </div>
 
-  <section class="mb-8" aria-label="Why not TanStack Virtual">
+  <section class="mb-8" aria-label="Compared with TanStack Virtual">
     <div class="card bg-base-300 border-2 border-secondary/30">
       <div class="card-body p-4 @4xl:p-5">
         <div class="flex flex-col @3xl:flex-row @3xl:items-start @3xl:justify-between gap-2 mb-3">
           <div>
-            <h2 class="text-lg @4xl:text-xl font-black text-secondary">Why not <code>@tanstack/virtual</code>?</h2>
+            <h2 class="text-lg @4xl:text-xl font-black text-secondary">Compared with TanStack Virtual</h2>
             <p class="text-sm opacity-70 mt-1 max-w-4xl">
-              TanStack Virtual is the default choice across frameworks. Here is what this library adds on top of the same native-scroll container model:
+              TanStack Virtual is a native-scroll virtualizer for multiple frameworks. Here is what this library adds on top of the same native-scroll container model:
             </p>
           </div>
           <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold shrink-0">
@@ -55,19 +55,19 @@ const heroStats = {
           <div class="rounded-box border border-base-content/10 bg-base-200 p-3">
             <h3 class="font-bold text-sm">No 10M px ceiling</h3>
             <p class="text-xs opacity-70 mt-1">
-              Automatic dual-coordinate scaling on element containers keeps lists past the browser's ~10,000,000 px limit working without manual clamping.
+              Coordinate scaling on element containers supports content past the browser's ~10M px scroll limit.
             </p>
           </div>
           <div class="rounded-box border border-base-content/10 bg-base-200 p-3">
             <h3 class="font-bold text-sm">Virtual scrollbars</h3>
             <p class="text-xs opacity-70 mt-1">
-              Pointer-following scrollbars avoid native thumb-drag throttling on huge lists, and can be styled with CSS variables or replaced with your own markup.
+              Overlay scrollbars avoid native thumb-drag throttling on huge lists, and can be styled with CSS variables or replaced with your own markup.
             </p>
           </div>
           <div class="rounded-box border border-base-content/10 bg-base-200 p-3">
-            <h3 class="font-bold text-sm">Hard cases built in</h3>
+            <h3 class="font-bold text-sm">Built-in layouts</h3>
             <p class="text-xs opacity-70 mt-1">
-              Real flow <code>&lt;table&gt;</code> rows, sticky headers that push, prepend scroll restoration and single-container masonry are part of the library, not userland workarounds.
+              Flow-mode <code>&lt;table&gt;</code> rows, sticky headers that push, prepend scroll restoration and single-container masonry are part of the library.
             </p>
           </div>
         </div>
@@ -77,10 +77,10 @@ const heroStats = {
 
   <HomeShowcase />
 
-  <section class="mb-12" aria-label="Hard problems solved">
-    <h2 class="text-xl @4xl:text-2xl font-black text-secondary mb-1">Hard problems, solved</h2>
+  <section class="mb-12" aria-label="Beyond a flat list">
+    <h2 class="text-xl @4xl:text-2xl font-black text-secondary mb-1">Beyond a flat list</h2>
     <p class="text-sm opacity-70 mb-4 max-w-3xl">
-      Most virtualizers handle a flat list. These are the cases where the shared engine keeps working:
+      Most virtualizers handle a flat list. These cases work through the same engine and API:
     </p>
     <div class="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3 gap-4">
       <a :href="normalizeHref('/essential-flow-table')" class="card bg-base-300 border border-base-content/10 hover:border-primary transition-colors">
@@ -143,11 +143,12 @@ const heroStats = {
         <div class="card-body p-5">
           <h2 class="card-title text-lg">Using Vue 3?</h2>
           <p class="text-sm opacity-70">
-            Compare the Vue adapter against vue-virtual-scroller, @tanstack/vue-virtual and six other
-            libraries on features, bundle size and API, then jump into the configurator.
+            Compare the Vue adapter against vue-virtual-scroller, @tanstack/vue-virtual and five other
+            libraries on features and bundle size, then check the migration guides for API mappings.
           </p>
           <div class="card-actions mt-2">
             <a :href="normalizeHref('/compare')" class="btn btn-secondary btn-sm">See the comparison</a>
+            <a :href="normalizeHref('/migrate')" class="btn btn-ghost btn-sm">Migration guides</a>
           </div>
         </div>
       </div>
@@ -156,8 +157,8 @@ const heroStats = {
           <h2 class="card-title text-lg">Using another framework or plain TypeScript?</h2>
           <p class="text-sm opacity-70">
             The core owns measurement, coordinate scaling, scroll restoration and render state. Thin adapters
-            for React, Solid, Svelte, Angular and vanilla TypeScript stay on the same API, so teams can move
-            or mix frameworks without relearning virtualization.
+            for React, Solid, Svelte, Angular and vanilla TypeScript use the same prop names, so teams can move
+            between frameworks without changing component APIs.
           </p>
           <div class="card-actions mt-2">
             <a :href="normalizeHref('/docs#frameworks')" class="btn btn-secondary btn-sm">Adapter quick starts</a>
@@ -526,7 +527,7 @@ const heroStats = {
     <ExampleCard
       type="Pattern"
       title="Masonry Gallery"
-      description="Remote images in a single masonry container: aspect-ratio oracle heights and bounded low-priority prefetch."
+      description="Remote images in a single masonry container with reserved aspect-ratio heights and bounded prefetch."
       href="/pattern-masonry-gallery"
       group="1"
     />

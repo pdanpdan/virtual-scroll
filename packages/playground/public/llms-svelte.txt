@@ -9,7 +9,7 @@
 npm i @pdanpdan/virtual-scroll-svelte
 ```
 
-No stylesheet import is required. Raw `.svelte` files are exported from the package for bundlers that need source entries.
+No stylesheet import is required: layout uses inline styles, and `VirtualScroll`, `VirtualScrollTable`, `VirtualScrollMasonry` and `VirtualScrollbar` inject their scrollbar/table rules at runtime as `<style>` tags. Raw `.svelte` files are exported from the package for bundlers that need source entries.
 
 ## Exports
 
@@ -30,16 +30,18 @@ No stylesheet import is required. Raw `.svelte` files are exported from the pack
   const config: VirtualScrollProps<Item> = { items, itemSize: 48 };
 </script>
 
-<div style="block-size: 400px">
-  <VirtualScroll props={config}>
-    {#snippet item({ item })}
-      <div class="row">{item.item?.label}</div>
-    {/snippet}
-  </VirtualScroll>
-</div>
+<VirtualScroll props={config} className="list">
+  {#snippet item({ item })}
+    <div class="row">{item.item?.label}</div>
+  {/snippet}
+</VirtualScroll>
+
+<style>
+  .list { block-size: 400px; }
+</style>
 ```
 
-The `item` snippet receives the rendered entry as `item` (data item at `item.item`), `index`, `slotProps`, `isActive`, and in grid mode `columnRange`, `getColumnWidth` and `columnGap`. The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, loading, snapping, infinite loading and prepend restoration; `extensions` appends to that set. Use the `header`, `footer` and `loading` snippets for markup, or the `headerContent`, `footerContent` and `loadingContent` props for plain values.
+The `item` snippet of `VirtualScroll` receives the rendered entry as `item` (data item at `item.item`), `index`, `slotProps`, `isActive`, and `columnRange`, `getColumnWidth` and `columnGap` (always passed; used in grid mode). `VirtualScrollTable` and `VirtualScrollMasonry` pass the raw data item as `item` instead (with `index`, `slotProps`, `isActive` for the table, and `index`, `column`, `x`, `y`, `width`, `height` for masonry). The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, loading, snapping, infinite loading and prepend restoration; `extensions` appends to that set. Use the `header`, `footer` and `loading` snippets for markup, or the `headerContent`, `footerContent` and `loadingContent` props for plain values. Size the component host itself (the example uses `className` + a style rule).
 
 ## Store
 
@@ -50,7 +52,7 @@ The `item` snippet receives the rendered entry as `item` (data item at `item.ite
 
   type Item = { id: number; label: string };
   let host = $state<HTMLDivElement>();
-  let items = $state<Item[]>([]);
+  let items = $state<Item[]>(Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` })));
   const config = () => ({ items, itemSize: 48, container: host, hostRef: host });
   const scroll = createVirtualScrollStore<Item>({ props: config });
   $effect.pre(() => scroll.setProps(config()));
@@ -62,9 +64,11 @@ The `item` snippet receives the rendered entry as `item` (data item at `item.ite
 </script>
 
 <div bind:this={host} style="block-size: 400px; overflow: auto">
-  <div style="position: relative; block-size: {$scroll.totalHeight}px">
+  <div style="position: relative; block-size: {$scroll.renderedVirtualHeight}px">
     {#each $scroll.renderedItems as item (item.index)}
-      <div style="position: absolute; inline-size: 100%; transform: translateY({item.offset.y}px)">
+      <div
+        style="position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 100%; transform: translateY({item.offset.y}px)"
+      >
         {item.item?.label}
       </div>
     {/each}
@@ -72,37 +76,48 @@ The `item` snippet receives the rendered entry as `item` (data item at `item.ite
 </div>
 ```
 
-The store keeps the engine in sync with Svelte, always runs RTL and coordinate scaling, and exposes `subscribe`, `getSnapshot`, `setProps`, `mount`, `destroy` and the `engine`. Call `mount()` on component mount and `destroy()` on teardown; access imperative methods through `scroll.engine`.
+The store keeps the engine in sync with Svelte, always runs RTL and coordinate scaling, and exposes `subscribe`, `getSnapshot`, `setProps`, `mount`, `destroy` and the `engine`. It does not auto-sync props: call `mount()` on component mount, `destroy()` on teardown, and push props with `scroll.setProps(config)` (for example in `$effect.pre` as shown); access imperative methods through `scroll.engine`.
 
 ## Table, masonry and scrollbar
 
 ```svelte
 <script lang="ts">
   import { VirtualScrollMasonry, VirtualScrollTable } from '@pdanpdan/virtual-scroll-svelte';
+
+  type Item = { id: number; label: string };
+  const items: Item[] = Array.from({ length: 500 }, (_, i) => ({ id: i, label: `Item ${i}` }));
 </script>
 
-<VirtualScrollTable props={{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }}>
-  {#snippet header()}
-    <tr><th>#</th><th>Name</th></tr>
-  {/snippet}
-  {#snippet item({ item, index })}
-    <td>{index + 1}</td>
-    <td>{item?.label}</td>
-  {/snippet}
-</VirtualScrollTable>
+<div class="list">
+  <VirtualScrollTable props={{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }}>
+    {#snippet header()}
+      <tr><th>#</th><th>Name</th></tr>
+    {/snippet}
+    {#snippet item({ item, index })}
+      <td>{index + 1}</td>
+      <td>{item?.label}</td>
+    {/snippet}
+  </VirtualScrollTable>
+</div>
 
-<VirtualScrollMasonry props={{ items, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }}>
-  {#snippet item({ item, height })}
-    <div style="block-size: {height}px">{item?.label}</div>
-  {/snippet}
-</VirtualScrollMasonry>
+<div class="list">
+  <VirtualScrollMasonry props={{ items, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }}>
+    {#snippet item({ item, height })}
+      <div style="block-size: {height}px">{item?.label}</div>
+    {/snippet}
+  </VirtualScrollMasonry>
+</div>
+
+<style>
+  .list { block-size: 400px; }
+</style>
 ```
 
-`VirtualScrollbar` renders one axis and owns the thumb drag; pass `axis`, `totalSize`, `viewportSize`, `position` and `scrollToOffset` from your scroll state.
+`VirtualScrollTable` accepts `item`, `header`, `footer`, `loading` and `scrollbar` snippets. `VirtualScrollMasonry` accepts only `item` and `scrollbar` snippets. `VirtualScrollbar` renders one axis and owns the thumb drag; pass `axis`, `totalSize`, `viewportSize`, `position` and `scrollToOffset` from your scroll state.
 
 ## Props, callbacks and behavior
 
-Same shared engine props (`items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel`) passed in the `props` object (camelCase keys) for `VirtualScroll`; table and masonry use their own prop sets. `VirtualScroll` also accepts `extensions`, `className`, `headerContent`, `footerContent`, `loadingContent` and the `item`, `header`, `footer`, `loading` snippets; `VirtualScrollTable` and `VirtualScrollMasonry` accept `props`, `className`, `wrapperClassName`, their callback props and `item`/`header`/`footer`/`loading`/`scrollbar` snippets.
+Same shared engine props (`items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel`) passed in the `props` object (camelCase keys) for `VirtualScroll`; table and masonry use their own prop sets. `VirtualScroll` also accepts `extensions`, `className`, `headerContent`, `footerContent`, `loadingContent` and the `item`, `header`, `footer`, `loading` snippets; `VirtualScrollTable` and `VirtualScrollMasonry` accept `props`, `className`, `wrapperClassName`, their callback props and their snippets.
 
 All components use callback props: `VirtualScroll` accepts `onScroll`, `onVisibleRangeChange`, `onLoad` and `onItemActivate`; `VirtualScrollTable` accepts the same four, and `VirtualScrollMasonry` accepts `onScroll`. Callbacks receive the plain values: `(details)`, `(range)`, `(direction, details)` and `(index, item)`.
 
@@ -111,9 +126,9 @@ See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for shared pr
 ## Usage notes
 
 - Use Svelte 5 runes (`$props()`, `$state()`, `$derived()`, `$effect.pre()`), snippets (`{#snippet item(...)}`), `bind:this` and stores as shown.
-- Use stable keys (`item.index`/`item.id`) and render recycled rows idempotently.
+- Use stable keys (`item.index`/`item.id`) and render rows idempotently.
 - `VirtualScrollMasonry` passes the resolved card height as `height` to the item snippet; keep rendered cards at that height unless `measuredHeights` is enabled.
-- Only the props, callbacks and methods listed here and in the shared guide are supported.
+- See `llms.txt` and `/docs/api` for the full shared prop and method list.
 
 ## Links
 

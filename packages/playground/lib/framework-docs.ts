@@ -175,8 +175,8 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
     component: {
       heading: 'VirtualScroll Component (Vue)',
       label: 'VirtualScroll',
-      description: 'The Vue component: pass items and an <code>item</code> slot, and it mounts the rows around the scroll position and recycles them while scrolling. It works vertically, horizontally and in grids, with the props, slots, events and exposed methods below.',
-      note: 'This reference uses Vue template syntax. React, Solid, Svelte and Angular expose the same engine props through their own component surface; their render props/templates are described under <a href="#slots" class="link link-primary">Rendering Surfaces</a>.',
+      description: 'The Vue component: pass items and an <code>item</code> slot, and it mounts the rows around the scroll position and patches them as you scroll. It works vertically, horizontally and in grids.',
+      note: 'React, Solid, Svelte and Angular expose the same engine props through their own component surface; their render props/templates are described under <a href="#slots" class="link link-primary">Rendering Surfaces</a>.',
     },
     render: {
       heading: 'Slots',
@@ -199,7 +199,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       description: 'When using the low-level <code>useVirtualScroll</code> composable:',
       lang: 'ts',
       code: "import {\n  useVirtualScroll,\n  useRtlExtension,\n  useSnappingExtension\n} from '@pdanpdan/virtual-scroll-vue';\n\nconst vs = useVirtualScroll(props, [\n  useRtlExtension(),\n  useSnappingExtension()\n]);",
-      wiring: 'Pass them as the second argument of <code>useVirtualScroll(props, extensions)</code>; the Vue list and table components wire the built-ins in this order: <code>rtl</code>, <code>snapping</code>, <code>sticky</code>, <code>infinite-loading</code>, <code>prepend-restoration</code>, <code>coordinate-scaling</code>.',
+      wiring: 'Pass them as the second argument of <code>useVirtualScroll(props, extensions)</code>; the Vue list and table components wire the built-ins in this order: <code>rtl</code>, <code>coordinate-scaling</code>, <code>snapping</code>, <code>sticky</code>, <code>infinite-loading</code>, <code>prepend-restoration</code>.',
     },
     headless: {
       heading: 'Composables',
@@ -215,7 +215,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       ],
     },
     methods: {
-      intro: 'Detailed reference for the methods exposed on the <code>VirtualScroll</code> component instance (via a template <code>ref</code>) and for the helpers returned by the composables - the badge names the owning API. Methods on the instance are also returned by <code>useVirtualScroll</code>; helpers badged <code>useVirtualScrollSizes</code> belong to the internal sizing layer (<code>@pdanpdan/virtual-scroll-vue/internal</code>, no compatibility guarantee).',
+      intro: 'Detailed reference for the methods exposed on the <code>VirtualScroll</code> component instance (via a template <code>ref</code>) and for the helpers returned by the composables - the badge names the owning API. Engine methods (<code>scrollToIndex</code>, <code>scrollToOffset</code>, <code>refresh</code>, sizing/index getters, etc.) are available on both the component instance and <code>useVirtualScroll</code>; <code>remeasureItem</code>, <code>getItemAriaProps</code>, <code>getCellAriaProps</code>, <code>setActiveIndex</code> and <code>handleItemActivate</code> are component-level helpers. Helpers badged <code>useVirtualScrollSizes</code> belong to the internal sizing layer (<code>@pdanpdan/virtual-scroll-vue/internal</code>, no compatibility guarantee).',
       badgeMain: 'useVirtualScroll',
       badgeInternal: 'useVirtualScrollSizes',
     },
@@ -241,7 +241,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
         lang: 'tsx',
         code: "import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';\n\n<VirtualScroll\n  items={items}\n  itemSize={48}\n  style={{ blockSize: 400 }}\n  renderItem={(item) => <div>{item?.label}</div>}\n/>",
         bullets: [
-          'Layout and scrollbar rules are carried in inline styles.',
+          'Layout uses inline styles; scrollbar and table rules are injected at runtime as <code>&lt;style&gt;</code> tags.',
           'Props, keyboard navigation and built-in extensions match the shared engine.',
           'Forward a <code>ref</code> to reach the engine methods.',
         ],
@@ -278,7 +278,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
         code: "import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';\n// Source entry for bundlers that compile the library source:\n// import { VirtualScroll } from '@pdanpdan/virtual-scroll-react/source';",
         bullets: [
           '<code>react</code> 18 or newer is a peer dependency.',
-          'Layout uses inline styles and scrollbar styles are handled by the components.',
+          'Layout uses inline styles; scrollbar and table rules are injected at runtime as <code>&lt;style&gt;</code> tags.',
           'See the <a href="/virtual-scroll/llms-react.txt" target="_blank" rel="noopener" class="link link-secondary">React quick reference</a> for the full prop and event list.',
         ],
         tone: 'cdn',
@@ -339,7 +339,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       kind: 'hook',
       description: 'The hook behind the React component, for custom markup or a custom wrapper.',
       lang: 'tsx',
-      code: "import { useVirtualScroll } from '@pdanpdan/virtual-scroll-react';\nimport { useState } from 'react';\n\nexport function Demo({ items }: { items: { id: number; label: string }[] }) {\n  const [host, setHost] = useState<HTMLDivElement | null>(null);\n  const vs = useVirtualScroll({\n    items,\n    itemSize: 48,\n    container: host ?? undefined,\n    hostRef: host ?? undefined,\n  });\n\n  return (\n    <div ref={setHost} style={{ blockSize: 400, overflow: 'auto' }}>\n      <div style={{ position: 'relative', blockSize: `${vs.totalHeight}px` }}>\n        {vs.renderedItems.map((item) => (\n          <div key={item.index} style={{ position: 'absolute', transform: `translateY(${item.offset.y}px)` }}>\n            {item.item?.label}\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}",
+      code: "import { useVirtualScroll } from '@pdanpdan/virtual-scroll-react';\nimport { useState } from 'react';\n\nexport function Demo({ items }: { items: { id: number; label: string }[] }) {\n  const [host, setHost] = useState<HTMLDivElement | null>(null);\n  const vs = useVirtualScroll({\n    items,\n    itemSize: 48,\n    container: host ?? undefined,\n    hostRef: host ?? undefined,\n  });\n\n  return (\n    <div ref={setHost} style={{ blockSize: 400, overflow: 'auto' }}>\n      <div style={{ position: 'relative', blockSize: `${vs.renderedVirtualHeight}px` }}>\n        {vs.renderedItems.map((item) => (\n          <div key={item.index} style={{ position: 'absolute', insetBlockStart: 0, insetInlineStart: 0, transform: `translateY(${item.offset.y}px)`, inlineSize: '100%' }}>\n            {item.item?.label}\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}",
       notes: [
         'Re-renders when scroll state, measurements or props change, with a stable snapshot between updates.',
         'Returns the snapshot fields plus <code>engine</code> and <code>setProps</code>.',
@@ -347,7 +347,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       ],
     },
     methods: {
-      intro: 'Detailed reference for the shared engine methods. They are exposed on the component instance (via a <code>ref</code>) and on the engine returned by <code>useVirtualScroll</code>; the badge names the owning API. Helpers badged <code>core/internal</code> come from the internal engine layer (<code>@pdanpdan/virtual-scroll-core/internal</code>, no compatibility guarantee).',
+      intro: 'Detailed reference for the shared engine methods. They are exposed on the component instance (via a <code>ref</code>) and on the engine returned by <code>useVirtualScroll</code>; the badge names the owning API. Component-level helpers such as <code>remeasureItem</code>, the ARIA getters, <code>setActiveIndex</code> and <code>handleItemActivate</code> belong to the component/controller surface. Helpers badged <code>core/internal</code> come from the internal engine layer (<code>@pdanpdan/virtual-scroll-core/internal</code>, no compatibility guarantee).',
       badgeMain: 'ref · useVirtualScroll',
       badgeInternal: 'core/internal',
     },
@@ -364,16 +364,16 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
     intro: 'Solid uses the engine through the <code>VirtualScroll</code> component and the <code>createVirtualScroll</code> signal helper.',
     quickStart: {
       lang: 'tsx',
-      code: "import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';\n\nconst items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n\nexport function Demo() {\n  return (\n    <div style=\"block-size: 384px\">\n      <VirtualScroll\n        items={items}\n        itemSize={50}\n        renderItem={(item) => <div>{item?.label}</div>}\n      />\n    </div>\n  );\n}",
+      code: "import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';\n\nconst items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n\nexport function Demo() {\n  return (\n    <VirtualScroll\n      items={items}\n      itemSize={50}\n      style={{ 'block-size': '384px' }}\n      renderItem={(item) => <div>{item?.label}</div>}\n    />\n  );\n}",
     },
     usage: [
       {
         title: 'Component',
         description: 'Render-prop component with no stylesheet import required.',
         lang: 'tsx',
-        code: "import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';\n\n<div style=\"block-size: 400px\">\n  <VirtualScroll\n    items={items}\n    itemSize={48}\n    renderItem={(item) => <div class=\"row\">{item?.label}</div>}\n  />\n</div>",
+        code: "import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';\n\n<VirtualScroll\n  items={items}\n  itemSize={48}\n  style={{ 'block-size': '400px' }}\n  renderItem={(item) => <div class=\"row\">{item?.label}</div>}\n/>",
         bullets: [
-          'Use Solid class and style conventions; layout and scrollbar rules are inline.',
+          'Use Solid class and style conventions; layout uses inline styles and scrollbar/table rules are injected at runtime as <code>&lt;style&gt;</code> tags. Size the component host itself.',
           'Props, keyboard navigation and built-in extensions match the shared engine.',
           'Use the headless <code>createVirtualScroll</code> signal to call engine methods.',
         ],
@@ -393,7 +393,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       },
       {
         title: 'Table & Masonry',
-        description: 'Dedicated components for table flow and canonical masonry.',
+        description: 'Dedicated components for real table rows and responsive masonry columns.',
         lang: 'tsx',
         code: "import { VirtualScrollMasonry, VirtualScrollTable } from '@pdanpdan/virtual-scroll-solid';\n\n<VirtualScrollTable\n  items={items}\n  itemSize={40}\n  flowTable\n  autoSizeColumns\n  header={<tr><th>#</th><th>Name</th></tr>}\n  renderItem={(item, slot) => (\n    <><td>{slot.index + 1}</td><td>{item?.label}</td></>\n  )}\n/>\n\n<VirtualScrollMasonry\n  items={cards}\n  itemHeight={(item, index) => 80 + (index % 4) * 30}\n  targetColumnWidth={240}\n  renderItem={(card) => (\n    <div style={{ blockSize: `${card.height}px` }}>{card.item?.label}</div>\n  )}\n/>",
         bullets: [
@@ -410,7 +410,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
         code: "import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid';\n// Source entry for bundlers that compile the library source:\n// import { VirtualScroll } from '@pdanpdan/virtual-scroll-solid/source';",
         bullets: [
           '<code>solid-js</code> 2 or newer is a peer dependency.',
-          'Layout uses inline styles and scrollbar styles are handled by the components.',
+          'Layout uses inline styles; scrollbar and table rules are injected at runtime as <code>&lt;style&gt;</code> tags.',
           'See the <a href="/virtual-scroll/llms-solid.txt" target="_blank" rel="noopener" class="link link-secondary">Solid quick reference</a> for the full prop and event list.',
         ],
         tone: 'cdn',
@@ -471,7 +471,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       kind: 'signal',
       description: 'Creates a signal-backed reactive snapshot for custom markup or a custom wrapper.',
       lang: 'tsx',
-      code: "import { createVirtualScroll } from '@pdanpdan/virtual-scroll-solid';\nimport { createSignal, For } from 'solid-js';\n\nexport function Demo() {\n  const [host, setHost] = createSignal<HTMLDivElement>();\n  const vs = createVirtualScroll(() => ({\n    items,\n    itemSize: 48,\n    container: host(),\n    hostRef: host(),\n  }));\n\n  return (\n    <div ref={setHost} style=\"block-size: 400px; overflow: auto\">\n      <div style={{ position: 'relative', blockSize: `${vs.snapshot().totalHeight}px` }}>\n        <For each={vs.snapshot().renderedItems}>\n          {(item) => (\n            <div style={{ position: 'absolute', transform: `translateY(${item.offset.y}px)`, inlineSize: '100%' }}>\n              {item.item?.label}\n            </div>\n          )}\n        </For>\n      </div>\n    </div>\n  );\n}",
+      code: "import { createVirtualScroll } from '@pdanpdan/virtual-scroll-solid';\nimport { createSignal, For } from 'solid-js';\n\nexport function Demo() {\n  const [host, setHost] = createSignal<HTMLDivElement>();\n  const vs = createVirtualScroll(() => ({\n    items,\n    itemSize: 48,\n    container: host(),\n    hostRef: host(),\n  }));\n\n  return (\n    <div ref={setHost} style=\"block-size: 400px; overflow: auto\">\n      <div style={{ position: 'relative', blockSize: `${vs.snapshot().renderedVirtualHeight}px` }}>\n        <For each={vs.snapshot().renderedItems}>\n          {(item) => (\n            <div style={{ position: 'absolute', insetBlockStart: 0, insetInlineStart: 0, transform: `translateY(${item.offset.y}px)`, inlineSize: '100%' }}>\n              {item.item?.label}\n            </div>\n          )}\n        </For>\n      </div>\n    </div>\n  );\n}",
       notes: [
         'Takes a props getter; Solid tracking feeds the engine without copying the object every render.',
         'Returns <code>engine</code> and a <code>snapshot()</code> signal that is stable between changes.',
@@ -479,7 +479,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       ],
     },
     methods: {
-      intro: 'Detailed reference for the shared engine methods exposed by the engine returned from <code>createVirtualScroll</code>. The Solid components are controlled through props; use the headless API when you need imperative access. Helpers badged <code>core/internal</code> come from the internal engine layer (<code>@pdanpdan/virtual-scroll-core/internal</code>, no compatibility guarantee).',
+      intro: 'Detailed reference for the shared engine methods exposed by the engine returned from <code>createVirtualScroll</code> (the headless list engine). The Solid components are controlled through props and do not expose a ref; use the headless API when you need imperative access. Component-level helpers such as <code>remeasureItem</code>, the ARIA getters, <code>setActiveIndex</code> and <code>handleItemActivate</code> live on the core controller layer, not on the signal return. Helpers badged <code>core/internal</code> come from the internal engine layer (<code>@pdanpdan/virtual-scroll-core/internal</code>, no compatibility guarantee).',
       badgeMain: 'createVirtualScroll',
       badgeInternal: 'core/internal',
     },
@@ -496,17 +496,17 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
     intro: 'Svelte uses the engine through the <code>VirtualScroll</code> component and the <code>createVirtualScrollStore</code> store.',
     quickStart: {
       lang: 'svelte',
-      code: "<script lang=\"ts\">\n  import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';\n  import type { VirtualScrollProps } from '@pdanpdan/virtual-scroll-svelte';\n\n  type Item = { id: number; label: string };\n  const items: Item[] = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n  const config: VirtualScrollProps<Item> = { items, itemSize: 50 };\n</script>\n\n<div style=\"block-size: 384px\">\n  <VirtualScroll props={config}>\n    {#snippet item({ item })}\n      <div>{item.item?.label}</div>\n    {/snippet}\n  </VirtualScroll>\n</div>",
+      code: "<script lang=\"ts\">\n  import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';\n  import type { VirtualScrollProps } from '@pdanpdan/virtual-scroll-svelte';\n\n  type Item = { id: number; label: string };\n  const items: Item[] = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n  const config: VirtualScrollProps<Item> = { items, itemSize: 50 };\n</script>\n\n<VirtualScroll props={config} className=\"list\">\n  {#snippet item({ item })}\n    <div>{item.item?.label}</div>\n  {/snippet}\n</VirtualScroll>\n\n<style>\n  .list { block-size: 384px; }\n</style>",
     },
     usage: [
       {
         title: 'Component',
         description: 'Pass the shared engine configuration in the <code>props</code> object and render with snippets.',
         lang: 'svelte',
-        code: "<script lang=\"ts\">\n  import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';\n  const config = { items, itemSize: 48 };\n</script>\n\n<VirtualScroll props={config}>\n  {#snippet item({ item })}\n    <div>{item.item?.label}</div>\n  {/snippet}\n</VirtualScroll>",
+        code: "<script lang=\"ts\">\n  import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';\n  const config = { items, itemSize: 48 };\n</script>\n\n<VirtualScroll props={config} className=\"list\">\n  {#snippet item({ item })}\n    <div>{item.item?.label}</div>\n  {/snippet}\n</VirtualScroll>\n\n<style>\n  .list { block-size: 400px; }\n</style>",
         bullets: [
-          'No stylesheet import is required; layout and scrollbar rules use inline/shared styles.',
-          'The <code>VirtualScroll</code> <code>item</code> snippet receives the rendered entry as <code>item</code> (data at <code>item.item</code>), <code>index</code>, <code>slotProps</code> and <code>isActive</code>.',
+          'No stylesheet import is required; layout uses inline styles and scrollbar/table rules are injected at runtime as <code>&lt;style&gt;</code> tags. Size the component host itself.',
+          'The <code>VirtualScroll</code> <code>item</code> snippet receives the rendered entry as <code>item</code> (data at <code>item.item</code>), <code>index</code>, <code>slotProps</code>, <code>isActive</code>, and <code>columnRange</code>, <code>getColumnWidth</code> and <code>columnGap</code> (always passed; used in grid mode).',
           'Callbacks are props: <code>onScroll</code>, <code>onVisibleRangeChange</code>, <code>onLoad</code> and <code>onItemActivate</code>.',
         ],
         tone: 'compiled',
@@ -527,17 +527,17 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
         title: 'Table & Masonry',
         description: 'Dedicated components with Svelte snippets for table rows and masonry cards.',
         lang: 'svelte',
-        code: "<script lang=\"ts\">\n  import { VirtualScrollMasonry, VirtualScrollTable } from '@pdanpdan/virtual-scroll-svelte';\n</script>\n\n<VirtualScrollTable props={{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }}>\n  {#snippet header()}\n    <tr><th>#</th><th>Name</th></tr>\n  {/snippet}\n  {#snippet item({ item, index })}\n    <td>{index + 1}</td>\n    <td>{item?.label}</td>\n  {/snippet}\n</VirtualScrollTable>\n\n<VirtualScrollMasonry props={{ items: cards, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }}>\n  {#snippet item({ item, height })}\n    <div style=\"block-size: {height}px\">{item?.label}</div>\n  {/snippet}\n</VirtualScrollMasonry>",
+        code: "<script lang=\"ts\">\n  import { VirtualScrollMasonry, VirtualScrollTable } from '@pdanpdan/virtual-scroll-svelte';\n\n  type Item = { id: number; label: string };\n  const items: Item[] = Array.from({ length: 500 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n  const cards = items;\n</script>\n\n<div class=\"list\">\n  <VirtualScrollTable props={{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }}>\n    {#snippet header()}\n      <tr><th>#</th><th>Name</th></tr>\n    {/snippet}\n    {#snippet item({ item, index })}\n      <td>{index + 1}</td>\n      <td>{item?.label}</td>\n    {/snippet}\n  </VirtualScrollTable>\n</div>\n\n<div class=\"list\">\n  <VirtualScrollMasonry props={{ items: cards, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }}>\n    {#snippet item({ item, height })}\n      <div style=\"block-size: {height}px\">{item?.label}</div>\n    {/snippet}\n  </VirtualScrollMasonry>\n</div>\n\n<style>\n  .list { block-size: 400px; }\n</style>",
         bullets: [
           'Use <code>flowTable</code> with <code>autoSizeColumns</code> or <code>columnWidths</code> for table flow.',
           'Use <code>itemHeight</code> + <code>targetColumnWidth</code> for masonry; cards receive the resolved <code>height</code>.',
-          'Table and masonry support a <code>scrollbar</code> snippet for custom scrollbar markup; <code>VirtualScrollbar</code> is standalone.',
+          '<code>VirtualScrollTable</code> accepts <code>item</code>, <code>header</code>, <code>footer</code>, <code>loading</code> and <code>scrollbar</code> snippets; <code>VirtualScrollMasonry</code> accepts only <code>item</code> and <code>scrollbar</code>.',
         ],
         tone: 'source',
       },
       {
         title: 'Styles & Source Entries',
-        description: 'No stylesheet import is required; raw <code>.svelte</code> components are exported.',
+        description: 'No stylesheet import is required: layout uses inline styles, scrollbar/table rules are injected at runtime as <code>&lt;style&gt;</code> tags, and raw <code>.svelte</code> components are exported.',
         lang: 'ts',
         code: "import { VirtualScroll } from '@pdanpdan/virtual-scroll-svelte';\n// Raw Svelte source entries:\n// import VirtualScroll from '@pdanpdan/virtual-scroll-svelte/VirtualScroll.svelte';",
         bullets: [
@@ -560,7 +560,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       surfaces: [
         {
           title: 'VirtualScroll item snippet',
-          description: 'Renders one list row. The snippet receives <code>item</code> (the rendered entry, with the data item at <code>item.item</code>), <code>index</code>, <code>slotProps</code>, <code>isActive</code>, and in grid mode <code>columnRange</code>, <code>getColumnWidth</code> and <code>columnGap</code>.',
+          description: 'Renders one list row. The snippet receives <code>item</code> (the rendered entry, with the data item at <code>item.item</code>), <code>index</code>, <code>slotProps</code>, <code>isActive</code>, and <code>columnRange</code>, <code>getColumnWidth</code> and <code>columnGap</code> (always passed; used in grid mode).',
         },
         {
           title: 'VirtualScrollTable / VirtualScrollMasonry item snippet',
@@ -608,7 +608,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       kind: 'store',
       description: 'Creates a Svelte store backed by the framework-independent engine.',
       lang: 'svelte',
-      code: "<script lang=\"ts\">\n  import { onMount } from 'svelte';\n  import { createVirtualScrollStore } from '@pdanpdan/virtual-scroll-svelte';\n\n  let host = $state<HTMLDivElement>();\n  const config = () => ({ items, itemSize: 48, container: host, hostRef: host });\n  const scroll = createVirtualScrollStore({ props: config });\n  $effect.pre(() => scroll.setProps(config()));\n\n  onMount(() => {\n    scroll.mount();\n    return () => scroll.destroy();\n  });\n</script>\n\n<div bind:this={host} style=\"block-size: 400px; overflow: auto\">\n  <div style=\"position: relative; block-size: {$scroll.totalHeight}px\">\n    {#each $scroll.renderedItems as item (item.index)}\n      <div style=\"position: absolute; transform: translateY({item.offset.y}px)\">{item.item?.label}</div>\n    {/each}\n  </div>\n</div>",
+      code: "<script lang=\"ts\">\n  import { onMount } from 'svelte';\n  import { createVirtualScrollStore } from '@pdanpdan/virtual-scroll-svelte';\n\n  let host = $state<HTMLDivElement>();\n  const config = () => ({ items, itemSize: 48, container: host, hostRef: host });\n  const scroll = createVirtualScrollStore({ props: config });\n  $effect.pre(() => scroll.setProps(config()));\n\n  onMount(() => {\n    scroll.mount();\n    return () => scroll.destroy();\n  });\n</script>\n\n<div bind:this={host} style=\"block-size: 400px; overflow: auto\">\n  <div style=\"position: relative; block-size: {$scroll.renderedVirtualHeight}px\">\n    {#each $scroll.renderedItems as item (item.index)}\n      <div style=\"position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 100%; transform: translateY({item.offset.y}px)\">{item.item?.label}</div>\n    {/each}\n  </div>\n</div>",
       notes: [
         'Always runs RTL and coordinate scaling and updates with Svelte&#39;s reactivity.',
         'Exposes <code>subscribe</code>, <code>getSnapshot</code>, <code>setProps</code>, <code>mount</code>, <code>destroy</code> and <code>engine</code>.',
@@ -616,7 +616,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       ],
     },
     methods: {
-      intro: 'Detailed reference for the shared engine methods. They are exposed on the engine returned by <code>createVirtualScrollStore</code> (<code>scroll.engine</code>); the Svelte components are controlled through props. Helpers badged <code>core/internal</code> come from the internal engine layer (<code>@pdanpdan/virtual-scroll-core/internal</code>, no compatibility guarantee).',
+      intro: 'Detailed reference for the shared engine methods. They are exposed on the engine returned by <code>createVirtualScrollStore</code> (<code>scroll.engine</code>); the Svelte components are controlled through props. Component-level helpers such as <code>remeasureItem</code>, the ARIA getters, <code>setActiveIndex</code> and <code>handleItemActivate</code> live on the component/controller layer, not on the store engine. Helpers badged <code>core/internal</code> come from the internal engine layer (<code>@pdanpdan/virtual-scroll-core/internal</code>, no compatibility guarantee).',
       badgeMain: 'store.engine',
       badgeInternal: 'core/internal',
     },
@@ -633,17 +633,17 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
     intro: 'Angular uses the engine through standalone <code>VirtualScrollComponent</code> components and the signal-backed <code>injectVirtualScroll</code> / <code>createVirtualScrollStore</code>.',
     quickStart: {
       lang: 'ts',
-      code: "import { Component } from '@angular/core';\nimport { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  selector: 'app-demo',\n  standalone: true,\n  imports: [VirtualScrollComponent],\n  template: `\n    <div style=\"block-size: 384px\">\n      <virtual-scroll [props]=\"config\">\n        <ng-template #item let-item>{{ item?.label }}</ng-template>\n      </virtual-scroll>\n    </div>\n  `,\n})\nexport class DemoComponent {\n  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n  readonly config = { items: this.items, itemSize: 50 };\n}",
+      code: "import { Component } from '@angular/core';\nimport { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  selector: 'app-demo',\n  standalone: true,\n  imports: [VirtualScrollComponent],\n  template: `\n    <virtual-scroll [props]=\"config\" className=\"list\">\n      <ng-template #item let-item>{{ item?.label }}</ng-template>\n    </virtual-scroll>\n  `,\n  styles: ['.list { block-size: 384px; }'],\n})\nexport class DemoComponent {\n  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n  readonly config = { items: this.items, itemSize: 50 };\n}",
     },
     usage: [
       {
         title: 'Standalone Components',
         description: 'Components take the shared configuration through <code>[props]</code> and render with <code>ng-template</code>.',
         lang: 'ts',
-        code: "import { Component } from '@angular/core';\nimport { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  imports: [VirtualScrollComponent],\n  template: `\n    <virtual-scroll [props]=\"config\">\n      <ng-template #item let-item>{{ item?.label }}</ng-template>\n    </virtual-scroll>\n  `,\n})\nexport class DemoComponent {}",
+        code: "import { Component } from '@angular/core';\nimport { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  imports: [VirtualScrollComponent],\n  template: `\n    <virtual-scroll [props]=\"config\" className=\"list\">\n      <ng-template #item let-item>{{ item?.label }}</ng-template>\n    </virtual-scroll>\n  `,\n  styles: ['.list { block-size: 400px; }'],\n})\nexport class DemoComponent {}",
         bullets: [
-          'No stylesheet import is required; components render <code>div</code> layout elements.',
-          'Content template context exposes <code>item</code>, <code>index</code>, <code>slot</code>, <code>isActive</code> and grid helpers.',
+          'No stylesheet import is required: layout uses inline styles and scrollbar/table rules are injected at runtime as <code>&lt;style&gt;</code> tags. Use the <code>className</code> and <code>wrapperClassName</code> inputs and size the host.',
+          'Content template context exposes <code>$implicit</code>/<code>item</code> (the data item), <code>index</code>, <code>slot</code>, <code>isActive</code>, and <code>columnRange</code>, <code>getColumnWidth</code> and <code>columnGap</code> (always passed; used in grid mode).',
           'Outputs are <code>(scroll)</code>, <code>(visibleRangeChange)</code>, <code>(load)</code> and <code>(itemActivate)</code>.',
         ],
         tone: 'compiled',
@@ -652,10 +652,10 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
         title: 'Signals Store',
         description: 'Injection-context signal store with automatic teardown.',
         lang: 'ts',
-        code: "import { Component, effect, ElementRef, viewChild } from '@angular/core';\nimport { injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  template: `\n    <div #host style=\"block-size: 400px; overflow: auto\">\n      <div style=\"position: relative\">\n        @for (item of scroll.snapshot().renderedItems; track item.index) {\n          <div>{{ item.item?.label }}</div>\n        }\n      </div>\n    </div>\n  `,\n})\nexport class DemoComponent {\n  readonly host = viewChild<ElementRef<HTMLDivElement>>('host');\n  readonly config = () => ({ items, itemSize: 48, container: this.host()?.nativeElement });\n  readonly scroll = injectVirtualScroll({ props: this.config });\n\n  constructor() {\n    effect(() => this.scroll.setProps(this.config()));\n  }\n}",
+        code: "import { Component, effect, ElementRef, viewChild } from '@angular/core';\nimport { injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  standalone: true,\n  template: `\n    <div #host style=\"block-size: 400px; overflow: auto\">\n      <div style=\"position: relative\" [style.block-size.px]=\"scroll.snapshot().renderedVirtualHeight\">\n        @for (item of scroll.snapshot().renderedItems; track item.index) {\n          <div style=\"position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 100%\" [style.transform]=\"'translateY(' + item.offset.y + 'px)'\">{{ item.item?.label }}</div>\n        }\n      </div>\n    </div>\n  `,\n})\nexport class DemoComponent {\n  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n  readonly host = viewChild<ElementRef<HTMLDivElement>>('host');\n  readonly config = () => ({ items: this.items, itemSize: 48, container: this.host()?.nativeElement, hostRef: this.host()?.nativeElement });\n  readonly scroll = injectVirtualScroll({ props: this.config });\n\n  constructor() {\n    effect(() => this.scroll.setProps(this.config()));\n  }\n}",
         bullets: [
-          'Mounts automatically and destroys with the component.',
-          'Use <code>createVirtualScrollStore</code> outside an injection context.',
+          'Mounts automatically and destroys with the component via <code>DestroyRef</code>; <code>injectVirtualScroll</code> must run in an injection context.',
+          'Use <code>createVirtualScrollStore</code> outside an injection context; call <code>destroy()</code> manually.',
           'Extensions use the <code>extensions</code> option; the store always runs RTL and coordinate scaling.',
         ],
         tone: 'headless',
@@ -664,7 +664,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
         title: 'Table & Masonry',
         description: 'Standalone table and masonry components.',
         lang: 'ts',
-        code: "import { Component } from '@angular/core';\nimport { VirtualScrollMasonryComponent, VirtualScrollTableComponent } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  imports: [VirtualScrollTableComponent, VirtualScrollMasonryComponent],\n  template: `\n    <virtual-scroll-table [props]=\"{ items, itemSize: 40, flowTable: true, autoSizeColumns: true }\">\n      <ng-template #header><tr><th>#</th><th>Name</th></tr></ng-template>\n      <ng-template #item let-item let-index=\"index\">\n        <td>{{ index + 1 }}</td><td>{{ item?.label }}</td>\n      </ng-template>\n    </virtual-scroll-table>\n\n    <virtual-scroll-masonry [props]=\"{ items: cards, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }\">\n      <ng-template #item let-item let-height=\"height\">\n        <div [style.block-size.px]=\"height\">{{ item?.label }}</div>\n      </ng-template>\n    </virtual-scroll-masonry>\n  `,\n})\nexport class DemoComponent {}",
+        code: "import { Component } from '@angular/core';\nimport { VirtualScrollMasonryComponent, VirtualScrollTableComponent } from '@pdanpdan/virtual-scroll-angular';\n\ntype Item = { id: number; label: string };\n\n@Component({\n  standalone: true,\n  imports: [VirtualScrollTableComponent, VirtualScrollMasonryComponent],\n  template: `\n    <div class=\"list\">\n      <virtual-scroll-table [props]=\"{ items, itemSize: 40, flowTable: true, autoSizeColumns: true }\">\n        <ng-template #header><tr><th>#</th><th>Name</th></tr></ng-template>\n        <ng-template #item let-item let-index=\"index\">\n          <td>{{ index + 1 }}</td><td>{{ item?.label }}</td>\n        </ng-template>\n      </virtual-scroll-table>\n    </div>\n\n    <div class=\"list\">\n      <virtual-scroll-masonry [props]=\"{ items: cards, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }\">\n        <ng-template #item let-item let-height=\"height\">\n          <div [style.block-size.px]=\"height\">{{ item?.label }}</div>\n        </ng-template>\n      </virtual-scroll-masonry>\n    </div>\n  `,\n  styles: ['.list { block-size: 400px; }'],\n})\nexport class DemoComponent {\n  readonly items: Item[] = Array.from({ length: 500 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n  readonly cards = this.items;\n}",
         bullets: [
           'Use <code>VirtualScrollTableComponent</code> for real table markup; custom tag-name props are not promised on Angular.',
           'Use <code>VirtualScrollMasonryComponent</code> with <code>itemHeight</code> and <code>targetColumnWidth</code>.',
@@ -674,7 +674,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       },
       {
         title: 'Styles & Angular Notes',
-        description: 'No stylesheet import is required: the components style their layout inline.',
+        description: 'No stylesheet import is required: layout uses inline styles and scrollbar/table rules are injected at runtime as <code>&lt;style&gt;</code> tags.',
         lang: 'ts',
         code: "import { VirtualScrollComponent } from '@pdanpdan/virtual-scroll-angular';\nimport type { VirtualScrollProps } from '@pdanpdan/virtual-scroll-angular';\n\nconst config: VirtualScrollProps<Item> = { items, itemSize: 48 };",
         bullets: [
@@ -689,7 +689,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       heading: 'VirtualScrollComponent (Angular)',
       label: 'VirtualScrollComponent',
       description: 'The standalone Angular component accepts the shared engine configuration through <code>[props]</code> and renders item content with an <code>ng-template</code>. Selector: <code>&lt;virtual-scroll&gt;</code>.',
-      note: 'Angular components render <code>div</code> elements for the scroll container, wrapper, header, footer and items; the custom tag-name props are honoured by Vue, React, Solid and Svelte, not by Angular. Use <code>VirtualScrollTableComponent</code> for real table markup.',
+      note: 'Angular components render <code>div</code> elements for the scroll container, wrapper, header, footer and items; the custom tag-name props are honoured by Vue, React, Solid and Svelte, not by Angular. Use the <code>className</code> and <code>wrapperClassName</code> inputs for container classes, and <code>VirtualScrollTableComponent</code> for real table markup.',
     },
     render: {
       heading: 'Templates & Rendering Surfaces',
@@ -697,7 +697,7 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       surfaces: [
         {
           title: '<ng-template #item>',
-          description: 'Renders each row or table row. On list components <code>$implicit</code>/<code>item</code> is the data item; on table components <code>$implicit</code> is the data item (bound with <code>let-item</code>). Both expose <code>index</code>, <code>slot</code> (<code>ItemSlotProps</code>), <code>isActive</code>, and in grid mode <code>columnRange</code>, <code>getColumnWidth</code> and <code>columnGap</code>. On <code>VirtualScrollMasonryComponent</code> the context exposes <code>item</code>, <code>index</code>, <code>column</code>, <code>x</code>, <code>y</code>, <code>width</code> and <code>height</code>.',
+          description: 'Renders each row or table row. On list components <code>$implicit</code>/<code>item</code> is the data item; on <code>VirtualScrollTableComponent</code> <code>$implicit</code> is the data item (bound with <code>let-item</code>) while <code>item</code> is the <code>RenderedItem</code> wrapper. Both expose <code>index</code>, <code>slot</code> (<code>ItemSlotProps</code>), <code>isActive</code>, and <code>columnRange</code>, <code>getColumnWidth</code> and <code>columnGap</code> (always passed; used in grid mode). On <code>VirtualScrollMasonryComponent</code> the context exposes <code>item</code>, <code>index</code>, <code>column</code>, <code>x</code>, <code>y</code>, <code>width</code> and <code>height</code>.',
         },
         {
           title: '<ng-template #header> / #footer',
@@ -740,15 +740,15 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
       kind: 'signal store',
       description: 'Creates a signal-backed snapshot store; <code>injectVirtualScroll</code> adds injection-context teardown.',
       lang: 'ts',
-      code: "import { Component, effect, ElementRef, viewChild } from '@angular/core';\nimport { injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  template: `\n    <div #host style=\"block-size: 400px; overflow: auto\">\n      <div style=\"position: relative\">\n        @for (item of scroll.snapshot().renderedItems; track item.index) {\n          <div>{{ item.item?.label }}</div>\n        }\n      </div>\n    </div>\n  `,\n})\nexport class DemoComponent {\n  readonly host = viewChild<ElementRef<HTMLDivElement>>('host');\n  readonly config = () => ({ items, itemSize: 48, container: this.host()?.nativeElement });\n  readonly scroll = injectVirtualScroll({ props: this.config });\n\n  constructor() {\n    effect(() => this.scroll.setProps(this.config()));\n  }\n}",
+      code: "import { Component, effect, ElementRef, viewChild } from '@angular/core';\nimport { injectVirtualScroll } from '@pdanpdan/virtual-scroll-angular';\n\n@Component({\n  standalone: true,\n  template: `\n    <div #host style=\"block-size: 400px; overflow: auto\">\n      <div style=\"position: relative\" [style.block-size.px]=\"scroll.snapshot().renderedVirtualHeight\">\n        @for (item of scroll.snapshot().renderedItems; track item.index) {\n          <div style=\"position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 100%\" [style.transform]=\"'translateY(' + item.offset.y + 'px)'\">{{ item.item?.label }}</div>\n        }\n      </div>\n    </div>\n  `,\n})\nexport class DemoComponent {\n  readonly items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));\n  readonly host = viewChild<ElementRef<HTMLDivElement>>('host');\n  readonly config = () => ({ items: this.items, itemSize: 48, container: this.host()?.nativeElement, hostRef: this.host()?.nativeElement });\n  readonly scroll = injectVirtualScroll({ props: this.config });\n\n  constructor() {\n    effect(() => this.scroll.setProps(this.config()));\n  }\n}",
       notes: [
-        '<code>injectVirtualScroll</code> mounts automatically and destroys with the component.',
-        'Use <code>createVirtualScrollStore</code> outside an injection context; it exposes <code>snapshot</code>, <code>engine</code>, <code>setProps</code>, <code>mount</code> and <code>destroy</code>.',
+        '<code>injectVirtualScroll</code> must run in an injection context; it mounts automatically and destroys with the component via <code>DestroyRef</code>.',
+        'Use <code>createVirtualScrollStore</code> outside an injection context and call <code>destroy()</code> manually; it exposes <code>snapshot</code>, <code>engine</code>, <code>setProps</code>, <code>mount</code> and <code>destroy</code>.',
         'Extensions are passed in the <code>extensions</code> option; the store always runs RTL and coordinate scaling.',
       ],
     },
     methods: {
-      intro: 'Detailed reference for the shared engine methods. They are available on <code>store.engine</code> (or the component controller) for imperative actions; the badge names the owning API. Helpers badged <code>core/internal</code> come from the internal engine layer (<code>@pdanpdan/virtual-scroll-core/internal</code>, no compatibility guarantee).',
+      intro: 'Detailed reference for the shared engine methods. They are available on <code>store.engine</code> and on the component <code>controller</code> for imperative actions; the badge names the owning API. Component-level helpers such as <code>remeasureItem</code>, the ARIA getters, <code>setActiveIndex</code> and <code>handleItemActivate</code> belong to the component/controller surface. Helpers badged <code>core/internal</code> come from the internal engine layer (<code>@pdanpdan/virtual-scroll-core/internal</code>, no compatibility guarantee).',
       badgeMain: 'store.engine',
       badgeInternal: 'core/internal',
     },
@@ -788,8 +788,8 @@ export const FRAMEWORK_DOCS: Record<FrameworkTabId, FrameworkDocs> = {
         bullets: [
           '<code>createRenderModel</code> returns container, wrapper and item styles plus ARIA attributes.',
           'Use <code>snapshot.renderedItems</code> and the rendered dimensions to size and position the wrapper.',
-          'Item positioning CSS is yours: add <code>position: absolute; inset-block-start: 0; inset-inline-start: 0</code> to rendered items for transform-based lists (adapter stylesheets supply this rule). Table-flow rows are the exception.',
-          'The same render model is used by the Vue, React, Solid, Svelte and Angular adapters.',
+          'Item positioning CSS is yours: add <code>position: absolute; inset-block-start: 0; inset-inline-start: 0</code> to rendered items for transform-based lists (Vue supplies this rule in its stylesheet; React, Solid, Svelte and Angular apply it inline). Table-flow rows are the exception.',
+          'The core controllers implement the same layout and ARIA contract for the Vue, React, Solid, Svelte and Angular adapters.',
           '<a href="/virtual-scroll/essential-vanilla-core/" class="link link-primary">Live Core / Vanilla TS example</a>',
         ],
         tone: 'source',

@@ -133,76 +133,110 @@ const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: 'Item ' 
   </VirtualScroll>
 </template>`;
 
-export const dynamicBefore = `<DynamicScroller
-  style="height: 24rem"
-  :items="items"
-  :min-item-size="60"
-  key-field="id"
->
-  <template #default="{ item, index, active }">
-    <DynamicScrollerItem :item="item" :active="active" :size-dependencies="[item.body]">
-      <div class="row">{{ item.body }}</div>
-    </DynamicScrollerItem>
-  </template>
-</DynamicScroller>`;
+export const dynamicBefore = `<script setup lang="ts">
+import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller';
+import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 
-export const dynamicAfter = `<!-- Omit item-size: rows are measured automatically with ResizeObserver -->
-<VirtualScroll :items="items" style="block-size: 24rem">
-  <template #item="{ item }">
-    <div class="row">{{ item?.body }}</div>
-  </template>
-</VirtualScroll>`;
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, body: 'Item ' + i }));
+<\/script>
+
+<template>
+  <DynamicScroller
+    style="height: 24rem"
+    :items="items"
+    :min-item-size="60"
+    key-field="id"
+  >
+    <template #default="{ item, index, active }">
+      <DynamicScrollerItem :item="item" :active="active" :size-dependencies="[item.body]">
+        <div class="row">{{ item.body }}</div>
+      </DynamicScrollerItem>
+    </template>
+  </DynamicScroller>
+</template>`;
+
+export const dynamicAfter = `<script setup lang="ts">
+import { VirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import '@pdanpdan/virtual-scroll-vue/style.css';
+
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, body: 'Item ' + i }));
+<\/script>
+
+<template>
+  <!-- Omit item-size: rows are measured automatically with ResizeObserver -->
+  <VirtualScroll :items="items" :default-item-size="60" style="block-size: 24rem">
+    <template #item="{ item }">
+      <div class="row">{{ item?.body }}</div>
+    </template>
+  </VirtualScroll>
+</template>`;
 
 export const beforeFixed = `import { FixedSizeList } from 'react-window';
 
-<FixedSizeList
-  height={400}
-  width="100%"
-  itemCount={items.length}
-  itemSize={48}
-  itemData={items}
->
-  {({ index, style, data }) => (
-    <div style={style}>{index}: {data[index].label}</div>
-  )}
-</FixedSizeList>`;
+export function Demo({ items }: { items: { id: number; label: string }[] }) {
+  return (
+    <FixedSizeList
+      height={400}
+      width="100%"
+      itemCount={items.length}
+      itemSize={48}
+      itemData={items}
+    >
+      {({ index, style, data }) => (
+        <div style={style}>{index}: {data[index].label}</div>
+      )}
+    </FixedSizeList>
+  );
+}`;
 
 export const afterFixed = `import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';
 
-<VirtualScroll
-  items={items}
-  itemSize={48}
-  style={{ blockSize: 400 }}
-  renderItem={(item, slot) => (
-    <div style={{ blockSize: 48 }}>{slot.index}: {item?.label}</div>
-  )}
-/>`;
+export function Demo({ items }: { items: { id: number; label: string }[] }) {
+  return (
+    <VirtualScroll
+      items={items}
+      itemSize={48}
+      style={{ blockSize: 400 }}
+      renderItem={(item, slot) => (
+        <div style={{ blockSize: 48 }}>{slot.index}: {item?.label}</div>
+      )}
+    />
+  );
+}`;
 
 export const beforeVariable = `import { VariableSizeList } from 'react-window';
 
-const getItemSize = (index) => (index % 2 === 0 ? 48 : 96);
+export function Demo({ items }: { items: { id: number; label: string }[] }) {
+  const getItemSize = (index: number) => (index % 2 === 0 ? 48 : 96);
 
-<VariableSizeList
-  height={400}
-  width="100%"
-  itemCount={items.length}
-  itemSize={getItemSize}
-  itemData={items}
->
-  {({ index, style, data }) => (
-    <div style={style}>{index}: {data[index].label}</div>
-  )}
-</VariableSizeList>`;
+  return (
+    <VariableSizeList
+      height={400}
+      width="100%"
+      itemCount={items.length}
+      itemSize={getItemSize}
+      itemData={items}
+    >
+      {({ index, style, data }) => (
+        <div style={style}>{index}: {data[index].label}</div>
+      )}
+    </VariableSizeList>
+  );
+}`;
 
 export const afterVariable = `import { VirtualScroll } from '@pdanpdan/virtual-scroll-react';
 
-<VirtualScroll
-  items={items}
-  itemSize={(_, index) => (index % 2 === 0 ? 48 : 96)}
-  style={{ blockSize: 400 }}
-  renderItem={(item, slot) => (
-    <div style={{ blockSize: slot.index % 2 === 0 ? 48 : 96 }}>
-      {slot.index}: {item?.label}
-    </div>
-  )}
-/>`;
+export function Demo({ items }: { items: { id: number; label: string }[] }) {
+  return (
+    <VirtualScroll
+      items={items}
+      itemSize={(_, index) => (index % 2 === 0 ? 48 : 96)}
+      style={{ blockSize: 400 }}
+      renderItem={(item, slot) => (
+        <div style={{ blockSize: slot.index % 2 === 0 ? 48 : 96 }}>
+          {slot.index}: {item?.label}
+        </div>
+      )}
+    />
+  );
+}`;

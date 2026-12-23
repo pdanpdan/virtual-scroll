@@ -20,7 +20,7 @@ const {
 <template>
   <DocsPageHeader
     title="Components"
-    description="VirtualScroll, VirtualScrollTable, VirtualScrollMasonry and VirtualScrollBar."
+    description="VirtualScroll, VirtualScrollTable, VirtualScrollMasonry and VirtualScrollbar."
   >
     <!-- 5. VirtualScroll Component -->
     <section id="virtual-scroll">
@@ -362,7 +362,7 @@ const {
       </h3>
       <div class="prose prose-sm @4xl:prose-md max-w-none text-base-content/90 mb-8">
         <p>Roles and attributes are set automatically, so screen readers can follow the virtualized content: lists, grids and also <code>tree</code>, <code>listbox</code> and <code>menu</code> roles.</p>
-        <p>With <a href="#props" class="link link-primary">keyboardActivation</a> in the item model - <code>'auto'</code> selects it for <code>listbox</code>, <code>menu</code> and <code>tree</code> - the container publishes <code>aria-activedescendant</code> pointing at the active item, and a polite live region announces the active position (<code>Item 21 of 100</code>) as it moves. <code>Enter</code>/<code>Space</code> and <code><a :href="docsAnchorHref('method-handleitemactivate')" class="link link-primary">handleItemActivate(index)</a></code> emit <code>itemActivate</code>. The attribute is set only while the active item is rendered; the index itself is kept and the reference returns when the item scrolls back into the window. When the list shrinks, the active index clamps to the last item. If a focused control inside a row unmounts, focus returns to the scroll container, unless another control already has focus.</p>
+        <p>With <a href="#props" class="link link-primary">keyboardActivation</a> in the item model - <code>'auto'</code> selects it for <code>listbox</code>, <code>menu</code> and <code>tree</code> - the items wrapper element publishes <code>aria-activedescendant</code> pointing at the active item, and a polite live region announces the active position (<code>Item 21 of 100</code>) as it moves. <code>Enter</code>/<code>Space</code> and <code><a :href="docsAnchorHref('method-handleitemactivate')" class="link link-primary">handleItemActivate(index)</a></code> emit <code>itemActivate</code>. The attribute is set only while the active item is rendered; the index itself is kept and the reference returns when the item scrolls back into the window. When the list shrinks, the active index clamps to the last item. If a focused control inside a row unmounts, focus returns to the scroll container, unless another control already has focus.</p>
         <div class="docs-table-container">
           <table class="docs-table">
             <thead><tr><th>Role Prop</th><th>Default Item Role</th><th>Behavior</th></tr></thead>
@@ -405,30 +405,13 @@ const {
           </div>
           <div class="docs-card docs-card--slot">
             <h4 class="font-bold text-accent mb-2">#scrollbar</h4>
-            <p class="text-xs @4xl:text-sm opacity-90 mb-2">Scoped slot for custom scrollbar implementation.</p>
-            <ul class="text-xs opacity-80 list-disc ps-5 space-y-1 text-base-content/80">
-              <li><code>axis: 'vertical' | 'horizontal'</code>: The scrollbar axis.</li>
-              <li><code>positionPercent: number</code>: Current scroll position (0 to 1).</li>
-              <li><code>viewportPercent: number</code>: Viewport as percentage of total size.</li>
-              <li><code>thumbSizePercent: number</code>: Calculated thumb size (0 to 100).</li>
-              <li><code>thumbPositionPercent: number</code>: Calculated thumb position (0 to 100).</li>
-              <li><code>trackProps: object</code>: <a href="#scrollbar-slot-props" class="link link-accent">Attributes and listeners</a> for the track element.</li>
-              <li><code>thumbProps: object</code>: <a href="#scrollbar-slot-props" class="link link-accent">Attributes and listeners</a> for the thumb element.</li>
-              <li><code>isDragging: boolean</code>: Whether the thumb is currently being dragged.</li>
-              <li>
-                <code>scrollbarProps: object</code>: Grouped properties for <code>VirtualScrollbar</code>.
-                <ul class="list-disc ps-5 mt-1">
-                  <li><code>axis: 'vertical' | 'horizontal'</code></li>
-                  <li><code>totalSize: number</code></li>
-                  <li><code>position: number</code></li>
-                  <li><code>viewportSize: number</code></li>
-                  <li><code>scrollToOffset: (offset: number) => void</code></li>
-                  <li><code>containerId: string</code></li>
-                  <li><code>isRtl: boolean</code></li>
-                  <li><code>ariaLabel: string</code></li>
-                </ul>
-              </li>
-            </ul>
+            <p class="text-xs @4xl:text-sm opacity-90 mb-2">
+              Scoped slot for custom scrollbar implementation, called once per active axis. It receives
+              <code>axis</code>, the percentage values, <code>trackProps</code>, <code>thumbProps</code>,
+              <code>scrollbarProps</code> and <code>isDragging</code> - see the
+              <a href="#scrollbar-slot-props" class="link link-accent">ScrollbarSlotProps table</a> for types and
+              descriptions.
+            </p>
           </div>
           <div class="docs-card docs-card--slot">
             <h4 class="font-bold text-accent mb-2">#header / #footer</h4>
@@ -682,6 +665,22 @@ const {
               <td>Applied by the table component.</td>
             </tr>
             <tr>
+              <td><code>.virtual-scroll--flow</code></td>
+              <td>Applied by the table component while <code>flowTable</code> mode is active.</td>
+            </tr>
+            <tr>
+              <td><code>.virtual-scroll--flow-fixed</code></td>
+              <td>Applied in flow mode when a fixed/auto-sized column group is active.</td>
+            </tr>
+            <tr>
+              <td><code>.virtual-scroll--masonry</code></td>
+              <td>Applied to the masonry component's scroll container.</td>
+            </tr>
+            <tr>
+              <td><code>.virtual-scroll--active</code></td>
+              <td>Applied to the item currently tracked as active by keyboard navigation.</td>
+            </tr>
+            <tr>
               <td><code>.virtual-scroll--sticky</code></td>
               <td>Applied to items that are currently stuck to the viewport edge.</td>
             </tr>
@@ -722,7 +721,7 @@ const {
             <tr><td><code>--vs-scrollbar-thumb-hover-bg</code></td><td><code>rgba(0,0,0,0.6) / rgba(255,255,255,0.6)</code></td><td>Thumb background on hover/active.</td></tr>
             <tr><td><code>--vs-scrollbar-size</code></td><td><code>8px</code></td><td>Width (vertical) or height (horizontal) of the scrollbar.</td></tr>
             <tr><td><code>--vs-scrollbar-radius</code></td><td><code>4px</code></td><td>Border radius for track and thumb.</td></tr>
-            <tr><td><code>--vs-scrollbar-cross-gap</code></td><td><code>var(--vs-scrollbar-size)</code></td><td>Size of gap to use where scrollbars meet.</td></tr>
+            <tr><td><code>--vs-scrollbar-cross-gap</code></td><td><code>var(--vsi-scrollbar-size, 8px)</code></td><td>Size of gap to use where scrollbars meet (<code>var(--vs-scrollbar-cross-gap, var(--vsi-scrollbar-size, 8px))</code>).</td></tr>
             <tr><td><code>--vs-scrollbar-has-cross-gap</code></td><td><code>0</code></td><td>If gap should be shown where scrollbars meet.</td></tr>
           </tbody>
         </table>
@@ -748,10 +747,12 @@ const {
         </a>
       </h4>
       <div class="docs-link-grid mb-8">
-        <a href="#props" class="docs-link-card">
-          <code class="docs-property-name">All Props</code>
-          <p class="docs-link-description">All props are available on the instance/snapshot.</p>
-        </a>
+        <template v-if="isVue">
+          <a href="#props" class="docs-link-card">
+            <code class="docs-property-name">All Props</code>
+            <p class="docs-link-description">All props defined above are available on the Vue component instance.</p>
+          </a>
+        </template>
         <a :href="docsAnchorHref('scroll-details')" class="docs-link-card">
           <code class="docs-property-name">scrollDetails</code>
           <p class="docs-link-description">Full reactive state of the virtualizer.</p>
@@ -1008,8 +1009,9 @@ const {
               <strong>Props</strong>: the shared base surface applies unchanged - <code>items</code>,
               <code>itemSize</code> (uniform or dynamic), <code>bufferBefore</code>/<code>bufferAfter</code>,
               <code>initialScrollIndex</code>/<code>initialScrollAlign</code>, <code>restoreScrollOnPrepend</code>,
-              <code>infiniteScroll</code>-related props (<code>loadDistance</code>, <code>loading</code>),
-              <code>ssrRange</code>, <code>debug</code>, <code>role</code>/ARIA props and <code>rtl</code>.
+              loading props (<code>loadDistance</code>, <code>loading</code>),
+              <code>ssrRange</code>, <code>debug</code>, <code>role</code>/ARIA props (direction is detected
+              automatically).
               Tag customization (<code>containerTag</code>/<code>wrapperTag</code>/<code>itemTag</code>) lives on
               <code>VirtualScroll</code> for semantic lists (e.g. <code>ul/ol &gt; li</code>) where the adapter supports
               it. On <code>{{ componentNames.table }}</code> the container, wrapper and row elements are fixed to their
@@ -1076,7 +1078,7 @@ const {
                 <td><code class="docs-prop-name">itemHeight</code></td>
                 <td><code>fn(item, index, columnWidth)</code></td>
                 <td>Required</td>
-                <td>Height function in px; must be deterministic - the same <code>(index, columnWidth)</code> must always return the same height. Non-finite results fall back to <code>40</code>; finite non-positive results clamp to <code>1</code>.</td>
+                <td>Height function in px; must be deterministic - the same <code>(index, columnWidth)</code> must always return the same height. Non-finite results fall back to <code>40</code>; finite values below <code>1</code> clamp to <code>1</code>.</td>
               </tr>
               <tr>
                 <td><code class="docs-prop-name">targetColumnWidth</code></td>
@@ -1225,7 +1227,7 @@ const {
               <tr>
                 <td><code class="docs-prop-name">scrollToIndex</code></td>
                 <td><code>fn(index?, options?)</code></td>
-                <td>Scroll to a card with <code>align</code> (<code>'start' | 'center' | 'end' | 'auto'</code>), <code>behavior</code> and <code>dryRun</code>; far jumps land on the exact canonical position.</td>
+                <td>Scroll to a card with <code>align</code> (<code>'start' | 'center' | 'end' | 'auto'</code>), <code>behavior</code> and <code>dryRun</code>; far jumps land on the exact position.</td>
               </tr>
               <tr>
                 <td><code class="docs-prop-name">scrollToOffset</code></td>
@@ -1246,7 +1248,7 @@ const {
           <ul class="list-disc ps-5 space-y-2">
             <li>In deterministic mode cards render at exactly the declared <code>itemHeight</code> - reserve media space (<code>aspect-ratio</code>, fixed model heights) and never rely on DOM measurement. With <code>measuredHeights</code>, cards size to their content and only mounted cards are measured (unmounted regions keep the declared estimate).</li>
             <li>Vertical axis only: no RTL, horizontal, or <code>both</code> mode and no coordinate scaling, so datasets stay below the browser's ~10M px scroll limit.</li>
-            <li>Not available for SSR pre-rendering: content mounts after the container is measured. Extensions/snap/sticky/loading of the list engine do not apply.</li>
+            <li>SSR is supported via <code>ssrWidth</code> and <code>ssrCount</code> (the grid is laid out from that width on the server and the measured width takes over after mount). Extensions/snap/sticky/loading of the list engine do not apply.</li>
           </ul>
         </div>
       </section>

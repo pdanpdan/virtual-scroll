@@ -7,17 +7,6 @@
 
 Framework-independent virtual scrolling engine. The Vue, React, Solid, Svelte and Angular packages wrap this engine; you can also use it directly from vanilla TypeScript or as the base for another adapter.
 
-## What it owns
-
-- Virtual scrolling that handles content beyond the browser's ~10M px limit.
-- Fixed, patterned, function-based and automatically measured item and column sizes.
-- The rendered window, sticky/snapping/infinite-loading/prepend-restoration extensions.
-- Keyboard navigation, inertia, scrollbar geometry and shared layout/ARIA helpers.
-
-It renders nothing. Adapters render the container, wrapper and items from the snapshot of the shared controllers (`createVirtualScrollList`, `createVirtualScrollTable`, `createVirtualScrollMasonryComponent`), which build their styles and ARIA attributes with `createRenderModel`.
-
-When rendering items yourself, add `position: absolute; inset-block-start: 0; inset-inline-start: 0` to each rendered item element (the rule adapter stylesheets apply) so `getItemStyle()`'s `transform` offsets position them from the wrapper origin: `createRenderModel()` provides sizes, offsets, transforms and ARIA attributes, not that positioning rule. Table-flow rows are the exception.
-
 ## Install
 
 ```bash
@@ -26,23 +15,51 @@ pnpm add @pdanpdan/virtual-scroll-core
 
 ## Engine
 
-<!-- eslint-skip -->
 ```ts
-import { createVirtualScroll } from '@pdanpdan/virtual-scroll-core';
+import { createRenderModel, createVirtualScroll } from '@pdanpdan/virtual-scroll-core';
+
+const scrollElement = document.querySelector<HTMLElement>('#list')!;
+const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` }));
+const props = { items, itemSize: 48 };
 
 const engine = createVirtualScroll({
-  items,
-  itemSize: 40,
+  ...props,
   container: scrollElement,
   hostRef: scrollElement,
 });
 
-engine.mount();
+const wrapper = document.createElement('div');
+scrollElement.append(wrapper);
 
-engine.subscribe(() => {
-  const state = engine.getSnapshot();
-  // Render state.renderedItems into scrollElement.
-});
+function toCss(style: Record<string, string | number | undefined>): string {
+  return Object.entries(style)
+    .filter(([ , value ]) => value !== undefined)
+    .map(([ key, value ]) => `${ key.replace(/[A-Z]/g, (letter) => `-${ letter.toLowerCase() }`) }:${ value }`)
+    .join(';');
+}
+
+function render() {
+  const snapshot = engine.getSnapshot();
+  const model = createRenderModel({
+    props,
+    renderedItems: snapshot.renderedItems,
+    renderedVirtualWidth: snapshot.renderedVirtualWidth,
+    renderedVirtualHeight: snapshot.renderedVirtualHeight,
+    isHydrated: snapshot.isHydrated,
+    isRtl: snapshot.isRtl,
+  });
+  wrapper.setAttribute('style', toCss(model.wrapperStyle));
+  wrapper.replaceChildren(...snapshot.renderedItems.map((item) => {
+    const row = document.createElement('div');
+    row.setAttribute('style', `${ toCss(model.getItemStyle(item)) };position:absolute;inset-block-start:0;inset-inline-start:0`);
+    row.textContent = item.item?.label ?? '';
+    return row;
+  }));
+}
+
+engine.subscribe(render);
+engine.mount();
+render();
 
 engine.scrollToIndex(500, null, { align: 'start' });
 
@@ -50,7 +67,9 @@ engine.scrollToIndex(500, null, { align: 'start' });
 engine.unmount();
 ```
 
-`engine.updateProps(next)` pushes new props. `getSnapshot()` returns plain values and is stable between changes. `subscribe()` returns the unsubscribe function.
+`createRenderModel()` builds the container/wrapper styles, item size and `transform` offsets, and ARIA attributes. Items still need `position: absolute; inset-block-start: 0; inset-inline-start: 0` (inside a positioned wrapper) so their `transform` offsets position them from the wrapper origin; Vue ships this rule in its stylesheet, while React, Solid, Svelte and Angular apply item positioning inline and inject scrollbar and table styles at runtime. Table-flow rows are the exception.
+
+`engine.updateProps(next)` pushes new props. `getSnapshot()` returns plain values and is stable between changes. `subscribe()` returns the unsubscribe function. The engine also owns the rendered window, fixed/patterned/function/measured sizes, the sticky, snapping, infinite-loading and prepend-restoration extensions, keyboard navigation, inertia and scrollbar geometry.
 
 ## Reactivity
 

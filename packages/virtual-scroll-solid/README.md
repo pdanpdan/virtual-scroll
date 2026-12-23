@@ -25,16 +25,17 @@ const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${
 
 export function Demo() {
   return (
-    <div style="block-size: 400px">
-      <VirtualScroll
-        items={items}
-        itemSize={48}
-        renderItem={(item) => <div class="row">{item?.label}</div>}
-      />
-    </div>
+    <VirtualScroll
+      items={items}
+      itemSize={48}
+      style={{ 'block-size': '400px' }}
+      renderItem={(item) => <div class="row">{item?.label}</div>}
+    />
   );
 }
 ```
+
+No CSS import is needed: layout uses inline styles, and `VirtualScroll`, `VirtualScrollTable`, `VirtualScrollMasonry` and `VirtualScrollbar` inject their scrollbar/table rules at runtime as `<style>` tags. Size the component host itself (the example sets `block-size` on `<VirtualScroll>`).
 
 ## Signal
 
@@ -54,10 +55,18 @@ export function Demo() {
 
   return (
     <div ref={setHost} style="block-size: 400px; overflow: auto">
-      <div style={{ position: 'relative', blockSize: `${vs.snapshot().totalHeight}px` }}>
+      <div style={{ position: 'relative', blockSize: `${vs.snapshot().renderedVirtualHeight}px` }}>
         <For each={vs.snapshot().renderedItems}>
           {item => (
-            <div style={{ position: 'absolute', transform: `translateY(${item.offset.y}px)`, inlineSize: '100%' }}>
+            <div
+              style={{
+                position: 'absolute',
+                insetBlockStart: 0,
+                insetInlineStart: 0,
+                inlineSize: '100%',
+                transform: `translateY(${item.offset.y}px)`,
+              }}
+            >
               {item.item?.label}
             </div>
           )}
@@ -68,37 +77,45 @@ export function Demo() {
 }
 ```
 
-`createVirtualScroll` takes a props getter, subscribes to the engine snapshot with a signal, mounts on settle and cleans up on dispose. It always runs RTL and coordinate scaling; extensions are the second argument (appended to those two) and are fixed for the engine's lifetime.
+`createVirtualScroll` is the headless list engine (not the table/masonry controller). It takes a props getter, subscribes to the engine snapshot with a signal, mounts on settle and cleans up on dispose. It always runs RTL and coordinate scaling; extensions are the second argument (appended to those two) and are fixed for the engine's lifetime.
 
 ## Table and masonry
 
-`VirtualScrollTable` renders native table rows with flow mode, pinned/auto-sized columns, sticky header/footer, keyboard navigation and virtual scrollbars. `VirtualScrollMasonry` renders a responsive measured/canonical column layout.
+`VirtualScrollTable` renders native table rows with flow mode, pinned/auto-sized columns, sticky header/footer, keyboard navigation and virtual scrollbars; it wraps `createVirtualScrollTable`. `VirtualScrollMasonry` renders a responsive masonry grid and wraps `createVirtualScrollMasonryComponent`.
 
 <!-- eslint-skip -->
 ```tsx
 import { VirtualScrollMasonry, VirtualScrollTable } from '@pdanpdan/virtual-scroll-solid';
 
-<VirtualScrollTable
-  items={items}
-  itemSize={40}
-  flowTable
-  autoSizeColumns
-  virtualScrollbar
-  header={<tr><th>#</th><th>Name</th></tr>}
-  renderItem={(item, slot) => (
-    <>
-      <td>{slot.index + 1}</td>
-      <td>{item?.label}</td>
-    </>
-  )}
-/>
+const items = Array.from({ length: 500 }, (_, i) => ({ id: i, label: `Item ${i}` }));
 
-<VirtualScrollMasonry
-  items={items}
-  itemHeight={(item, index, width) => 80 + (index % 4) * 30}
-  targetColumnWidth={240}
-  renderItem={(card) => <div style={{ blockSize: `${card.height}px` }}>{card.item?.label}</div>}
-/>
+export function Demo() {
+  return (
+    <div style="block-size: 400px">
+      <VirtualScrollTable
+        items={items}
+        itemSize={40}
+        flowTable
+        autoSizeColumns
+        virtualScrollbar
+        header={<tr><th>#</th><th>Name</th></tr>}
+        renderItem={(item, slot) => (
+          <>
+            <td>{slot.index + 1}</td>
+            <td>{item?.label}</td>
+          </>
+        )}
+      />
+
+      <VirtualScrollMasonry
+        items={items}
+        itemHeight={(item, index) => 80 + (index % 4) * 30}
+        targetColumnWidth={240}
+        renderItem={(card) => <div style={{ blockSize: `${card.height}px` }}>{card.item?.label}</div>}
+      />
+    </div>
+  );
+}
 ```
 
 ## Scrollbar
@@ -122,15 +139,9 @@ import { VirtualScrollbar } from '@pdanpdan/virtual-scroll-solid';
 
 The package re-exports the core factories: `useRtlExtension`, `useSnappingExtension`, `useStickyExtension`, `useInfiniteLoadingExtension`, `usePrependRestorationExtension`, `useSnapshotsExtension`, `useCoordinateScalingExtension`. List and table components already include RTL, coordinate scaling, snapping, sticky, infinite-loading and prepend-restoration; `createVirtualScroll` always runs RTL and coordinate scaling. Pass extensions to the `VirtualScroll` `extensions` prop or the `createVirtualScroll` second argument for snapshots or other extras.
 
-## Shared engine features
+## Shared behavior
 
-The components and headless API share the engine surface with the Vue adapter:
-
-- **Layout:** `vertical`, `horizontal` and `both` (two-axis grid) directions; numeric, array-pattern, function or measured dynamic item and column sizes.
-- **Components:** `VirtualScroll`, `VirtualScrollTable` (real table flow with `flowTable`, `autoSizeColumns` or `columnWidths`), `VirtualScrollMasonry` and standalone `VirtualScrollbar`.
-- **Behavior:** sticky items/headers/footers, scroll snapping, infinite loading, prepend scroll restoration, virtual scrollbars, keyboard navigation, ARIA roles, SSR pre-rendering and coordinate scaling past the browser's roughly 10M px limit.
-
-See the [comparison page](https://pdanpdan.github.io/virtual-scroll/compare/) for the feature matrix, [components & props](https://pdanpdan.github.io/virtual-scroll/docs/components/) and [headless & extensions](https://pdanpdan.github.io/virtual-scroll/docs/headless/) for the shared APIs, and [API reference](https://pdanpdan.github.io/virtual-scroll/docs/api/) for types and methods; framework-specific compact reference is in [llms-solid.txt](https://pdanpdan.github.io/virtual-scroll/llms-solid.txt).
+Solid components take the same prop names and semantics as the Vue adapter. See [components & props](https://pdanpdan.github.io/virtual-scroll/docs/components/) for the full prop tables, [headless & extensions](https://pdanpdan.github.io/virtual-scroll/docs/headless/) for the signal engine and extensions, and [API reference](https://pdanpdan.github.io/virtual-scroll/docs/api/) for types and methods; the compact framework reference is in [llms-solid.txt](https://pdanpdan.github.io/virtual-scroll/llms-solid.txt).
 
 ## Links
 

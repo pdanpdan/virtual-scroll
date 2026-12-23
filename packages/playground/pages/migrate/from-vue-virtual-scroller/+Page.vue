@@ -51,7 +51,7 @@ import { normalizeHref } from '#/lib/url';
             <tr>
               <td><code>min-item-size</code></td>
               <td>Initial estimate</td>
-              <td>Measured rows start from the engine's estimate (<code>DEFAULT_ITEM_SIZE</code>) until the first measurement; use an explicit <code>item-size</code> function if you have known estimates.</td>
+              <td>Measured rows start from <code>defaultItemSize</code> (default <code>40</code>px) until the first measurement; pass <code>:default-item-size="60"</code> to match <code>min-item-size="60"</code>, or use an explicit <code>item-size</code> function if you have known estimates.</td>
             </tr>
             <tr>
               <td><code>key-field</code></td>

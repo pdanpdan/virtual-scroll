@@ -17,7 +17,7 @@ Rows can be a vertical list, a horizontal strip, or a grid on both axes. The scr
 
 Browsers refuse to scroll content past roughly 10 million pixels. The list is mapped onto the pixels the browser accepts, so a wheel notch or a swipe moves the content by the same distance as the input, regardless of the list size. The visible range, the scrollbar and `scrollToIndex` use the same coordinates.
 
-Everything else is optional: sticky headers and sections, snapping, infinite loading, prepend restoration, RTL, keyboard navigation, ARIA roles, SSR, virtual scrollbars, TypeScript types, and dedicated components for [table](https://pdanpdan.github.io/virtual-scroll/essential-flow-table/) and [masonry](https://pdanpdan.github.io/virtual-scroll/essential-masonry/) layouts. There are no dependencies besides Vue.
+Sticky headers and sections, snapping, infinite loading, prepend restoration, RTL, keyboard navigation, ARIA roles, SSR and virtual scrollbars are built in and activate when their props are set. Dedicated components handle [table](https://pdanpdan.github.io/virtual-scroll/essential-flow-table/) and [masonry](https://pdanpdan.github.io/virtual-scroll/essential-masonry/) layouts. There are no dependencies besides Vue.
 
 ## Quick start
 
@@ -60,11 +60,11 @@ Ten thousand rows, with about twenty in the DOM at any moment. Replace `:item-si
 
 ## Usage Modes
 
-Five ways to use the package.
+Four ways to use the package.
 
-### 1. Compiled Component (Recommended)
+### 1. Component (`VirtualScroll`)
 
-Standard way for most modern bundlers (Vite, Webpack). You must manually import the CSS file.
+Standard way for most bundlers (Vite, Webpack). Import the CSS file once.
 
 ```vue
 <script setup>
@@ -74,63 +74,9 @@ import '@pdanpdan/virtual-scroll-vue/style.css';
 </script>
 ```
 
-### 2. Original Vue SFC
+The raw `.vue` sources are also exported for projects with their own Vue compiler configuration - `VirtualScroll.vue`, `VirtualScrollTable.vue`, `VirtualScrollMasonry.vue` and `VirtualScrollbar.vue` (e.g. `import VirtualScroll from '@pdanpdan/virtual-scroll-vue/VirtualScroll.vue'`). They include their styles, so no separate CSS import is needed.
 
-Import the raw `.vue` file if you want to use your own Vue compiler configuration. All four components are exported this way: `VirtualScroll.vue`, `VirtualScrollTable.vue`, `VirtualScrollMasonry.vue` and `VirtualScrollbar.vue`.
-
-```vue
-<script setup>
-import VirtualScroll from '@pdanpdan/virtual-scroll-vue/VirtualScroll.vue';
-// No need to import CSS separately
-</script>
-```
-
-### 3. Headless Composable
-
-`useVirtualScroll` returns the window to mount and the scroll state; you render and position the rows, and pass extensions as the second argument. Pass the scroll element as `hostRef` (or `container`), and give it a definite height.
-
-```vue
-<script setup>
-import { useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
-import { computed, ref } from 'vue';
-
-const scrollEl = ref(null);
-const items = ref(Array.from({ length: 10_000 }, (_, i) => ({ id: i })));
-const props = computed(() => ({ items: items.value, itemSize: 50, hostRef: scrollEl.value }));
-const { renderedItems, scrollDetails } = useVirtualScroll(props);
-</script>
-
-<template>
-  <div ref="scrollEl" class="viewport">
-    <div :style="{ height: `${ scrollDetails.totalSize.height }px` }">
-      <div
-        v-for="row in renderedItems"
-        :key="row.index"
-        :style="{ transform: `translateY(${ row.offset.y }px)` }"
-      >
-        {{ row.item.id }}
-      </div>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-.viewport { height: 500px; overflow: auto; }
-</style>
-```
-
-### 4. CDN Usage
-
-```html
-<!-- Import Vue 3 first -->
-<script src="https://unpkg.com/vue@3"></script>
-<!-- Import VirtualScroll CSS -->
-<link rel="stylesheet" href="https://unpkg.com/@pdanpdan/virtual-scroll-vue/dist/virtual-scroll.css">
-<!-- Import VirtualScroll JavaScript -->
-<script src="https://unpkg.com/@pdanpdan/virtual-scroll-vue"></script>
-```
-
-### 5. Lean Build (`./core`)
+### 2. Lean Entry (`./core`)
 
 `@pdanpdan/virtual-scroll-vue/core` publishes the same API with the optional wiring compiled out of the components that have it (`VirtualScroll` and `VirtualScrollTable`), for apps that only need virtualization:
 
@@ -147,6 +93,75 @@ import '@pdanpdan/virtual-scroll-vue/core/style.css';
 *   **Accepted but ignored in this build:** `virtualScrollbar`, `snap`, `stickyIndices`, `loadDistance` and `restoreScrollOnPrepend` are kept in the type surface so a component can be swapped between the two entries, but they have no effect. `loading` still drives the `loading` slot and `aria-busy` - only the automatic threshold that emits `load` is gone. Import from the package root when you need any of the rest.
 
 A tree-shaken `<VirtualScroll>` is 18.7 KB gzipped from `./core` and 24.9 KB from the package root. `pnpm size` enforces those budgets; the comparison page reports both entries including the stylesheet (18.0 kB and 23.4 kB). `core/style.css` is smaller than the full stylesheet, and both entries ship the same types.
+
+### 3. Headless (`useVirtualScroll`)
+
+`useVirtualScroll` returns the window to mount and the scroll state; you render and position the rows, and pass extensions as the second argument. Pass the scroll element as `hostRef` (or `container`), and give it a definite height. Each row is absolutely positioned inside a positioned wrapper; `row.offset` and `row.stickyOffset` determine its `transform`.
+
+```vue
+<script setup>
+import { useVirtualScroll } from '@pdanpdan/virtual-scroll-vue';
+import { computed, ref } from 'vue';
+
+const scrollEl = ref(null);
+const items = ref(Array.from({ length: 10_000 }, (_, i) => ({ id: i })));
+const props = computed(() => ({ items: items.value, itemSize: 50, hostRef: scrollEl.value }));
+const { renderedItems, renderedVirtualHeight } = useVirtualScroll(props);
+</script>
+
+<template>
+  <div ref="scrollEl" class="viewport">
+    <div :style="{ position: 'relative', height: `${ renderedVirtualHeight }px` }">
+      <div
+        v-for="row in renderedItems"
+        :key="row.index"
+        :style="{
+          position: 'absolute',
+          insetBlockStart: 0,
+          insetInlineStart: 0,
+          transform: `translateY(${ row.offset.y }px)`,
+        }"
+      >
+        {{ row.item.id }}
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.viewport { height: 500px; overflow: auto; }
+</style>
+```
+
+### 4. CDN (UMD)
+
+```html
+<!-- Import Vue 3 first -->
+<script src="https://unpkg.com/vue@3"></script>
+<!-- Import VirtualScroll CSS -->
+<link rel="stylesheet" href="https://unpkg.com/@pdanpdan/virtual-scroll-vue/dist/virtual-scroll.css">
+<!-- Import VirtualScroll JavaScript (UMD global: window.VirtualScroll) -->
+<script src="https://unpkg.com/@pdanpdan/virtual-scroll-vue"></script>
+
+<div id="app"></div>
+
+<script>
+  const { VirtualScroll } = window.VirtualScroll;
+  Vue.createApp({
+    components: { VirtualScroll },
+    data: () => ({
+      items: Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${ i }` })),
+    }),
+    template: `
+      <VirtualScroll :items="items" :item-size="48" class="list">
+        <template #item="{ item }">
+          <div class="row">{{ item.label }}</div>
+        </template>
+      </VirtualScroll>
+    `,
+  }).mount('#app');
+</script>
+
 
 ## Data-less Lists (Index-only Rows)
 
@@ -190,33 +205,9 @@ the array is reordered, or when it is replaced by a list that still contains
 that row. Set [`restoreScrollOnPrepend`](#props) to keep the position for
 prepends as well (chat history).
 
-## Technical Overview
-
-### Scaled Virtual Scroll
-
-Content larger than the browser's scroll limit uses two coordinate systems:
-
-*   **VU (virtual units)**: the real size of the content.
-*   **DU (display units)**: the pixels the browser can scroll, capped at `BROWSER_MAX_SIZE`.
-
-A scale factor maps between them, so wheel and touch scrolling move the content 1:1 while the scrollbar and `scrollToIndex` use the virtual positions.
-
-### Core Rendering Rule
-
-Rows are positioned with `translateY()` (or `translateX()` / `translate()`) from their virtual offset and the current display scroll position. Positions keep sub-pixel precision at any scale.
-
-### Performance
-
-- **Dynamic sizes:** offsets are kept in a Fenwick tree, so a row measurement updates prefix sums in *O(log N)* without recomputing the list. Appends extend the tree instead of rebuilding it, and re-initialization only visits the regions that changed.
-- **Uniform sizes:** a numeric `itemSize` / `columnWidth` is resolved arithmetically, with no per-row storage. Combined with data-less rows, memory stays flat at any list size.
-- **ResizeObserver:** mounted rows are measured when their size changes.
-- **Style isolation:** styles live in CSS `@layer`, and `contain: layout` limits layout work to the container.
-- **Bundle budgets:** `pnpm size` builds every published entry and one tree-shaken bundle per import scenario, then fails when an unused feature survives or an entry exceeds its gzipped budget (currently `<VirtualScroll>` 24.9 KB, `./core` 18.7 KB, headless `useVirtualScroll` 12.0 KB, `VirtualScrollTable` 26.1 KB, `./core` `VirtualScrollTable` 21.4 KB, `VirtualScrollMasonry` 7.8 KB).
-
 ## Key Features
 
-- **Sizes**: a number for every row, a function or repeating array for variable rows, or `ResizeObserver` measurement.
-- **Repeating patterns**: pass an array to `itemSize` or `columnWidth` to cycle sizes (e.g. `[50, 100]`).
+- **Sizes**: a number for every row, a function or repeating array for variable rows, or `ResizeObserver` measurement when `itemSize` is omitted.
 - **Directions**: `vertical`, `horizontal` or `both` (grid).
 - **Virtual scrollbars**: overlay bars that follow the pointer on lists of any size and look the same across browsers.
 - **Extensions**: RTL, snapping, sticky items, infinite loading, prepend restoration and coordinate scaling.
@@ -225,15 +216,15 @@ Rows are positioned with `translateY()` (or `translateX()` / `translate()`) from
 - **Accessibility**: ARIA roles for lists, grids, trees, listboxes and menus.
 
 
-## Authoring Content for Virtualized Lists
+## Content in Virtualized Rows
 
-Rows are recycled: they mount as they enter the viewport and unmount when they leave, so content should behave well under recycling:
+Rows mount as they enter the viewport and unmount when they leave, so content should behave well under recycling:
 
 - **Keep row state in the model, not the DOM** - selection, expansion, and likes belong in your data/store keyed by item id; anything stored in the element vanishes when the row scrolls away.
 - **Make row rendering idempotent** - the `item` slot re-renders on every entry into the window; rendering the same item twice must produce the same result.
 - **Reserve space for media** - explicit `width`/`height` or `aspect-ratio` prevents post-mount row growth (which the engine measures and corrects, but which causes jumps).
 - **Avoid native `loading="lazy"` on images** - the visible window is already the only mounted content; lazy-loading adds browser heuristics on a changing scroll container and can starve on-screen images. Use eager loading or your own bounded, low-priority prefetch window.
-- **Dynamic heights** - late content growth is measured with `ResizeObserver` and the layout corrects itself; stable or reserved sizes scroll more smoothly (see "Authoring Content for Virtualized Lists" in the docs).
+- **Dynamic heights** - late content growth is measured with `ResizeObserver` and the layout corrects itself; stable or reserved sizes scroll more smoothly.
 
 
 ## Extensions
@@ -348,12 +339,17 @@ Provides keyboard navigation (Arrows, Home, End, PageUp, PageDown) for the virtu
 
 **Config:**
 - `props`: Props of the list being navigated - a plain object, a `Ref` or a getter, so bounds, axis and column count stay live when the configuration is derived.
+- `virtualScrollProps`: `Ref<VirtualScrollProps<T>>` carrying the resolved props (axis, column count, bounds).
 - `scrollDetails`: Reactive [ScrollDetails](#scrolldetails).
+- `isRtl`: `Ref<boolean>` for RTL-aware arrow handling.
 - `scrollToIndex`: Method to scroll to a specific index.
 - `scrollToOffset`: Method to scroll to a pixel position. For the `End` key the composable requests extra range beyond the virtual content end (engine `endExtraX` / `endExtraY` options), so an always-rendered loading slot below the items stays reachable.
 - `stopProgrammaticScroll`: Method to halt animations.
-- `getLoadingSlotSize` (optional): Height of the loading slot. When provided, `End` includes it in the target so the last item plus the slot fit in the viewport.
-- `...resolvers`: Various helper functions for index/offset mapping.
+- `getRowHeight` / `getColumnWidth`: Required size resolvers for rows and columns.
+- `getRowOffset` / `getColumnOffset` / `getItemOffset`: Required offset resolvers.
+- `getItemSize`: Required size resolver along the scroll axis.
+- `getRowIndexAt` / `getColumnIndexAt`: Required index resolvers for offsets.
+- `getLoadingSlotSize` (optional, `() => number`): Height of the loading slot. When provided, `End` includes it in the target so the last item plus the slot fit in the viewport.
 - `activationMode` (optional, accepts a ref or getter): `'viewport'` (default) scrolls the viewport only, with no active item; `'item'` moves a roving active item and exposes it through `activeIndex`/`isActive`/`aria-activedescendant`. The component derives it from the container role - see [`keyboardActivation`](#props).
 - `onActivate` (optional): Called with the item index when the active item is activated - `Enter`/`Space` on the container, or an explicit `handleItemActivate` call. Never called in `'viewport'` mode.
 
@@ -380,6 +376,8 @@ Manages `ResizeObserver` instances for the container, items, and slots (header/f
 **Config:**
 - `hostRef` / `wrapperRef`: Element references.
 - `headerRef` / `footerRef`: Slot references.
+- `measuredPaddingStart` / `measuredPaddingEnd`: Required `Ref<number>` targets receiving the measured header/footer sizes.
+- `direction`: Required `'vertical' | 'horizontal' | 'both'` axis configuration.
 - `itemRefs`: Map for tracking rendered item elements.
 - `updateHostOffset`: Method to recalculate container position.
 - `updateItemSizes`: Method to register batch measurements.
@@ -401,66 +399,14 @@ The engine behind `VirtualScrollMasonry`: derives the column geometry from the c
 - `scrollToIndex(index, options)` / `scrollToOffset(offset, options)` / `refresh()`: programmatic API.
 - `internalState` / `applyMeasurements(...)`: consumed by the component wrapper and tagged `@internal` - not part of the supported surface.
 
-## Component Reference: VirtualScroll
-
-### VirtualScrollTable
-
-For tabular data use the dedicated `VirtualScrollTable` component instead: it renders a real `<table>` structure with optional real-table-flow rows (`flowTable`, supporting measured dynamic row heights), sticky header/footer slots, and three column-width strategies - browser auto layout, first-window auto-sizing (`autoSizeColumns`), or explicit `columnWidths`; overflowing tables get a horizontal scrollbar. See the [Flow Table example](https://pdanpdan.github.io/virtual-scroll/essential-flow-table).
-
-The table fixes its own semantic tags (`table` > `tbody` > `tr`, with `thead`/`tfoot` for the slots), so the `containerTag`/`wrapperTag`/`itemTag`/`headerTag`/`footerTag` props do not apply to it - they are typed on `VirtualScroll`, which is the component to use when you need `ul`/`ol` > `li` markup.
-
-### VirtualScrollMasonry
-
-For a masonry grid inside a **single** scroll container use `VirtualScrollMasonry`: the column count and a fractional column width come from the container width, cards go to the shortest column, and only the window around the scroll position is mounted. Heights come from the `itemHeight` function: a `scrollToIndex` target is computed without mounting the cards in between, the total is exact once the layout reaches the end (`totalHeightExact`), and a reflow keeps the topmost visible card in place. See the [Masonry example](https://pdanpdan.github.io/virtual-scroll/essential-masonry). For server rendering, pass `ssrWidth` and `ssrCount`: the grid is laid out from that width on the server, the first client render repeats it, and the measured width takes over after mount.
-
-```vue
-<VirtualScrollMasonry
-  ref="masonryRef"
-  :items="items"
-  :item-height="itemHeight"
-  :target-column-width="240"
-  :min-columns="2"
-  :max-columns="8"
-  :gap="16"
-  @scroll="onScroll"
->
-  <template #item="{ item, index, column, width, height }">
-    <div class="card" :style="{ height: '100%', backgroundColor: item.color }">
-      #{{ index }} · col {{ column }} · {{ Math.round(height) }}px
-    </div>
-  </template>
-</VirtualScrollMasonry>
-```
-
-Masonry-specific props:
-
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `itemHeight` | `fn(item, index, columnWidth)` | Required | Canonical height oracle in px. **Must be deterministic**: the same `(index, columnWidth)` must always return the same height, because placements are committed to a frontier chain. Non-finite results fall back to `40`; finite non-positive results clamp to `1`. |
-| `measuredHeights` | `boolean` | `false` | Measure mounted cards with a `ResizeObserver` and drive the layout from the measured boxes ("local" determinism). Off: canonical oracle layout, nothing measured. On: cards size to their content (the oracle height becomes the pre-measure minimum) and every measurement batch re-lays-out with the viewport re-anchored. |
-| `targetColumnWidth` | `number` | `240` | Desired column width in px; the column count is derived so columns land as close as possible to it. |
-| `ssrWidth` / `ssrCount` | `number` | - | Server rendering: lay the grid out from `ssrWidth` and mount the first `ssrCount` cards before the container is measured. Pass both; after mount the measured width takes over. |
-| `minColumns` / `maxColumns` | `number` | `1` / `10` | Column count bounds for responsive reflow. |
-| `gap` | `number` | `10` | Spacing between cards, both between columns and rows. |
-| `segmentSize` | `number` | `500` | Items per stored frontier snapshot (memory vs. chain-step tradeoff). |
-| `virtualScrollbar` | `boolean` | `true` | Overlay scrollbar over the native one (native bar is hidden while enabled). |
-| `debug` | `boolean` | `false` | Outline card bounds and show a geometry badge per card. |
-| `role` / `ariaLabel` / `ariaLabelledby` / `itemRole` | `string` | - | ARIA semantics (wrapper defaults to `list` with `listitem` cards). |
-
-All `VirtualScroll` items/`itemSize`/`direction`/snap/sticky/table props do **not** apply to the masonry component.
-
-- **Item slot props**: `{ item, index, column, x, y, width, height }` (px, relative to the cards wrapper).
-- **Events**: `scroll` with `MasonryScrollDetails` (items, `currentIndex`/`currentEndIndex`, `range`, `scrollOffset.y`, `viewportSize`, `totalSize`, `isScrolling`, …).
-- **Exposed (via ref)**: `scrollDetails`, `columns`, `columnWidth`, `totalHeight`, `totalHeightExact`, `scrollToIndex(index, { align, behavior })`, `scrollToOffset(offset)`, `refresh()`.
-
-> **Masonry sizing contract**: in the default canonical mode cards must render at exactly the oracle height - reserve media space (`aspect-ratio`, fixed model heights, …) and never rely on DOM measurement. With `measuredHeights` cards size to their content instead and the measured box drives the layout (mounted cards only; unmounted regions fall back to the oracle, and measurements reset when the `items` array is replaced). In-place item edits or oracle changes need a `refresh()` (or a new `items` array) to re-layout; relayouts keep the topmost visible card pinned at its screen offset. Vertical axis only: no RTL/horizontal/both mode and no coordinate scaling - very tall datasets stay below the browser's ~10M px scroll limit.
+## VirtualScroll
 
 ### Props
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `items` | `T[]` | Required | Array of items to be virtualized. May contain `undefined` entries (e.g. `new Array(n)` for data-less lists): every index in range renders and `item` is `undefined` for holes; only the visible window is accessed. |
-| `itemSize` | `number \| (number \| null \| undefined)[] \| fn \| null` | `undefined` | Fixed size, repeating array pattern (holes and `null` mean "measure this index"), or function. Omit it (or pass `0`/`null`) and rows are **measured** with a `ResizeObserver`, using `defaultItemSize` (`40`) as the pre-measure estimate. |
+| `items` | `T[]` | Required | Array of items to be virtualized. May be sparse (e.g. `new Array(n)` for data-less lists): every index in range renders and `item` is `undefined` for holes; only the visible window is accessed. Type it as `(T \| undefined)[]` when rows can be `undefined`. |
+| `itemSize` | `number \| (number \| null \| undefined)[] \| ((item: T, index: number) => number) \| null \| undefined` | `undefined` | Fixed size, repeating array pattern, or function. `null`/`undefined` entries in a pattern array fall back to `defaultItemSize` (`40`). Omit the prop (or pass `0`/`null`) and rows are **measured** with a `ResizeObserver`, using `defaultItemSize` as the pre-measure estimate. |
 | `direction` | `'vertical' \| 'horizontal' \| 'both'` | `'vertical'` | Scroll direction. |
 | `columnCount` | `number` | `0` | Number of columns for grid mode. |
 | `columnWidth` | `num \| (num \| null \| undefined)[] \| fn \| null` | `undefined` | Column sizing for grid mode (same forms as `itemSize`). Omit it (or pass `0`/`null`) and columns are measured, using `defaultColumnWidth` (`100`) as the pre-measure estimate. |
@@ -473,7 +419,7 @@ All `VirtualScroll` items/`itemSize`/`direction`/snap/sticky/table props do **no
 | `restoreScrollOnPrepend` | `boolean` | `false` | Keep the scroll position when items are added to the top. |
 | `loading` | `boolean` | `false` | While `true`, reveals the `#loading` slot (kept mounted and hidden via CSS while `false`) and suppresses repeated `load` events. |
 | `loadDistance` | `number` | `200` | Distance from the end (DU) at which the `load` event triggers. |
-| `container` | `HTMLElement \| Window` | `hostRef` | The scrollable container element. |
+| `container` | `HTMLElement \| Window` | Component's root element | The scrollable container element. |
 | `containerTag` | `string` | `'div'` | HTML tag for the root container. |
 | `wrapperTag` | `string` | `'div'` | HTML tag for the items wrapper - pair `'ul'`/`'ol'` with `itemTag: 'li'` for semantic lists. |
 | `itemTag` | `string` | `'div'` | HTML tag for each virtualized item. For tabular data use `VirtualScrollTable` instead. |
@@ -485,7 +431,7 @@ All `VirtualScroll` items/`itemSize`/`direction`/snap/sticky/table props do **no
 | `initialScrollAlign` | `ScrollAlignment \| ScrollAlignmentOptions` | `'start'` | Alignment for initial jump. See [ScrollAlignment](#scrollalignment) or [Options](#scrollalignmentoptions). |
 | `defaultItemSize` / `defaultColumnWidth` | `number` | `40 / 100` | Estimate for dynamic items/columns. |
 | `debug` | `boolean` | `false` | Enable debug visualization. |
-| `role` | `string` | - | ARIA role for the container. Defaults based on direction. |
+| `role` | `string` | - | ARIA role for the items wrapper (`wrapperRole`). Defaults based on direction (`list`, or `grid` on `both`). The scroll container only gets `role="region"` when `ariaLabel` or `ariaLabelledby` is set. |
 | `keyboardActivation` | `'auto' \| 'item' \| 'viewport'` | `'auto'` | How the keyboard interacts with the content. `'auto'` uses the roving item model for the roles that publish an active descendant (`listbox`, `menu`, `tree`) and viewport scrolling for everything else, including the default `grid` role of a two-axis list. `'item'` always tracks an active item; `'viewport'` never does. |
 | `ariaLabel` / `ariaLabelledby` | `string` | - | Accessibility labels for the container (the container role becomes `region` when either is set). |
 | `itemRole` | `string` | - | ARIA role for items. Defaults based on `role`. |
@@ -554,7 +500,6 @@ The following properties and methods are available on the `VirtualScroll` compon
 - **All Props**: All properties defined in [Props](#props) are available on the instance.
 - `scrollDetails`: Full reactive state of the virtual scroll system. See [ScrollDetails](#scrolldetails).
 - `activeIndex`: Index of the item tracked by keyboard navigation, `-1` when none.
-- `setActiveIndex(index)`: Sets (`null` clears) the active item without scrolling, so a click or an external selection can be synced in.
 - `columnRange`: Information about the current visible range of columns. See [ColumnRange](#columnrange).
 - `wrapperRole` / `cellRole`: The ARIA roles currently applied to the items wrapper and its cells.
 - `isHydrated`: `true` when the component is mounted and hydrated.
@@ -587,6 +532,75 @@ The following properties and methods are available on the `VirtualScroll` compon
 - `getCellAriaProps(colIndex)`: Returns ARIA attributes for a grid cell.
 - `getItemAriaProps(index)`: Returns ARIA attributes for a row/item.
 
+## VirtualScrollTable
+
+For tabular data use `VirtualScrollTable`: it renders a real `<table>` (`table` > `tbody` > `tr`, with `thead`/`tfoot` for the header/footer slots), supports sticky header/footer slots, and overflows horizontally with its own scrollbar. See the [Flow Table example](https://pdanpdan.github.io/virtual-scroll/essential-flow-table).
+
+The table fixes its own semantic tags, so the `containerTag`/`wrapperTag`/`itemTag`/`headerTag`/`footerTag` props do not apply to it - they are typed on `VirtualScroll`, which is the component to use when you need `ul`/`ol` > `li` markup.
+
+Table-specific props:
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `flowTable` | `boolean` | `false` | Render rows in normal table flow (with spacer rows around the window) so measured dynamic row heights work without absolute positioning. |
+| `autoSizeColumns` | `boolean` | `false` | With `flowTable`, measure column widths once from the first rendered window. Every row must have the same cell count. |
+| `columnWidths` | `number[]` | - | With `flowTable`, explicit column widths in px pinned through a `<colgroup>` with `table-layout: fixed`. Takes precedence over `autoSizeColumns`. |
+
+`VirtualScrollTable` accepts the shared props listed under [VirtualScroll Props](#props) (except the tag overrides above) and emits the same [events](#events).
+
+## VirtualScrollMasonry
+
+For a masonry grid inside a **single** scroll container use `VirtualScrollMasonry`: the column count and fractional column width come from the container width, cards go to the shortest column, and only the window around the scroll position is mounted. Heights come from the `itemHeight` function: `scrollToIndex` computes its target without mounting the cards in between, and a reflow keeps the topmost visible card in place. See the [Masonry example](https://pdanpdan.github.io/virtual-scroll/essential-masonry). For server rendering, pass `ssrWidth` and `ssrCount`: the grid is laid out from that width on the server, the first client render repeats it, and the measured width takes over after mount.
+
+```vue
+<VirtualScrollMasonry
+  ref="masonryRef"
+  class="masonry"
+  :items="items"
+  :item-height="itemHeight"
+  :target-column-width="240"
+  :min-columns="2"
+  :max-columns="8"
+  :gap="16"
+  @scroll="onScroll"
+>
+  <template #item="{ item, index, column, width, height }">
+    <div class="card" :style="{ height: '100%', backgroundColor: item.color }">
+      #{{ index }} · col {{ column }} · {{ Math.round(height) }}px
+    </div>
+  </template>
+</VirtualScrollMasonry>
+
+<style scoped>
+.masonry { block-size: 600px; }
+</style>
+```
+
+`VirtualScrollMasonry` emits only `scroll`.
+
+Masonry-specific props:
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `itemHeight` | `(item, index, columnWidth) => number` | Required | Height in px for a card at `(item, index, columnWidth)`. **Must be deterministic**: the same inputs must always return the same height so the layout stays stable. Non-finite results fall back to `40`; finite non-positive results clamp to `1`. |
+| `measuredHeights` | `boolean` | `false` | Measure mounted cards with a `ResizeObserver` and drive the layout from the measured boxes. Off: heights come only from `itemHeight`. On: cards size to their content (`itemHeight` is the pre-measure minimum) and every measurement batch re-lays-out with the viewport re-anchored. |
+| `targetColumnWidth` | `number` | `240` | Desired column width in px; the column count is derived so columns land as close as possible to it. |
+| `ssrWidth` / `ssrCount` | `number` | - | Server rendering: lay the grid out from `ssrWidth` and mount the first `ssrCount` cards before the container is measured. Pass both; after mount the measured width takes over. |
+| `minColumns` / `maxColumns` | `number` | `1` / `10` | Column count bounds for responsive reflow. |
+| `gap` | `number` | `10` | Spacing between cards, both between columns and rows. |
+| `segmentSize` | `number` | `500` | Items per stored layout snapshot (memory vs. re-layout cost tradeoff). |
+| `virtualScrollbar` | `boolean` | `true` | Overlay scrollbar over the native one (native bar is hidden while enabled). |
+| `debug` | `boolean` | `false` | Outline card bounds and show a geometry badge per card. |
+| `role` / `ariaLabel` / `ariaLabelledby` / `itemRole` | `string` | - | ARIA semantics (wrapper defaults to `list` with `listitem` cards). |
+
+All `VirtualScroll` items/`itemSize`/`direction`/snap/sticky/table props do **not** apply to the masonry component.
+
+- **Item slot props**: `{ item, index, column, x, y, width, height }` (px, relative to the cards wrapper).
+- **Events**: `scroll` with `MasonryScrollDetails` (items, `currentIndex`/`currentEndIndex`, `range`, `scrollOffset.y`, `viewportSize`, `totalSize`, `isScrolling`, …).
+- **Exposed (via ref)**: `scrollDetails`, `columns`, `columnWidth`, `totalHeight`, `totalHeightExact`, `scrollToIndex(index, { align, behavior })`, `scrollToOffset(offset)`, `refresh()`.
+
+> **Masonry sizing contract**: by default cards must render at exactly the `itemHeight` result - reserve media space (`aspect-ratio`, fixed model heights, …) and do not rely on DOM measurement. With `measuredHeights` cards size to their content instead and the measured box drives the layout (mounted cards only; unmounted regions fall back to `itemHeight`, and measurements reset when the `items` array is replaced). In-place item edits or `itemHeight` changes need a `refresh()` (or a new `items` array) to re-layout; relayouts keep the topmost visible card pinned at its screen offset. Vertical axis only: no RTL/horizontal/both mode and no coordinate scaling - very tall datasets stay below the browser's ~10M px scroll limit.
+
 ## Accessibility (ARIA)
 
 The component automatically manages ARIA roles and attributes to ensure screen readers can navigate the virtualized content.
@@ -601,7 +615,7 @@ In the item keyboard model, `aria-activedescendant` points at the active row onl
 | `listbox` | `option` | Selection lists. |
 | `menu` | `menuitem` | Navigational menus. |
 
-`aria-rowcount`, `aria-colcount`, `aria-rowindex`, and `aria-colindex` are automatically calculated and applied based on the current scroll state.
+`aria-rowcount` and `aria-colcount` come from the dataset totals (`items.length` and `columnCount`), and `aria-rowindex` / `aria-colindex` from each item's or cell's index - they do not depend on the current scroll state.
 
 With [`keyboardActivation`](#props) set to the item model - `'auto'` selects it for `listbox`, `menu` and `tree` - the container also publishes `aria-activedescendant` pointing at the active item's `id`, and a polite live region announces the active position (`Item 21 of 100`) as it moves. `Enter`/`Space` emit `itemActivate`; a click routed through `handleItemActivate(index)` does the same.
 
@@ -692,7 +706,7 @@ const scrollY = ref(0);
 </script>
 
 <template>
-  <div class="my-container relative overflow-hidden">
+  <div class="my-container">
     <VirtualScrollbar
       axis="vertical"
       :total-size="10000"
@@ -709,6 +723,10 @@ const scrollY = ref(0);
     />
   </div>
 </template>
+
+<style scoped>
+.my-container { position: relative; overflow: hidden; block-size: 500px; inline-size: 800px; }
+</style>
 ```
 
 ### Using the `scrollbar` Slot

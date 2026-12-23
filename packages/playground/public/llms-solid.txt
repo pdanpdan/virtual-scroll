@@ -9,12 +9,12 @@
 npm i @pdanpdan/virtual-scroll-solid
 ```
 
-No stylesheet import is required.
+No stylesheet import is required: layout uses inline styles, and `VirtualScroll`, `VirtualScrollTable`, `VirtualScrollMasonry` and `VirtualScrollbar` inject their scrollbar/table rules at runtime as `<style>` tags.
 
 ## Exports
 
 - `VirtualScroll`, `VirtualScrollTable`, `VirtualScrollMasonry`, `VirtualScrollbar`
-- `createVirtualScroll` (headless signal-backed engine)
+- `createVirtualScroll` (headless list signal engine)
 - Shared extension factories re-exported from `@pdanpdan/virtual-scroll-core`
 - Public types: `VirtualScrollComponentProps`, `VirtualScrollTableProps`, `VirtualScrollMasonryProps`, `VirtualScrollbarComponentProps`, `SolidVirtualScroll`
 
@@ -27,18 +27,17 @@ const items = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${
 
 export function Demo() {
   return (
-    <div style="block-size: 400px">
-      <VirtualScroll
-        items={items}
-        itemSize={48}
-        renderItem={(item) => <div class="row">{item?.label}</div>}
-      />
-    </div>
+    <VirtualScroll
+      items={items}
+      itemSize={48}
+      style={{ 'block-size': '400px' }}
+      renderItem={(item) => <div class="row">{item?.label}</div>}
+    />
   );
 }
 ```
 
-The component owns scroll geometry; `renderItem(item, slot)` returns the row markup and receives engine slot props (`index`, `offset`, `columnRange`, sticky flags, ARIA helpers). It handles keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, loading content, snapping, infinite loading and prepend restoration. Pass `extensions` to append to the built-in extension set.
+The component owns scroll geometry; `renderItem(item, slot)` returns the row markup and receives engine slot props (`index`, `offset`, `columnRange`, sticky flags, ARIA helpers). It handles keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, loading content, snapping, infinite loading and prepend restoration. Pass `extensions` to append to the built-in extension set. Size the component host itself (the example sets `block-size` directly).
 
 ## Signal
 
@@ -59,10 +58,18 @@ export function Demo() {
 
   return (
     <div ref={setHost} style="block-size: 400px; overflow: auto">
-      <div style={{ position: 'relative', blockSize: `${vs.snapshot().totalHeight}px` }}>
+      <div style={{ position: 'relative', blockSize: `${vs.snapshot().renderedVirtualHeight}px` }}>
         <For each={vs.snapshot().renderedItems}>
           {(item) => (
-            <div style={{ position: 'absolute', transform: `translateY(${item.offset.y}px)`, inlineSize: '100%' }}>
+            <div
+              style={{
+                position: 'absolute',
+                insetBlockStart: 0,
+                insetInlineStart: 0,
+                inlineSize: '100%',
+                transform: `translateY(${item.offset.y}px)`,
+              }}
+            >
               {item.item?.label}
             </div>
           )}
@@ -73,49 +80,57 @@ export function Demo() {
 }
 ```
 
-`createVirtualScroll` takes a props getter, subscribes to the engine snapshot with a signal, mounts on settle and disposes with the component. It always runs RTL and coordinate scaling; extensions are the second argument and fixed for the engine's lifetime.
+`createVirtualScroll` is the headless list engine (not the table/masonry controller). It takes a props getter, subscribes to the engine snapshot with a signal, mounts on settle and disposes with the component. It always runs RTL and coordinate scaling; extensions are the second argument and fixed for the engine's lifetime.
 
 ## Table, masonry and scrollbar
 
 ```tsx
 import { VirtualScrollMasonry, VirtualScrollTable } from '@pdanpdan/virtual-scroll-solid';
 
-<VirtualScrollTable
-  items={items}
-  itemSize={40}
-  flowTable
-  autoSizeColumns
-  virtualScrollbar
-  header={<tr><th>#</th><th>Name</th></tr>}
-  renderItem={(item, slot) => (
-    <>
-      <td>{slot.index + 1}</td>
-      <td>{item?.label}</td>
-    </>
-  )}
-/>
+const items = Array.from({ length: 500 }, (_, i) => ({ id: i, label: `Item ${i}` }));
 
-<VirtualScrollMasonry
-  items={items}
-  itemHeight={(item, index) => 80 + (index % 4) * 30}
-  targetColumnWidth={240}
-  renderItem={(card) => <div style={{ blockSize: `${card.height}px` }}>{card.item?.label}</div>}
-/>
+export function Demo() {
+  return (
+    <div style="block-size: 400px">
+      <VirtualScrollTable
+        items={items}
+        itemSize={40}
+        flowTable
+        autoSizeColumns
+        virtualScrollbar
+        header={<tr><th>#</th><th>Name</th></tr>}
+        renderItem={(item, slot) => (
+          <>
+            <td>{slot.index + 1}</td>
+            <td>{item?.label}</td>
+          </>
+        )}
+      />
+
+      <VirtualScrollMasonry
+        items={items}
+        itemHeight={(item, index) => 80 + (index % 4) * 30}
+        targetColumnWidth={240}
+        renderItem={(card) => <div style={{ blockSize: `${card.height}px` }}>{card.item?.label}</div>}
+      />
+    </div>
+  );
+}
 ```
 
 `VirtualScrollbar` is exported for standalone scrollbars. Use `flowTable` with `autoSizeColumns` (or explicit `columnWidths`) for real table flow; use `itemHeight` + `targetColumnWidth` for masonry.
 
 ## Props, events and behavior
 
-Same shared engine props (`items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel`) mapped to camelCase props. `VirtualScroll` also accepts `renderItem`, `class`, `style`, `wrapperClass`, `header`, `footer`, `loadingContent`, `extensions` and the `onScroll`/`onVisibleRangeChange`/`onLoad`/`onItemActivate` callbacks. `VirtualScrollTable` and `VirtualScrollMasonry` accept their own `renderItem`, `class`, `style`, `wrapperClass`, `renderScrollbar` and callback props.
+Shared engine props (`items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel`) mapped to camelCase props. `VirtualScroll` also accepts `renderItem`, `class`, `style`, `wrapperClass`, `header`, `footer`, `loadingContent`, `extensions` and the `onScroll`/`onVisibleRangeChange`/`onLoad`/`onItemActivate` callbacks. `VirtualScrollTable` and `VirtualScrollMasonry` accept their own `renderItem`, `class`, `style`, `wrapperClass`, `renderScrollbar` and callback props.
 
 Use the engine returned by `createVirtualScroll` for exposed methods (`scrollToIndex(row, col?, options?)`, `scrollToOffset(x, y, options?)`, `refresh()`); the components are controlled through props. See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for shared types, events, extensions and behavior.
 
 ## Usage notes
 
 - Use Solid's `createSignal`, `For`, `Show` and reactive props.
-- Use stable keys (`item.id` or `index` for index-only lists) and render recycled rows idempotently.
-- Only the props, events and methods listed here and in the shared guide are supported.
+- Use stable keys (`item.id` or `index` for index-only lists) and render rows idempotently.
+- See `llms.txt` and `/docs/api` for the full shared prop and method list.
 
 ## Links
 
