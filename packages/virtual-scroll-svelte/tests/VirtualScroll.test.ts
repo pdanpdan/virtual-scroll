@@ -174,6 +174,29 @@ describe('svelte adapter', () => {
     expect(container.querySelector('.virtual-scrollbar-track')).not.toBeNull();
   });
 
+  it('sizes flow-table spacers from the controller', async () => {
+    const { container, host } = await render(VirtualScrollTable, {
+      props: { items, itemSize: 40, flowTable: true },
+      className: 'virtual-scroll--hide-scrollbar',
+    });
+
+    host.scrollTop = 4000;
+    host.dispatchEvent(new Event('scroll'));
+    flushSync();
+    await settle();
+
+    const cells = [
+      ...container.querySelectorAll<HTMLElement>('.virtual-scroll-spacer--flow td'),
+    ];
+    expect(cells.length).toBe(2);
+    for (const cell of cells) {
+      const height = cell.style.height;
+      expect(height).toMatch(/^\d+(\.\d+)?px$/);
+      expect(Number.parseFloat(height)).toBeGreaterThan(0);
+    }
+    expect(cells[ 0 ]!.style.height).not.toBe(cells[ 1 ]!.style.height);
+  });
+
   it('renders masonry cards', async () => {
     const { container } = await render(VirtualScrollMasonry, {
       props: {

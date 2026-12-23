@@ -190,7 +190,7 @@
       {/if}
       <tbody {@attach wrapperAttachment} class={[ 'virtual-scroll-wrapper', wrapperClassName ].filter(Boolean).join(' ')} style={css(snapshot.wrapperStyle)}>
         {#if snapshot.flowSpacers && snapshot.flowSpacers.top > 0}
-          <tr class="virtual-scroll-spacer virtual-scroll-spacer--flow"><td style={`height:px`}></td></tr>
+          <tr class="virtual-scroll-spacer virtual-scroll-spacer--flow"><td style={`height:${ snapshot.flowSpacers.top }px`}></td></tr>
         {/if}
         {#each snapshot.renderedItems as entry (entry.index)}
           <tr
@@ -209,7 +209,7 @@
           </tr>
         {/each}
         {#if snapshot.flowSpacers && snapshot.flowSpacers.bottom > 0}
-          <tr class="virtual-scroll-spacer virtual-scroll-spacer--flow"><td style={`height:px`}></td></tr>
+          <tr class="virtual-scroll-spacer virtual-scroll-spacer--flow"><td style={`height:${ snapshot.flowSpacers.bottom }px`}></td></tr>
         {/if}
         {#if loading}
           <tr {@attach loadingAttachment} class={[ 'virtual-scroll-loading', props.loading ? '' : 'virtual-scroll-loading--hidden' ].filter(Boolean).join(' ')} aria-live="polite" aria-atomic="true"><td style={css(snapshot.loadingStyle)}>{@render loading()}</td></tr>
