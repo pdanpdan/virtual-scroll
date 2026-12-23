@@ -700,13 +700,13 @@ function svelteComponent(state: ConfiguratorState): string {
       ? [ '', `  ${ extensions.array.split('\n').join('\n  ') }` ]
       : []),
     ...(derived.usesItemModel
-      ? [ '', '  let selected: number | null = null;' ]
+      ? [ '', '  let selected = $state<number | null>(null);' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = false;' ]
+      ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = $state(false);' ]
       : []),
     '',
-    '  let items: Item[] = [];',
+    '  let items = $state<Item[]>([]);',
     '',
     '  onMount(async () => {',
     '    items = await createItems(0, ITEM_COUNT);',
@@ -714,27 +714,29 @@ function svelteComponent(state: ConfiguratorState): string {
     '',
     ...indentedCss('  '),
     '',
-    '  $: config = {',
+    '  const config = $derived({',
     ...configLines(state).map((line) => `    ${ line }`),
-    '  } as VirtualScrollComponentProps<Item>;',
+    '  } as VirtualScrollComponentProps<Item>);',
     '</script>',
     '',
     `<div class="vs-demo"${ state.rtl ? ' dir="rtl"' : '' }>`,
     `  <VirtualScroll className="vs-viewport" props={config}${ extensions
       ? ' {extensions}'
       : '' }${ derived.usesItemModel
-      ? ' on:itemActivate={(event) => (selected = event.detail.index)}'
-      : '' } let:item let:index let:isActive let:columnRange let:getColumnWidth let:columnGap>`,
+      ? ' onItemActivate={(index) => (selected = index)}'
+      : '' }>`,
     ...(state.stickyHeader
-      ? [ '    <div slot="header" class="vs-sticky-header">Sticky header</div>' ]
+      ? [ '    {#snippet header()}', '      <div class="vs-sticky-header">Sticky header</div>', '    {/snippet}' ]
       : []),
     ...(state.stickyFooter
-      ? [ '    <div slot="footer" class="vs-sticky-footer">Sticky footer</div>' ]
+      ? [ '    {#snippet footer()}', '      <div class="vs-sticky-footer">Sticky footer</div>', '    {/snippet}' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '    <div slot="loading" class="vs-loading">Loading…</div>' ]
+      ? [ '    {#snippet loading()}', '      <div class="vs-loading">Loading…</div>', '    {/snippet}' ]
       : []),
-    ...svelteItemMarkup(state, derived).map((line) => `    ${ line }`),
+    '    {#snippet item({ item, index, isActive, columnRange, getColumnWidth, columnGap })}',
+    ...svelteItemMarkup(state, derived).map((line) => `      ${ line }`),
+    '    {/snippet}',
     '  </VirtualScroll>',
     '</div>',
     '',
@@ -764,11 +766,11 @@ function svelteStore(state: ConfiguratorState): string {
       ? [ '', `  ${ extensions.array.split('\n').join('\n  ') }` ]
       : []),
     ...(state.infiniteScroll
-      ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = false;' ]
+      ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = $state(false);' ]
       : []),
     '',
-    '  let items: Item[] = [];',
-    '  let host: HTMLDivElement | undefined;',
+    '  let items = $state<Item[]>([]);',
+    '  let host = $state<HTMLDivElement>();',
     '',
     '  onMount(async () => {',
     '    items = await createItems(0, ITEM_COUNT);',
@@ -787,7 +789,11 @@ function svelteStore(state: ConfiguratorState): string {
       : []),
     '  });',
     '  // The host element is assigned after mount; push it into the engine.',
-    '  $: scroll.setProps(config());',
+    '  $effect.pre(() => scroll.setProps(config()));',
+    '  onMount(() => {',
+    '    scroll.mount();',
+    '    return () => scroll.destroy();',
+    '  });',
     '',
     '  function getItemStyle(item: RenderedItem<Item>) {',
     '    return calculateItemStyle({',
@@ -1257,37 +1263,39 @@ function svelteTable(state: ConfiguratorState): string {
     '',
     ...indentedData(state, '  '),
     ...(state.infiniteScroll
-      ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = false;' ]
+      ? [ '', '  // Set this while a page is in flight; the engine suppresses load events.', '  let loading = $state(false);' ]
       : []),
     '',
-    '  let items: Item[] = [];',
+    '  let items = $state<Item[]>([]);',
     '',
     '  onMount(async () => {',
     '    items = await createItems(0, ITEM_COUNT);',
     '  });',
     '',
-    '  $: config = {',
+    '  const config = $derived({',
     ...tableConfigLines(state).map((line) => `    ${ line }`),
-    '  } as VirtualScrollTableComponentProps<Item>;',
+    '  } as VirtualScrollTableComponentProps<Item>);',
     '',
     ...indentedCss('  '),
     '</script>',
     '',
     `<div class="vs-demo"${ state.rtl ? ' dir="rtl"' : '' }>`,
     '  <VirtualScrollTable props={config}>',
-    '    <tr slot="header"><th class="vs-th">#</th><th class="vs-th">Name</th><th class="vs-th">Description</th><th class="vs-th">Value</th></tr>',
+    '    {#snippet header()}',
+    '      <tr><th class="vs-th">#</th><th class="vs-th">Name</th><th class="vs-th">Description</th><th class="vs-th">Value</th></tr>',
+    '    {/snippet}',
     ...(state.stickyFooter
-      ? [ '    <tr slot="footer"><td class="vs-td" colspan="4">Sticky footer</td></tr>' ]
+      ? [ '    {#snippet footer()}', '      <tr><td class="vs-td" colspan="4">Sticky footer</td></tr>', '    {/snippet}' ]
       : []),
     ...(state.infiniteScroll
-      ? [ '    <tr slot="loading"><td class="vs-td" colspan="4">Loading…</td></tr>' ]
+      ? [ '    {#snippet loading()}', '      <tr><td class="vs-td" colspan="4">Loading…</td></tr>', '    {/snippet}' ]
       : []),
-    '    <svelte:fragment slot="item" let:item let:index>',
+    '    {#snippet item({ item, index })}',
     '      <td class="vs-td">{index + 1}</td>',
     '      <td class="vs-td">{item?.text}</td>',
     '      <td class="vs-td">{item?.text}</td>',
     '      <td class="vs-td">{index * 7}</td>',
-    '    </svelte:fragment>',
+    '    {/snippet}',
     '  </VirtualScrollTable>',
     '</div>',
     '',
@@ -1435,28 +1443,28 @@ function svelteMasonry(state: ConfiguratorState): string {
     '',
     ...indentedData(state, '  '),
     '',
-    '  let items: Item[] = [];',
+    '  let items = $state<Item[]>([]);',
     '',
     '  onMount(async () => {',
     '    items = await createItems(0, ITEM_COUNT);',
     '  });',
     '',
-    '  $: config = {',
+    '  const config = $derived({',
     ...masonryConfigLines(state).map((line) => `    ${ line }`),
-    '  } as VirtualScrollMasonryProps<Item>;',
+    '  } as VirtualScrollMasonryProps<Item>);',
     '',
     ...indentedCss('  '),
     '</script>',
     '',
     '<div class="vs-demo">',
     '  <VirtualScrollMasonry props={config}>',
-    '    <svelte:fragment slot="item" let:item let:index let:height>',
+    '    {#snippet item({ item, index, height })}',
     '      <div class="vs-card" style="block-size: {height}px">',
     '        <span class="vs-card-badge">#{index}</span>',
     '        <p class="vs-card-text">{item?.text}</p>',
     '        <span class="vs-card-meta">{Math.round(height)}px</span>',
     '      </div>',
-    '    </svelte:fragment>',
+    '    {/snippet}',
     '  </VirtualScrollMasonry>',
     '</div>',
     '',

@@ -4,6 +4,17 @@ export { default as VirtualScrollMasonry } from './VirtualScrollMasonry.svelte';
 export { default as VirtualScrollbar } from './VirtualScrollbar.svelte';
 export { createVirtualScrollStore } from './store';
 export type { CreateVirtualScrollStoreOptions, VirtualScrollStore } from './store';
+export type {
+  VirtualScrollbarSvelteProps,
+  VirtualScrollItemSnippetProps,
+  VirtualScrollMasonryCardSnippetProps,
+  VirtualScrollMasonryScrollbarSnippetProps,
+  VirtualScrollMasonrySvelteProps,
+  VirtualScrollSvelteProps,
+  VirtualScrollTableItemSnippetProps,
+  VirtualScrollTableScrollbarSnippetProps,
+  VirtualScrollTableSvelteProps,
+} from './types';
 
 export {
   useCoordinateScalingExtension,

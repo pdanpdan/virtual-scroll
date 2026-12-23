@@ -1,6 +1,6 @@
 # Virtual Scroll — Svelte adapter
 
-> Package: `@pdanpdan/virtual-scroll-svelte` · Peer: `svelte` >=4 · Stylesheet: none required.
+> Package: `@pdanpdan/virtual-scroll-svelte` · Peer: `svelte` ^5 · Stylesheet: none required.
 > Covers the Svelte API and idioms. Shared behavior, props, events, methods and extensions are in [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt).
 
 ## Install
@@ -16,7 +16,7 @@ No stylesheet import is required. Raw `.svelte` files are exported from the pack
 - `VirtualScroll`, `VirtualScrollTable`, `VirtualScrollMasonry`, `VirtualScrollbar`
 - `createVirtualScrollStore` (headless store)
 - Shared extension factories re-exported from `@pdanpdan/virtual-scroll-core`
-- Public types: `VirtualScrollProps`, `VirtualScrollComponentProps`, `VirtualScrollTableComponentProps`, `VirtualScrollMasonryComponentProps`, `VirtualScrollStore`
+- Public types: `VirtualScrollProps`, `VirtualScrollComponentProps`, `VirtualScrollTableComponentProps`, `VirtualScrollMasonryComponentProps`, `VirtualScrollStore`, `VirtualScrollSvelteProps`, `VirtualScrollTableSvelteProps`, `VirtualScrollMasonrySvelteProps`, `VirtualScrollbarSvelteProps` and the snippet prop types
 
 ## Component
 
@@ -31,34 +31,34 @@ No stylesheet import is required. Raw `.svelte` files are exported from the pack
 </script>
 
 <div style="block-size: 400px">
-  <VirtualScroll props={config} let:item>
-    <div class="row">{item.item?.label}</div>
+  <VirtualScroll props={config}>
+    {#snippet item({ item })}
+      <div class="row">{item.item?.label}</div>
+    {/snippet}
   </VirtualScroll>
 </div>
 ```
 
-The default slot receives the rendered entry as `item` (data item at `item.item`), `index`, `slotProps`, `isActive`, and in grid mode `columnRange`, `getColumnWidth` and `columnGap`. The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, loading slot, snapping, infinite loading and prepend restoration; `extensions` appends to that set.
+The `item` snippet receives the rendered entry as `item` (data item at `item.item`), `index`, `slotProps`, `isActive`, and in grid mode `columnRange`, `getColumnWidth` and `columnGap`. The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, loading, snapping, infinite loading and prepend restoration; `extensions` appends to that set. Use the `header`, `footer` and `loading` snippets for markup, or the `headerContent`, `footerContent` and `loadingContent` props for plain values.
 
 ## Store
 
 ```svelte
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
   import { createVirtualScrollStore } from '@pdanpdan/virtual-scroll-svelte';
+  import { onMount } from 'svelte';
 
   type Item = { id: number; label: string };
-  const items: Item[] = Array.from({ length: 10_000 }, (_, i) => ({ id: i, label: `Item ${i}` }));
-
-  let host: HTMLDivElement | undefined;
+  let host = $state<HTMLDivElement>();
+  let items = $state<Item[]>([]);
   const config = () => ({ items, itemSize: 48, container: host, hostRef: host });
   const scroll = createVirtualScrollStore<Item>({ props: config });
-  $: scroll.setProps(config());
+  $effect.pre(() => scroll.setProps(config()));
 
   onMount(() => {
-    scroll.setProps(config());
     scroll.mount();
+    return () => scroll.destroy();
   });
-  onDestroy(() => scroll.destroy());
 </script>
 
 <div bind:this={host} style="block-size: 400px; overflow: auto">
@@ -82,34 +82,38 @@ The store keeps the engine in sync with Svelte, always runs RTL and coordinate s
 </script>
 
 <VirtualScrollTable props={{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }}>
-  <tr slot="header"><th>#</th><th>Name</th></tr>
-  <svelte:fragment slot="item" let:item let:index>
+  {#snippet header()}
+    <tr><th>#</th><th>Name</th></tr>
+  {/snippet}
+  {#snippet item({ item, index })}
     <td>{index + 1}</td>
     <td>{item?.label}</td>
-  </svelte:fragment>
+  {/snippet}
 </VirtualScrollTable>
 
-<VirtualScrollMasonry props={{ items, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }} let:item let:height>
-  <div style="block-size: {height}px">{item?.label}</div>
+<VirtualScrollMasonry props={{ items, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }}>
+  {#snippet item({ item, height })}
+    <div style="block-size: {height}px">{item?.label}</div>
+  {/snippet}
 </VirtualScrollMasonry>
 ```
 
 `VirtualScrollbar` renders one axis and owns the thumb drag; pass `axis`, `totalSize`, `viewportSize`, `position` and `scrollToOffset` from your scroll state.
 
-## Props, events and behavior
+## Props, callbacks and behavior
 
-Same shared engine props (`items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel`) passed in the `props` object (camelCase keys) for `VirtualScroll`; table and masonry use their own prop sets. `VirtualScroll` also accepts `extensions`, `className`, `header`, `footer` and `loadingContent`; `VirtualScrollTable` and `VirtualScrollMasonry` accept `props`, `className`, `wrapperClassName` and their callback props, with chrome rendered through slots.
+Same shared engine props (`items`, `itemSize`, `direction`, `columnCount`, `columnWidth`, `container`, `snap`, `stickyIndices`, `stickyHeader`, `stickyFooter`, `loading`, `loadDistance`, `virtualScrollbar`, `restoreScrollOnPrepend`, `keyboardActivation`, `ssrRange`, `role`, `ariaLabel`) passed in the `props` object (camelCase keys) for `VirtualScroll`; table and masonry use their own prop sets. `VirtualScroll` also accepts `extensions`, `className`, `headerContent`, `footerContent`, `loadingContent` and the `item`, `header`, `footer`, `loading` snippets; `VirtualScrollTable` and `VirtualScrollMasonry` accept `props`, `className`, `wrapperClassName`, their callback props and `item`/`header`/`footer`/`loading`/`scrollbar` snippets.
 
-`VirtualScroll` dispatches Svelte events (`on:scroll`, `on:visibleRangeChange`, `on:load`, `on:itemActivate`). `VirtualScrollTable` accepts callback props (`onScroll`, `onVisibleRangeChange`, `onLoad`, `onItemActivate`) instead, and `VirtualScrollMasonry` accepts `onScroll`. The list dispatches single-object payloads (`{ direction, details }`, `{ index, item }`); table callback props receive `(direction, details)` and `(index, item)`.
+All components use callback props: `VirtualScroll` accepts `onScroll`, `onVisibleRangeChange`, `onLoad` and `onItemActivate`; `VirtualScrollTable` accepts the same four, and `VirtualScrollMasonry` accepts `onScroll`. Callbacks receive the plain values: `(details)`, `(range)`, `(direction, details)` and `(index, item)`.
 
 See [llms.txt](https://pdanpdan.github.io/virtual-scroll/llms.txt) for shared prop types, extensions and ARIA behavior.
 
 ## Usage notes
 
-- Use Svelte props objects, slots (`slot="header"`, `slot="item"`), `svelte:fragment`, `bind:this` and stores as shown.
+- Use Svelte 5 runes (`$props()`, `$state()`, `$derived()`, `$effect.pre()`), snippets (`{#snippet item(...)}`), `bind:this` and stores as shown.
 - Use stable keys (`item.index`/`item.id`) and render recycled rows idempotently.
-- `VirtualScrollMasonry` passes the resolved card height as `height` to the item slot; keep rendered cards at that height unless `measuredHeights` is enabled.
-- Only the props, events and methods listed here and in the shared guide are supported.
+- `VirtualScrollMasonry` passes the resolved card height as `height` to the item snippet; keep rendered cards at that height unless `measuredHeights` is enabled.
+- Only the props, callbacks and methods listed here and in the shared guide are supported.
 
 ## Links
 

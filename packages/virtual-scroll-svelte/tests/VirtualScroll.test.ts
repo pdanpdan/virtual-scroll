@@ -1,9 +1,17 @@
-import { flushSync, mount, tick, unmount } from 'svelte';
+import type {
+  VirtualScrollItemSnippetProps,
+  VirtualScrollMasonryCardSnippetProps,
+  VirtualScrollTableItemSnippetProps,
+} from '../src/types';
+
+import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import VirtualScroll from '../src/VirtualScroll.svelte';
 import VirtualScrollMasonry from '../src/VirtualScrollMasonry.svelte';
 import VirtualScrollTable from '../src/VirtualScrollTable.svelte';
+
+interface Item { id: number; label: string; }
 
 const items = Array.from({ length: 500 }, (_, index) => ({ id: index, label: `Item ${ index }` }));
 
@@ -45,16 +53,12 @@ async function settle(): Promise<void> {
 async function render(
   component: Parameters<typeof mount>[ 0 ],
   props: Record<string, unknown>,
-  options: { events?: Record<string, (event: CustomEvent) => void>; } = {},
 ): Promise<{ container: HTMLDivElement; host: HTMLElement; }> {
   const container = document.createElement('div');
   document.body.append(container);
   const app = mount(component, {
     target: container,
     props,
-    ...(options.events
-      ? { events: options.events }
-      : {}),
   });
   mounted.push({
     destroy: () => unmount(app),
@@ -127,12 +131,8 @@ describe('svelte adapter', () => {
           ariaLabel: 'Items',
           keyboardActivation: 'item',
         },
-      },
-      {
-        events: {
-          itemActivate: (event) => {
-            activated = (event as CustomEvent<{ index: number; item: { id: number; label: string; } | undefined; }>).detail;
-          },
+        onItemActivate: (index: number, item: { id: number; label: string; } | undefined) => {
+          activated = { index, item };
         },
       },
     );
@@ -156,7 +156,7 @@ describe('svelte adapter', () => {
   it('renders the sticky header wrapper with the controller style', async () => {
     const { host } = await render(VirtualScroll, {
       props: { items, itemSize: 40, stickyHeader: true },
-      header: 'Header',
+      headerContent: 'Header',
     });
 
     const header = host.firstElementChild as HTMLElement;
@@ -186,5 +186,66 @@ describe('svelte adapter', () => {
     const cards = container.querySelectorAll<HTMLElement>('.virtual-scroll-item');
     expect(cards.length).toBeGreaterThan(0);
     expect(cards[ 0 ]!.getAttribute('style')).toContain('transform');
+  });
+
+  it('renders item and header snippets', async () => {
+    const header = createRawSnippet(() => ({
+      render: () => '<span class="custom-header">Header snippet</span>',
+    }));
+    const item = createRawSnippet<[VirtualScrollItemSnippetProps<Item>]>((slot) => ({
+      render: () => {
+        const { index, item: rendered } = slot();
+        return `<span class="custom-row">${ index }:${ rendered.item.label }</span>`;
+      },
+    }));
+    const { container } = await render(VirtualScroll, {
+      props: { items, itemSize: 40, stickyHeader: true },
+      header,
+      item,
+    });
+
+    expect(container.querySelector('.custom-header')?.textContent).toBe('Header snippet');
+    expect(container.querySelector('.custom-row')?.textContent).toBe('0:Item 0');
+  });
+
+  it('renders table row and header snippets', async () => {
+    const header = createRawSnippet(() => ({
+      render: () => '<tr class="custom-head"><th>Head</th></tr>',
+    }));
+    const item = createRawSnippet<[VirtualScrollTableItemSnippetProps<Item>]>((slot) => ({
+      render: () => {
+        const { index, item: row } = slot();
+        return `<td class="custom-cell">${ index }:${ row.label }</td>`;
+      },
+    }));
+    const { container } = await render(VirtualScrollTable, {
+      props: { items, itemSize: 40, flowTable: true },
+      header,
+      item,
+    });
+
+    expect(container.querySelector('.custom-head th')?.textContent).toBe('Head');
+    expect(container.querySelector('.custom-cell')?.textContent).toBe('0:Item 0');
+  });
+
+  it('renders masonry card snippets', async () => {
+    const item = createRawSnippet<[VirtualScrollMasonryCardSnippetProps<Item>]>((slot) => ({
+      render: () => {
+        const { index, item: card, height } = slot();
+        return `<div class="custom-card" data-height="${ height }">${ index }:${ card?.label }</div>`;
+      },
+    }));
+    const { container } = await render(VirtualScrollMasonry, {
+      props: {
+        items,
+        itemHeight: () => 100,
+        targetColumnWidth: 240,
+      },
+      item,
+    });
+
+    const card = container.querySelector('.custom-card');
+    expect(card?.textContent).toBe('0:Item 0');
+    expect(card?.getAttribute('data-height')).toBe('100');
   });
 });

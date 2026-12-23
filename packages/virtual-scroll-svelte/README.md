@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-svelte.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](https://www.typescriptlang.org/)
 
-Virtual scroller for Svelte, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; the default slot renders one row.
+Virtual scroller for Svelte, built on `@pdanpdan/virtual-scroll-core`. The component owns the scroll geometry; the `item` snippet renders one row.
 
 ## Install
 
@@ -13,7 +13,7 @@ Virtual scroller for Svelte, built on `@pdanpdan/virtual-scroll-core`. The compo
 pnpm add @pdanpdan/virtual-scroll-svelte
 ```
 
-`svelte` 4 or newer is a peer dependency.
+`svelte` 5 or newer is a peer dependency.
 
 ## Component
 
@@ -29,32 +29,34 @@ pnpm add @pdanpdan/virtual-scroll-svelte
 </script>
 
 <div style="block-size: 400px">
-  <VirtualScroll props={config} let:item>
-    <div class="row">{item.item?.label}</div>
+  <VirtualScroll props={config}>
+    {#snippet item({ item })}
+      <div class="row">{item.item?.label}</div>
+    {/snippet}
   </VirtualScroll>
 </div>
 ```
 
-The default slot receives the rendered entry as `item` (data item at `item.item`), `index`, `slotProps` (the full `ItemSlotProps`), `isActive`, and in grid mode `columnRange`, `getColumnWidth` and `columnGap`. The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, the loading slot, snapping, infinite loading and prepend restoration; an `extensions` prop appends to that set.
+The `item` snippet receives the rendered entry as `item` (data item at `item.item`), `index`, `slotProps` (the full `ItemSlotProps`), `isActive`, and in grid mode `columnRange`, `getColumnWidth` and `columnGap`. Named `header`, `footer` and `loading` snippets render chrome; `headerContent`, `footerContent` and `loadingContent` provide plain value fallbacks. The component wires keyboard navigation (`keyboardActivation`, `role`), sticky `header`/`footer`, snapping, infinite loading and prepend restoration; an `extensions` prop appends to that set. Callbacks are component props: `onScroll`, `onVisibleRangeChange`, `onLoad` and `onItemActivate`.
 
 ## Store
 
 <!-- eslint-skip -->
 ```svelte
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
   import { createVirtualScrollStore } from '@pdanpdan/virtual-scroll-svelte';
+  import { onMount } from 'svelte';
 
-  let host: HTMLDivElement | undefined;
+  let host = $state<HTMLDivElement>();
+  let items = $state<Item[]>([]);
   const config = () => ({ items, itemSize: 48, container: host, hostRef: host });
   const scroll = createVirtualScrollStore<Item>({ props: config });
-  $: scroll.setProps(config());
+  $effect.pre(() => scroll.setProps(config()));
 
   onMount(() => {
-    scroll.setProps(config());
     scroll.mount();
+    return () => scroll.destroy();
   });
-  onDestroy(() => scroll.destroy());
 </script>
 
 <div bind:this={host} style="block-size: 400px; overflow: auto">
@@ -81,17 +83,23 @@ The store keeps the engine in sync with Svelte, always runs RTL and coordinate s
 </script>
 
 <VirtualScrollTable props={{ items, itemSize: 40, flowTable: true, autoSizeColumns: true, virtualScrollbar: true }}>
-  <tr slot="header"><th>#</th><th>Name</th></tr>
-  <svelte:fragment slot="item" let:item let:index>
+  {#snippet header()}
+    <tr><th>#</th><th>Name</th></tr>
+  {/snippet}
+  {#snippet item({ item, index })}
     <td>{index + 1}</td>
     <td>{item?.label}</td>
-  </svelte:fragment>
+  {/snippet}
 </VirtualScrollTable>
 
-<VirtualScrollMasonry props={{ items, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }} let:item let:height>
-  <div style="block-size: {height}px">{item?.label}</div>
+<VirtualScrollMasonry props={{ items, itemHeight: (item, index) => 80 + (index % 4) * 30, targetColumnWidth: 240 }}>
+  {#snippet item({ item, height })}
+    <div style="block-size: {height}px">{item?.label}</div>
+  {/snippet}
 </VirtualScrollMasonry>
 ```
+
+Both components also accept `header`, `footer`, `loading` and `scrollbar` snippets.
 
 ## Scrollbar
 

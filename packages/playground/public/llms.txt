@@ -75,9 +75,9 @@ These are the most-used shared props. All adapters accept the same engine props 
 | `keyboardActivation` | `'auto' \| 'item' \| 'viewport'` | Default `'auto'`: roving active item for `listbox`/`menu`/`tree`, otherwise viewport scrolling. |
 | `ssrRange` | `{ start: number, end: number, colStart?: number, colEnd?: number }` | Server-render a static range for SEO. |
 
-Events (names vary by adapter: Vue `@scroll`, React/Solid `onScroll`, Svelte `on:scroll`, Angular `(scroll)`):
+Events (names vary by adapter: Vue `@scroll`, React/Solid/Svelte `onScroll`, Angular `(scroll)`):
 - `scroll`, `visibleRangeChange`, `load`, `itemActivate`.
-- Vue, React and Solid call `load(direction, details)` and `itemActivate(index, item)`. Svelte list events and Angular outputs carry `{ direction, details }` and `{ index, item }`. `details` is `{ velocity, direction }`; `flingVelocity` suppresses mid-fling loads and `preload` loads ahead.
+- Vue, React, Solid and Svelte call `load(direction, details)` and `itemActivate(index, item)`. Angular outputs carry `{ direction, details }` and `{ index, item }`. `details` is `{ velocity, direction }`; `flingVelocity` suppresses mid-fling loads and `preload` loads ahead.
 - Masonry exposes `scrollDetails`, `columns`, `columnWidth`, `totalHeight`, `totalHeightExact`, `scrollToIndex(index, { align, behavior })`, `scrollToOffset(offset)` and `refresh()` through its component instance or headless engine, depending on the adapter.
 
 Programmatic methods (available on the engine or component instance appropriate to the adapter):

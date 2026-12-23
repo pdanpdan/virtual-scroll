@@ -179,8 +179,10 @@ npm i @pdanpdan/virtual-scroll-svelte
 </script>
 
 <div style="block-size: 400px">
-  <VirtualScroll props={config} let:item>
-    <div class="row">{item.item?.label}</div>
+  <VirtualScroll props={config}>
+    {#snippet item({ item })}
+      <div class="row">{item.item?.label}</div>
+    {/snippet}
   </VirtualScroll>
 </div>
 ```

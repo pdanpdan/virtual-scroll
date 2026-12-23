@@ -1,25 +1,20 @@
 <script lang="ts">
-  import { ensureVirtualScrollbarStyles, VirtualScrollbarViewModel } from '@pdanpdan/virtual-scroll-core/internal';
-  import { onMount } from 'svelte';
+  import type { VirtualScrollbarSvelteProps } from './types';
 
-  /** Scroll axis. */
-  export let axis: 'vertical' | 'horizontal' = 'vertical';
-  /** Total scrollable size (DU). */
-  export let totalSize = 0;
-  /** Current scroll position (DU). */
-  export let position = 0;
-  /** Viewport size (DU). */
-  export let viewportSize = 0;
-  /** Extra class for the track. */
-  export let className = '';
-  /** Scrolls to a thumb offset (DU). */
-  export let scrollToOffset: ((offset: number) => void) | undefined = undefined;
-  /** Id of the scroll container this scrollbar controls. */
-  export let containerId: string | undefined = undefined;
-  /** Whether the container is in RTL mode. */
-  export let isRtl = false;
-  /** Accessible label for the track. */
-  export let ariaLabel: string | undefined = undefined;
+  import { ensureVirtualScrollbarStyles, VirtualScrollbarViewModel } from '@pdanpdan/virtual-scroll-core/internal';
+  import { onMount, untrack } from 'svelte';
+
+  let {
+    axis = 'vertical',
+    totalSize = 0,
+    position = 0,
+    viewportSize = 0,
+    className = '',
+    scrollToOffset = undefined,
+    containerId = undefined,
+    isRtl = false,
+    ariaLabel = undefined,
+  }: VirtualScrollbarSvelteProps = $props();
 
   function css(style: Record<string, string | number | undefined>): string {
     return Object.entries(style)
@@ -28,17 +23,15 @@
       .join(';');
   }
 
-  const model = new VirtualScrollbarViewModel({
+  const model = untrack(() => new VirtualScrollbarViewModel({
     axis,
     totalSize,
     position,
     viewportSize,
     scrollToOffset: offset => scrollToOffset?.(offset),
-  });
+  }));
 
-  let view = model.view;
-
-  $: {
+  const view = $derived.by(() => {
     model.update({
       axis,
       totalSize,
@@ -49,8 +42,8 @@
       ariaLabel,
       scrollToOffset: offset => scrollToOffset?.(offset),
     });
-    view = model.view;
-  }
+    return model.view;
+  });
 
   onMount(() => ensureVirtualScrollbarStyles());
 </script>
@@ -59,15 +52,15 @@
   class={[ view.trackClass, className ].filter(Boolean).join(' ')}
   style={css(view.trackStyle)}
   {...view.trackAttrs}
-  on:mousedown={view.onTrackMouseDown}
+  onmousedown={view.onTrackMouseDown}
 >
   <div
     class={view.thumbClass}
     style={css(view.thumbStyle)}
-    on:pointerdown={view.onThumbPointerDown}
-    on:pointermove={view.onThumbPointerMove}
-    on:pointerup={view.onThumbPointerUp}
-    on:pointercancel={view.onThumbPointerCancel}
+    onpointerdown={view.onThumbPointerDown}
+    onpointermove={view.onThumbPointerMove}
+    onpointerup={view.onThumbPointerUp}
+    onpointercancel={view.onThumbPointerCancel}
     role="presentation"
   ></div>
 </div>
