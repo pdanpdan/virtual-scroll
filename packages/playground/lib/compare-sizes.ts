@@ -15,12 +15,12 @@
 export const CONTENDERS_MEASURED_ON = '2026-10-29';
 
 /** This package's version, from its manifest, and the date the changelog gives it. */
-export const OURS_VERSION = '2.4.1';
-export const OURS_RELEASED = '2026-12-02';
+export const OURS_VERSION = '2.5.0';
+export const OURS_RELEASED = '2026-12-15';
 
 export const SIZES = {
   oursFull: { min: 85.6, gz: 25.2 },
-  oursCore: { min: 67.1, gz: 19.7 },
+  oursCore: { min: 67, gz: 19.7 },
   oursComposable: { min: 38.9, gz: 12.6 },
   oursHeadlessWired: { min: 47.4, gz: 15.4 },
   oursEngineObservers: { min: 40.4, gz: 13.1 },
