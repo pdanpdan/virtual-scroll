@@ -1,5 +1,6 @@
-import type { AfterViewChecked, AfterViewInit, OnChanges, OnDestroy } from '@angular/core';
+import type { AfterViewChecked, AfterViewInit, OnChanges, OnDestroy, OnInit } from '@angular/core';
 import type {
+  ColumnRange,
   ItemSlotProps,
   LoadDetails,
   RenderedItem,
@@ -170,7 +171,7 @@ let nextId = 0;
     </div>
   `,
 })
-export class VirtualScrollComponent<T = unknown> implements AfterViewInit, AfterViewChecked, OnChanges, OnDestroy {
+export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewInit, AfterViewChecked, OnChanges, OnDestroy {
   /** Engine props; the controller binds its own host, wrapper, header and footer. */
   @Input({ required: true }) props!: VirtualScrollComponentProps<T>;
   /** Extra extensions, fixed for the lifetime of the engine. */
@@ -195,6 +196,9 @@ export class VirtualScrollComponent<T = unknown> implements AfterViewInit, After
     index: number;
     slot: ItemSlotProps<T>;
     isActive: boolean;
+    columnRange: ColumnRange;
+    getColumnWidth: (index: number) => number;
+    columnGap: number;
   }>;
 
   @ContentChild('header', { read: TemplateRef }) headerTemplate?: TemplateRef<unknown>;
@@ -209,30 +213,23 @@ export class VirtualScrollComponent<T = unknown> implements AfterViewInit, After
 
   readonly containerId = `virtual-scroll-${ ++nextId }`;
 
-  readonly controller: VirtualScrollListController<T>;
+  get controller(): VirtualScrollListController<T> {
+    return this._controller;
+  }
 
   readonly snapshot;
 
   private readonly scrollbars: VirtualScrollListScrollbars;
 
+  private _controller: VirtualScrollListController<T>;
   private unsubscribe?: () => void;
   private itemIndexes = new Set<number>();
 
   constructor() {
     ensureVirtualScrollbarStyles();
-    this.controller = createVirtualScrollList<T>({
-      props: { items: [] },
-      containerId: this.containerId,
-      ...(this.extensions.length > 0
-        ? { extensions: this.extensions }
-        : {}),
-      onScroll: (details) => this.scroll.emit(details),
-      onVisibleRangeChange: (range) => this.visibleRangeChange.emit(range),
-      onLoad: (direction, details) => this.load.emit({ direction, details }),
-      onItemActivate: (index, item) => this.itemActivate.emit({ index, item }),
-    });
-    this.snapshot = signal(this.controller.getSnapshot());
-    this.unsubscribe = this.controller.subscribe(() => this.snapshot.set(this.controller.getSnapshot()));
+    this._controller = this.createController({ items: [] }, []);
+    this.snapshot = signal(this._controller.getSnapshot());
+    this.unsubscribe = this._controller.subscribe(() => this.snapshot.set(this._controller.getSnapshot()));
     this.scrollbars = new VirtualScrollListScrollbars({
       direction: 'vertical',
       virtualScrollbar: undefined,
@@ -249,6 +246,35 @@ export class VirtualScrollComponent<T = unknown> implements AfterViewInit, After
         displayViewportSize: { width: 0, height: 0 },
       },
       scrollToOffset: () => {},
+    });
+  }
+
+  ngOnInit(): void {
+    if (this.extensions.length > 0) {
+      this.unsubscribe?.();
+      this._controller = this.createController(
+        (this.props ?? { items: [] }) as VirtualScrollComponentProps<T>,
+        this.extensions,
+      );
+      this.unsubscribe = this._controller.subscribe(() => this.snapshot.set(this._controller.getSnapshot()));
+      this.snapshot.set(this._controller.getSnapshot());
+    }
+  }
+
+  private createController(
+    props: VirtualScrollComponentProps<T>,
+    extensions: VirtualScrollExtension<T>[],
+  ): VirtualScrollListController<T> {
+    return createVirtualScrollList<T>({
+      props,
+      containerId: this.containerId,
+      ...(extensions.length > 0
+        ? { extensions }
+        : {}),
+      onScroll: (details) => this.scroll.emit(details),
+      onVisibleRangeChange: (range) => this.visibleRangeChange.emit(range),
+      onLoad: (direction, details) => this.load.emit({ direction, details }),
+      onItemActivate: (index, item) => this.itemActivate.emit({ index, item }),
     });
   }
 

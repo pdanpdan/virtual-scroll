@@ -1,4 +1,4 @@
-import type { VirtualScrollComponentProps } from '@pdanpdan/virtual-scroll-core';
+import type { VirtualScrollComponentProps, VirtualScrollExtension } from '@pdanpdan/virtual-scroll-core';
 
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -29,6 +29,24 @@ class ListHostComponent {
   };
 }
 
+@Component({
+  standalone: true,
+  imports: [ VirtualScrollComponent ],
+  template: `
+    <virtual-scroll [props]="props" [extensions]="extensions">
+      <ng-template #item let-item>{{ item?.label }}</ng-template>
+    </virtual-scroll>
+  `,
+})
+class ExtensionsHostComponent {
+  props: VirtualScrollComponentProps<{ id: number; label: string; }> = {
+    items,
+    itemSize: 40,
+  };
+
+  extensions: VirtualScrollExtension<{ id: number; label: string; }>[] = [];
+}
+
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class {
     observe() {}
@@ -44,6 +62,7 @@ beforeEach(() => {
       VirtualScrollMasonryComponent,
       VirtualScrollbarComponent,
       ListHostComponent,
+      ExtensionsHostComponent,
     ],
   });
 });
@@ -175,6 +194,21 @@ describe('angular adapter', () => {
     expect(footer.textContent).toContain('Footer');
     expect(footer.getAttribute('style')).toContain('position:sticky');
     expect(footer.getAttribute('style')).toContain('inset-block-end:0');
+  });
+
+  it('passes bound extensions to the controller on init', async () => {
+    const fixture = TestBed.createComponent(ExtensionsHostComponent);
+    const onInit = vi.fn();
+    fixture.componentInstance.extensions = [
+      { name: 'test-ext', onInit } as VirtualScrollExtension<{ id: number; label: string; }>,
+    ];
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(onInit).toHaveBeenCalledTimes(1);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(renderedIndexes(root).length).toBeGreaterThan(0);
   });
 
   it('renders table rows and the virtual scrollbar', async () => {
