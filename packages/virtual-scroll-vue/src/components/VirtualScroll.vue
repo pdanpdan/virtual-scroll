@@ -21,9 +21,13 @@ import type { VNodeChild } from 'vue';
 
 import { computed, toRefs } from 'vue';
 
+import { useScrollAria } from '../composables/useScrollAria';
 import { useVirtualScrollComponent } from '../composables/useVirtualScrollComponent';
+import { IS_CORE_BUILD } from '../core-build';
 import { DEFAULT_BUFFER, DEFAULT_LOAD_DISTANCE } from '../types';
 import VirtualScrollbars from './VirtualScrollbars.vue';
+
+import '../styles/base.css';
 
 export interface Props<T = unknown> extends VirtualScrollComponentProps<T> {}
 
@@ -96,46 +100,16 @@ const slots = defineSlots<{
  */
 const ACTIVE_DESCENDANT_ROLES = new Set([ 'listbox', 'menu', 'tree' ]);
 
-/** ARIA role of the component, from the `role` prop or the direction. */
-const effectiveRole = computed((): string => {
-  if (props.role) {
-    return props.role;
-  }
-  return props.direction === 'both'
-    ? 'grid'
-    : 'list';
-});
-
-const isGrid = computed(() => effectiveRole.value === 'grid');
-
-const containerRole = computed(() => (props.ariaLabel || props.ariaLabelledby)
-  ? 'region'
-  : undefined);
-const wrapperRole = computed(() => effectiveRole.value);
-const internalItemRole = computed(() => {
-  if (isGrid.value) {
-    return 'row';
-  }
-
-  const role = effectiveRole.value;
-  if (role === 'tree') {
-    return 'treeitem';
-  }
-  if (role === 'listbox') {
-    return 'option';
-  }
-  if (role === 'menu') {
-    return 'menuitem';
-  }
-  return 'listitem';
-});
-const itemRole = computed(() => props.itemRole ?? internalItemRole.value);
-const cellRole = computed(() => {
-  if (props.role === 'grid' || (!props.role && props.direction === 'both')) {
-    return 'gridcell';
-  }
-  return null;
-});
+const {
+  effectiveRole,
+  containerRole,
+  wrapperRole,
+  itemRole,
+  cellRole,
+  wrapperAriaProps,
+  getItemAriaProps,
+  getCellAriaProps,
+} = useScrollAria<T>({ props, mode: 'list' });
 
 const {
   hostRef,
@@ -214,17 +188,8 @@ const {
 });
 
 /**
- * Whether this is the lean `./core` build, where the optional wiring (keyboard,
- * custom scrollbars, snapping, sticky items, infinite loading and prepend
- * restoration) is compiled out. Replaced by the bundler; `false` in the full
- * build, in tests and in dev.
+ * The scrollbar overlay, or `null` in the lean `./core` build.
  */
-/* v8 ignore next 2 -- the flag is undefined outside the two builds (vite.config.core.ts) */
-const IS_CORE_BUILD
-  /* eslint-disable-next-line no-undef -- injected by the bundler (see src/globals.d.ts) */
-  = typeof __VS_CORE_BUILD__ === 'boolean' && __VS_CORE_BUILD__;
-
-/** The scrollbar overlay, or `null` in the lean build. */
 /* v8 ignore next -- the lean build is asserted by tests/build-output.test.ts */
 const ScrollbarOverlay = IS_CORE_BUILD ? null : VirtualScrollbars;
 
@@ -245,73 +210,6 @@ const containerStyle = computed(() => {
 
   return base;
 });
-
-const wrapperAriaProps = computed(() => {
-  const aria: Record<string, string | number | undefined> = {};
-
-  const role = effectiveRole.value;
-  const supportsOrientation = role && [
-    'grid',
-    'tree',
-    'listbox',
-    'menu',
-    'tablist',
-  ].includes(role);
-
-  if (supportsOrientation) {
-    aria[ 'aria-orientation' ] = props.direction === 'both'
-      ? undefined
-      : props.direction;
-  }
-
-  if (isGrid.value) {
-    aria[ 'aria-rowcount' ] = props.items.length;
-    if (props.columnCount > 0) {
-      aria[ 'aria-colcount' ] = props.columnCount;
-    }
-  }
-
-  return aria;
-});
-
-function getItemAriaProps(index: number) {
-  const aria: Record<string, string | number | undefined> = {};
-
-  if (isGrid.value) {
-    aria[ 'aria-rowindex' ] = index + 1;
-  } else {
-    aria[ 'aria-setsize' ] = props.items.length;
-    aria[ 'aria-posinset' ] = index + 1;
-  }
-
-  const role = itemRole.value;
-  // v8 ignore next -- itemRole falls back to internalItemRole, which is never null
-  if (role !== null) {
-    aria.role = (role === 'none' || role === 'presentation')
-      ? internalItemRole.value
-      : role;
-  }
-
-  return aria;
-}
-
-function getCellAriaProps(colIndex: number) {
-  const role = cellRole.value;
-  if (!role) {
-    return {};
-  }
-
-  const aria: Record<string, string | number | undefined> = {
-    role,
-  };
-
-  // v8 ignore next -- a truthy cellRole implies grid or table mode, so isGrid is always true here
-  if (isGrid.value) {
-    aria[ 'aria-colindex' ] = colIndex + 1;
-  }
-
-  return aria;
-}
 
 defineExpose({
   ...toRefs(props),
@@ -678,112 +576,3 @@ defineExpose({
     </component>
   </component>
 </template>
-
-<style scoped>
-@layer components {
-  .virtual-scroll-container {
-    position: relative;
-    block-size: 100%;
-    inline-size: 100%;
-    outline-offset: 1px;
-    overflow-anchor: none;
-
-    &:not(.virtual-scroll--window) {
-      overflow: auto;
-      overscroll-behavior: contain;
-    }
-
-    &.virtual-scroll--hide-scrollbar {
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-
-      &::-webkit-scrollbar {
-        display: none;
-      }
-    }
-
-    &.virtual-scroll--horizontal,
-    &.virtual-scroll--both {
-      white-space: nowrap;
-    }
-  }
-
-  .virtual-scroll--active {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
-  }
-
-  .virtual-scroll-wrapper {
-    contain: layout;
-    position: relative;
-
-    :where(.virtual-scroll--hydrated > & > .virtual-scroll-item) {
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-    }
-  }
-
-  .virtual-scroll-item {
-    display: grid;
-    box-sizing: border-box;
-    will-change: transform;
-
-    &:where(.virtual-scroll--debug) {
-      outline: 1px dashed rgba(255, 0, 0, 0.5);
-      background-color: rgba(255, 0, 0, 0.05);
-
-      &:where(:hover) {
-        background-color: rgba(255, 0, 0, 0.1);
-        z-index: 100;
-      }
-    }
-  }
-
-  .virtual-scroll-debug-info {
-    position: absolute;
-    inset-block-start: 2px;
-    inset-inline-end: 2px;
-    background: rgba(0, 0, 0, 0.7);
-    color: white;
-    font-size: 10px;
-    padding: 2px 4px;
-    border-radius: 4px;
-    pointer-events: none;
-    z-index: 100;
-    font-family: monospace;
-  }
-
-  .virtual-scroll-header,
-  .virtual-scroll-footer {
-    position: relative;
-    z-index: 20;
-  }
-
-  .virtual-scroll-loading--hidden {
-    visibility: hidden;
-  }
-
-  .virtual-scroll--sticky {
-    position: sticky;
-
-    &:where(.virtual-scroll-header) {
-      inset-block-start: 0;
-      inset-inline-start: 0;
-      min-inline-size: 100%;
-      box-sizing: border-box;
-    }
-
-    &:where(.virtual-scroll-footer) {
-      inset-block-end: 0;
-      inset-inline-start: 0;
-      min-inline-size: 100%;
-      box-sizing: border-box;
-    }
-
-    &:where(.virtual-scroll-item) {
-      z-index: 10;
-    }
-  }
-}
-</style>

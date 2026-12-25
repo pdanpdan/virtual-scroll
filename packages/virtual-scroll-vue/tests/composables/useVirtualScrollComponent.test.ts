@@ -82,7 +82,6 @@ function mountWiring(options: HarnessOptions = {}) {
           // post-hydration render re-runs the item styles.
           'data-hydrated': String(toValue(wiring.isHydrated)),
           'data-bind-aria': String(toValue(wiring.shouldBindItemAria)),
-          'data-container-role': String(toValue(wiring.containerRole) ?? 'none'),
           'data-label': String(rootAria[ 'aria-label' ] ?? 'none'),
           'data-busy': String(rootAria[ 'aria-busy' ] ?? 'none'),
           'data-show-scrollbars': String(toValue(wiring.showVirtualScrollbars)),
@@ -277,26 +276,24 @@ describe('useVirtualScrollComponent', () => {
   });
 
   describe('shared accessibility helpers', () => {
-    it('marks a labelled container as a region and reports its busy state', async () => {
+    it('reports the aria label and busy state of the container', async () => {
       const { wrapper } = mountWiring({
         props: { ariaLabel: 'List' },
       });
       await nextTick();
       await nextTick();
 
-      expect(attrs(wrapper)[ 'data-container-role' ]).toBe('region');
       expect(attrs(wrapper)[ 'data-label' ]).toBe('List');
       expect(attrs(wrapper)[ 'data-busy' ]).toBe('none');
     });
 
-    it('leaves an unlabelled container without a role', async () => {
+    it('reports busy while loading', async () => {
       const { wrapper } = mountWiring({
         props: { loading: true },
       });
       await nextTick();
       await nextTick();
 
-      expect(attrs(wrapper)[ 'data-container-role' ]).toBe('none');
       expect(attrs(wrapper)[ 'data-busy' ]).toBe('true');
     });
 

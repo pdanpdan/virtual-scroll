@@ -7,3 +7,5 @@
  */
 
 declare const __VS_CORE_BUILD__: boolean;
+
+declare module '*.css';

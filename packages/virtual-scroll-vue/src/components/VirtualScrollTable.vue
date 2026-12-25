@@ -18,15 +18,18 @@ import type {
   ScrollDetails,
   VirtualScrollTableComponentProps,
 } from '../types';
-import type { VNodeChild } from 'vue';
+import type { FunctionalComponent, VNodeChild } from 'vue';
 
 import { getPaddingY } from '@pdanpdan/virtual-scroll-core/internal';
-import { computed, nextTick, onBeforeUnmount, ref, toRefs, watch } from 'vue';
+import { computed, h, nextTick, onBeforeUnmount, ref, toRefs, watch } from 'vue';
 
+import { useScrollAria } from '../composables/useScrollAria';
 import { buildScrollbarSlotProps, useVirtualScrollbar } from '../composables/useVirtualScrollbar';
 import { useVirtualScrollComponent } from '../composables/useVirtualScrollComponent';
 import { DEFAULT_BUFFER, DEFAULT_LOAD_DISTANCE } from '../types';
 import VirtualScrollbar from './VirtualScrollbar.vue';
+
+import '../styles/base.css';
 
 export interface Props<T = unknown> extends VirtualScrollTableComponentProps<T> {}
 const props = withDefaults(defineProps<Props<T>>(), {
@@ -91,14 +94,14 @@ const slots = defineSlots<{
 const headerTag = computed(() => 'thead');
 const footerTag = computed(() => 'tfoot');
 
-const wrapperRole = null;
-const itemRole = computed(() => props.itemRole ?? 'row');
-const cellRole = computed(() => {
-  if (props.role === 'grid' || (!props.role && props.direction === 'both')) {
-    return 'gridcell';
-  }
-  return 'cell';
-});
+const {
+  wrapperRole,
+  itemRole,
+  cellRole,
+  wrapperAriaProps,
+  getItemAriaProps,
+  getCellAriaProps,
+} = useScrollAria<T>({ props, mode: 'table' });
 
 const {
   hostRef,
@@ -430,6 +433,31 @@ watch(
  * native bars are hidden by the overlay.
  */
 const flowTableRef = ref<HTMLElement | null>(null);
+
+function setFlowTable(el: unknown) {
+  flowTableRef.value = el as HTMLElement | null;
+}
+
+interface TableShellProps {
+  flow: boolean;
+  fixed: boolean;
+  width: string | undefined;
+  setTable: (el: unknown) => void;
+}
+
+/** `<table>` in flow mode, a fragment of the same children otherwise. */
+const TableShell: FunctionalComponent<TableShellProps> = (shellProps, { slots }) => shellProps.flow
+  ? h('table', {
+    ref: shellProps.setTable,
+    class: [
+      'virtual-scroll-flow-table',
+      'virtual-scroll--flow',
+      { 'virtual-scroll--flow-fixed': shellProps.fixed },
+    ],
+    style: { width: shellProps.width },
+  }, slots.default?.())
+  : slots.default?.();
+
 const tableScrollWidth = ref(0);
 const tableClientWidth = ref(0);
 const tableScrollLeft = ref(0);
@@ -523,42 +551,6 @@ function itemAriaBindings(index: number) {
   return shouldBindItemAria.value
     ? getItemAriaProps(index)
     : { role: 'none' };
-}
-
-const wrapperAriaProps = computed(() => {
-  const aria: Record<string, string | number | undefined> = {
-    'aria-rowcount': props.items.length,
-    'aria-activedescendant': activeDescendant?.value,
-  };
-  if (props.columnCount > 0) {
-    aria[ 'aria-colcount' ] = props.columnCount;
-  }
-  return aria;
-});
-
-function getItemAriaProps(index: number) {
-  const aria: Record<string, string | number | undefined> = {
-    'aria-rowindex': index + 1,
-  };
-
-  const role = itemRole.value;
-  aria.role = (role === 'none' || role === 'presentation')
-    ? 'row'
-    : role;
-
-  return aria;
-}
-
-function getCellAriaProps(colIndex: number) {
-  // v8 ignore next -- cellRole is always 'cell' or 'gridcell' here
-  if (!cellRole.value) {
-    return {};
-  }
-
-  return {
-    role: cellRole.value,
-    'aria-colindex': colIndex + 1,
-  };
 }
 
 defineExpose({
@@ -837,7 +829,7 @@ defineExpose({
     ]"
     :style="containerStyle"
     tabindex="0"
-    v-bind="{ ...rootAriaProps, ...wrapperAriaProps }"
+    v-bind="{ ...rootAriaProps, ...wrapperAriaProps, 'aria-activedescendant': activeDescendant }"
     @keydown="handleKeyDown"
     @pointerdown="handlePointerDown"
     @pointermove="handlePointerMove"
@@ -869,16 +861,15 @@ defineExpose({
       </div>
     </div>
 
-    <table
-      v-if="isFlowTable"
-      ref="flowTableRef"
-      class="virtual-scroll-flow-table virtual-scroll--flow"
-      :class="{
-        'virtual-scroll--flow-fixed': flowColgroup !== null,
+    <TableShell
+      v-bind="{
+        flow: isFlowTable,
+        fixed: flowColgroup !== null,
+        width: flowTableWidth,
+        setTable: setFlowTable,
       }"
-      :style="{ width: flowTableWidth }"
     >
-      <colgroup v-if="flowColgroup">
+      <colgroup v-if="isFlowTable && flowColgroup">
         <col v-for="(width, col) in flowColgroup" :key="col" :style="{ width: `${ width }px` }" />
       </colgroup>
 
@@ -901,104 +892,15 @@ defineExpose({
         <!-- Real table flow: leading spacer replaces the absolute offsets -->
         <component
           :is="itemTag"
-          v-if="flowSpacers && flowSpacers.top > 0"
+          v-if="isFlowTable && flowSpacers && flowSpacers.top > 0"
           class="virtual-scroll-spacer virtual-scroll-spacer--flow"
         >
           <td :style="{ blockSize: `${ flowSpacers.top }px` }" />
         </component>
-
-        <component
-          :is="itemTag"
-          v-for="renderedItem in renderedItems"
-          :id="`${ containerId }-item-${ renderedItem.index }`"
-          :key="renderedItem.index"
-          :ref="(el: unknown) => setItemRef(el, renderedItem.index)"
-          :data-index="renderedItem.index"
-          class="virtual-scroll-item"
-          :class="{
-            'virtual-scroll--sticky': renderedItem.isStickyActive,
-            'virtual-scroll--active': renderedItem.index === activeIndex,
-            'virtual-scroll--debug': isDebug,
-          }"
-          :style="renderedItemStyle(renderedItem)"
-          v-bind="itemAriaBindings(renderedItem.index)"
-        >
-          <slot
-            name="item"
-            :item="renderedItem.item"
-            :index="renderedItem.index"
-            :get-item-aria-props="getItemAriaProps"
-            :column-range="slotColumnRange"
-            :get-column-width="getColumnWidth"
-            :get-cell-aria-props="getCellAriaProps"
-            :gap="props.gap"
-            :column-gap="props.columnGap"
-            :is-sticky="renderedItem.isSticky"
-            :is-sticky-active="renderedItem.isStickyActive"
-            :is-sticky-active-x="renderedItem.isStickyActiveX"
-            :is-sticky-active-y="renderedItem.isStickyActiveY"
-            :is-active="renderedItem.index === activeIndex"
-            :offset="renderedItem.offset"
-          />
-
-          <div v-if="isDebug" class="virtual-scroll-debug-info">
-            #{{ renderedItem.index }} ({{ Math.round(renderedItem.offset.x) }}, {{ Math.round(renderedItem.offset.y) }})
-          </div>
-        </component>
-
-        <!-- Real table flow: trailing spacer keeps the scroll height -->
-        <component
-          :is="itemTag"
-          v-if="flowSpacers && flowSpacers.bottom > 0"
-          class="virtual-scroll-spacer virtual-scroll-spacer--flow"
-        >
-          <td :style="{ blockSize: `${ flowSpacers.bottom }px` }" />
-        </component>
-      </component>
-
-      <div
-        v-if="slots.loading"
-        ref="loadingRef"
-        class="virtual-scroll-loading"
-        :class="{ 'virtual-scroll-loading--hidden': !loading }"
-        :style="loadingStyle"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        <slot name="loading" />
-      </div>
-
-      <component
-        :is="footerTag"
-        v-if="slots.footer"
-        ref="footerRef"
-        class="virtual-scroll-footer"
-        :class="{ 'virtual-scroll--sticky': stickyFooter }"
-      >
-        <slot name="footer" />
-      </component>
-    </table>
-    <template v-else>
-      <component
-        :is="headerTag"
-        v-if="slots.header"
-        ref="headerRef"
-        class="virtual-scroll-header"
-        :class="{ 'virtual-scroll--sticky': stickyHeader }"
-      >
-        <slot name="header" />
-      </component>
-
-      <component
-        :is="wrapperTag"
-        ref="wrapperRef"
-        class="virtual-scroll-wrapper"
-        :style="wrapperStyle"
-      >
         <!-- Phantom element to push scroll height (absolute mode) -->
         <component
           :is="itemTag"
-          v-if="isTable && !isFlowTable"
+          v-else-if="isTable && !isFlowTable"
           class="virtual-scroll-spacer"
           :style="spacerStyle"
         >
@@ -1043,6 +945,15 @@ defineExpose({
             #{{ renderedItem.index }} ({{ Math.round(renderedItem.offset.x) }}, {{ Math.round(renderedItem.offset.y) }})
           </div>
         </component>
+
+        <!-- Real table flow: trailing spacer keeps the scroll height -->
+        <component
+          :is="itemTag"
+          v-if="isFlowTable && flowSpacers && flowSpacers.bottom > 0"
+          class="virtual-scroll-spacer virtual-scroll-spacer--flow"
+        >
+          <td :style="{ blockSize: `${ flowSpacers.bottom }px` }" />
+        </component>
       </component>
 
       <div
@@ -1066,155 +977,33 @@ defineExpose({
       >
         <slot name="footer" />
       </component>
-    </template>
+    </TableShell>
   </component>
 </template>
 
-<style scoped>
+<style>
 @layer components {
-  .virtual-scroll--active {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
-  }
-
-  .virtual-scroll-container {
-    position: relative;
-    block-size: 100%;
-    inline-size: 100%;
-    outline-offset: 1px;
-    overflow-anchor: none;
-
-    &:not(.virtual-scroll--window) {
-      overflow: auto;
-      overscroll-behavior: contain;
-    }
-
-    &.virtual-scroll--table {
-      display: block;
-    }
-
-    &.virtual-scroll--hide-scrollbar {
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-
-      &::-webkit-scrollbar {
-        display: none;
-      }
-    }
-
-    &.virtual-scroll--horizontal,
-    &.virtual-scroll--both {
-      white-space: nowrap;
-    }
-  }
-
-  .virtual-scroll-scrollbar-container {
-    position: sticky;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    inline-size: 100%;
-    block-size: 0;
-    z-index: 30;
-    pointer-events: none;
-    overflow: visible;
-  }
-
-  .virtual-scroll-scrollbar-viewport {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    pointer-events: none;
-  }
-
-  .virtual-scroll-wrapper {
-    contain: layout;
-    position: relative;
-
-    :where(.virtual-scroll--hydrated > & > .virtual-scroll-item) {
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-    }
-  }
-
-  .virtual-scroll-item {
-    display: grid;
-    box-sizing: border-box;
-    will-change: transform;
-
-    &:where(.virtual-scroll--debug) {
-      outline: 1px dashed rgba(255, 0, 0, 0.5);
-      background-color: rgba(255, 0, 0, 0.05);
-
-      &:where(:hover) {
-        background-color: rgba(255, 0, 0, 0.1);
-        z-index: 100;
-      }
-    }
-  }
-
-  .virtual-scroll-debug-info {
-    position: absolute;
-    inset-block-start: 2px;
-    inset-inline-end: 2px;
-    background: rgba(0, 0, 0, 0.7);
-    color: white;
-    font-size: 10px;
-    padding: 2px 4px;
-    border-radius: 4px;
-    pointer-events: none;
-    z-index: 100;
-    font-family: monospace;
+  .virtual-scroll-container.virtual-scroll--table {
+    display: block;
   }
 
   .virtual-scroll-spacer {
     pointer-events: none;
   }
 
-  .virtual-scroll-header,
-  .virtual-scroll-footer {
-    position: relative;
-    z-index: 20;
-  }
-
-  .virtual-scroll-loading--hidden {
-    visibility: hidden;
-  }
-
-  .virtual-scroll--sticky {
-    position: sticky;
-
-    &:where(.virtual-scroll-header) {
-      inset-block-start: 0;
-      inset-inline-start: 0;
-      min-inline-size: 100%;
-      box-sizing: border-box;
-    }
-
-    &:where(.virtual-scroll-footer) {
-      inset-block-end: 0;
-      inset-inline-start: 0;
-      min-inline-size: 100%;
-      box-sizing: border-box;
-    }
-
-    &:where(.virtual-scroll-item) {
-      z-index: 10;
-    }
-  }
-
   :is(tbody.virtual-scroll-wrapper, thead.virtual-scroll-header, tfoot.virtual-scroll-footer) {
     display: inline-flex;
     min-inline-size: 100%;
-    & > :deep(tr) {
-      display: inline-flex;
-      min-inline-size: 100%;
+  }
 
-      & > :is(td, th) {
-        display: inline-block;
-        align-items: center;
-      }
-    }
+  :is(tbody.virtual-scroll-wrapper, thead.virtual-scroll-header, tfoot.virtual-scroll-footer) > tr {
+    display: inline-flex;
+    min-inline-size: 100%;
+  }
+
+  :is(tbody.virtual-scroll-wrapper, thead.virtual-scroll-header, tfoot.virtual-scroll-footer) > tr > :is(td, th) {
+    display: inline-block;
+    align-items: center;
   }
 
   .virtual-scroll-flow-table {
@@ -1262,22 +1051,19 @@ defineExpose({
   .virtual-scroll--flow .virtual-scroll-footer {
     display: table-footer-group;
   }
-  /* Rows and cells come from user slot content (outside the scope), so they
-     are reached with :deep() - the rules stay in this scoped block. */
-  .virtual-scroll--flow :deep(.virtual-scroll-wrapper > tr.virtual-scroll-item > td),
-  .virtual-scroll--flow :deep(.virtual-scroll-wrapper > tr.virtual-scroll-item > th) {
+
+  .virtual-scroll--flow .virtual-scroll-wrapper > tr.virtual-scroll-item > td,
+  .virtual-scroll--flow .virtual-scroll-wrapper > tr.virtual-scroll-item > th {
     display: table-cell;
   }
 
-  .virtual-scroll--flow :deep(.virtual-scroll-header > tr),
-  .virtual-scroll--flow :deep(.virtual-scroll-footer > tr) {
+  .virtual-scroll--flow .virtual-scroll-header > tr,
+  .virtual-scroll--flow .virtual-scroll-footer > tr {
     display: table-row;
   }
 
-  .virtual-scroll--flow :deep(.virtual-scroll-header > tr > td),
-  .virtual-scroll--flow :deep(.virtual-scroll-header > tr > th),
-  .virtual-scroll--flow :deep(.virtual-scroll-footer > tr > td),
-  .virtual-scroll--flow :deep(.virtual-scroll-footer > tr > th) {
+  .virtual-scroll--flow .virtual-scroll-header > tr > :is(td, th),
+  .virtual-scroll--flow .virtual-scroll-footer > tr > :is(td, th) {
     display: table-cell;
     align-items: center;
   }

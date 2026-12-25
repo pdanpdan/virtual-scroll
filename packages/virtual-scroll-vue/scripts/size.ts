@@ -28,6 +28,7 @@ const FEATURE_MARKERS = {
   infiniteLoading: '"infinite-loading"',
   prependRestoration: '"prepend-restoration"',
   scrollbar: '"virtual-scrollbar-track"',
+  inertia: 'deltaX',
   table: '"VirtualScrollTable"',
   masonry: '"VirtualScrollMasonry"',
 } as const;
@@ -60,6 +61,7 @@ const noOptionalWiring: FeatureName[] = [
   'infiniteLoading',
   'prependRestoration',
   'scrollbar',
+  'inertia',
 ];
 
 const scenarios: Scenario[] = [
@@ -75,8 +77,9 @@ const scenarios: Scenario[] = [
       'infiniteLoading',
       'prependRestoration',
       'scrollbar',
+      'inertia',
     ],
-    budget: [ 21, 28 ],
+    budget: [ 20, 26.5 ],
   },
   {
     name: 'VirtualScroll (core)',
@@ -84,7 +87,7 @@ const scenarios: Scenario[] = [
     imports: [ 'VirtualScroll' ],
     absent: noOptionalWiring,
     present: [],
-    budget: [ 16, 21 ],
+    budget: [ 13.5, 19 ],
   },
   {
     name: 'useVirtualScroll',
@@ -99,9 +102,10 @@ const scenarios: Scenario[] = [
       'infiniteLoading',
       'prependRestoration',
       'scrollbar',
+      'inertia',
     ],
     present: [],
-    budget: [ 10, 14 ],
+    budget: [ 9.5, 13.5 ],
   },
   {
     name: 'VirtualScrollTable',
@@ -109,7 +113,7 @@ const scenarios: Scenario[] = [
     imports: [ 'VirtualScrollTable' ],
     absent: [ 'masonry' ],
     present: [ 'table', 'sticky' ],
-    budget: [ 22, 29 ],
+    budget: [ 21.5, 28 ],
   },
   {
     name: 'VirtualScrollTable (core)',
@@ -124,9 +128,10 @@ const scenarios: Scenario[] = [
       'sticky',
       'infiniteLoading',
       'prependRestoration',
+      'inertia',
     ],
     present: [ 'table', 'scrollbar' ],
-    budget: [ 19, 24 ],
+    budget: [ 15.5, 22 ],
   },
   {
     name: 'VirtualScrollMasonry',
@@ -134,7 +139,7 @@ const scenarios: Scenario[] = [
     imports: [ 'VirtualScrollMasonry' ],
     absent: [ 'table', 'snapping' ],
     present: [ 'masonry' ],
-    budget: [ 6, 10 ],
+    budget: [ 6, 9.8 ],
   },
 ];
 

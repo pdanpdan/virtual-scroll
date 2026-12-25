@@ -8,6 +8,8 @@ import { useVirtualScrollMasonry } from '../composables/useVirtualScrollMasonry'
 import { DEFAULT_MASONRY_GAP, DEFAULT_MASONRY_MAX_COLUMNS, DEFAULT_MASONRY_MIN_COLUMNS, DEFAULT_MASONRY_SEGMENT_SIZE, DEFAULT_MASONRY_TARGET_COLUMN_WIDTH } from '../types';
 import VirtualScrollbar from './VirtualScrollbar.vue';
 
+import '../styles/base.css';
+
 /**
  * Masonry grid virtualization in a single native scroll container.
  *
@@ -294,93 +296,21 @@ defineExpose({
   </div>
 </template>
 
-<style scoped>
+<style>
 @layer components {
-  .virtual-scroll-container.virtual-scroll--masonry {
-    position: relative;
-    block-size: 100%;
-    inline-size: 100%;
-    outline-offset: 1px;
-    overflow-anchor: none;
+  .virtual-scroll-container.virtual-scroll--masonry:not(.virtual-scroll--window) {
     overflow-y: auto;
     overflow-x: hidden;
-    overscroll-behavior: contain;
     /* Keeps the column layout stable when the native scrollbar appears and
        disappears, i.e. while `virtualScrollbar` is off. Browsers drop the
        gutter as soon as the scrollbar is hidden below. */
     scrollbar-gutter: stable;
-
-    /* The native scrollbar is removed outright, like the other two components:
-       the content keeps the full width, no invisible scrollbar stays behind to
-       be grabbed, and the virtual bar sits flush with the container edge. The
-       columns re-flow once if the prop is toggled at runtime. */
-    &.virtual-scroll--hide-scrollbar {
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-
-      &::-webkit-scrollbar {
-        display: none;
-      }
-    }
   }
 
-  .virtual-scroll-scrollbar-container {
-    position: sticky;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    inline-size: 100%;
-    block-size: 0;
-    z-index: 30;
-    pointer-events: none;
-    overflow: visible;
-  }
-
-  .virtual-scroll-scrollbar-viewport {
+  .virtual-scroll--masonry .virtual-scroll-wrapper > .virtual-scroll-item {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
-    pointer-events: none;
-  }
-
-  .virtual-scroll-wrapper {
-    contain: layout;
-    position: relative;
-
-    :where(& > .virtual-scroll-item) {
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-    }
-  }
-
-  .virtual-scroll-item {
-    display: grid;
-    box-sizing: border-box;
-    will-change: transform;
-
-    &:where(.virtual-scroll--debug) {
-      outline: 1px dashed rgba(255, 0, 0, 0.5);
-      background-color: rgba(255, 0, 0, 0.05);
-
-      &:where(:hover) {
-        background-color: rgba(255, 0, 0, 0.1);
-        z-index: 100;
-      }
-    }
-  }
-
-  .virtual-scroll-debug-info {
-    position: absolute;
-    inset-block-start: 2px;
-    inset-inline-end: 2px;
-    background: rgba(0, 0, 0, 0.7);
-    color: white;
-    font-size: 10px;
-    padding: 2px 4px;
-    border-radius: 4px;
-    pointer-events: none;
-    z-index: 100;
-    font-family: monospace;
   }
 }
 </style>

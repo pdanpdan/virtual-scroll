@@ -32,49 +32,24 @@ export function useVirtualScroll<T = unknown>(
 
   /**
    * The engine owns a plain props value; Vue pushes changes in. Reading every
-   * field (plus `items.length`) makes the watcher fire for in-place array
-   * mutations without walking the dataset deeply.
+   * own key (plus `items.length`) tracks in-place prop and array mutations
+   * without walking the dataset and without a field list to maintain.
    */
-  const readProps = () => {
-    const props = toValue(propsInput);
-    return [
-      props,
-      props.items,
-      props.items.length,
-      props.itemSize,
-      props.direction,
-      props.bufferBefore,
-      props.bufferAfter,
-      props.container,
-      props.hostElement,
-      props.hostRef,
-      props.ssrRange,
-      props.columnCount,
-      props.columnWidth,
-      props.scrollPaddingStart,
-      props.scrollPaddingEnd,
-      props.flowPaddingStart,
-      props.flowPaddingEnd,
-      props.stickyStart,
-      props.stickyEnd,
-      props.gap,
-      props.columnGap,
-      props.stickyIndices,
-      props.loadDistance,
-      props.loading,
-      props.restoreScrollOnPrepend,
-      props.initialScrollIndex,
-      props.initialScrollAlign,
-      props.defaultItemSize,
-      props.defaultColumnWidth,
-      props.debug,
-      props.snap,
-    ] as const;
-  };
-
-  watch(readProps, () => {
-    engine.updateProps(toValue(propsInput));
-  }, { immediate: true });
+  watch(
+    () => {
+      const props = toValue(propsInput);
+      return [
+        props,
+        props.items,
+        props.items.length,
+        Object.values(props as unknown as Record<string, unknown>),
+      ] as const;
+    },
+    () => {
+      engine.updateProps(toValue(propsInput));
+    },
+    { immediate: true },
+  );
 
   return engine as unknown as UseVirtualScrollReturn<T>;
 }

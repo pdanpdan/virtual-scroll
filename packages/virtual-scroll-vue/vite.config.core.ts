@@ -46,7 +46,7 @@ export default defineConfig({
       cssFileName: 'core',
     },
     rollupOptions: {
-      external: [ 'vue' ],
+      external: [ 'vue', /^@pdanpdan\/virtual-scroll-core(?:\/.*)?$/ ],
       output: {
         globals: {
           vue: 'Vue',

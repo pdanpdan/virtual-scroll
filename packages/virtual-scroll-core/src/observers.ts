@@ -154,7 +154,47 @@ export function useVirtualScrollObservers({
     }
   });
 
+  /** Re-measures every currently tracked item element. */
+  const remeasureAll = (): boolean => {
+    const updates: { index: number; inlineSize: number; blockSize: number; element: HTMLElement; }[] = [];
+    for (const [ index, el ] of itemRefs.entries()) {
+      // v8 ignore next -- setItemRef deletes falsy refs, so entries never hold null
+      if (el) {
+        updates.push({
+          index,
+          inlineSize: el.offsetWidth,
+          blockSize: el.offsetHeight,
+          element: el,
+        });
+      }
+    }
+    if (updates.length === 0) {
+      return false;
+    }
+    updateItemSizes(updates);
+    return true;
+  };
+
+  /** Re-reads the size of one rendered item from its element. */
+  const remeasureItem = (index: number): boolean => {
+    const el = itemRefs.get(index);
+    if (!el) {
+      return false;
+    }
+    updateItemSizes([
+      {
+        index,
+        inlineSize: el.offsetWidth,
+        blockSize: el.offsetHeight,
+        element: el,
+      },
+    ]);
+    return true;
+  };
+
   return {
     setItemRef,
+    remeasureAll,
+    remeasureItem,
   };
 }

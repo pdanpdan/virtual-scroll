@@ -88,11 +88,11 @@ import '@pdanpdan/virtual-scroll-vue/core/style.css';
 </script>
 ```
 
-*   **Not included:** custom scrollbars (the `virtualScrollbar` prop and the `#scrollbar` slot), keyboard navigation, scroll snapping, sticky items, infinite loading and prepend restoration. `VirtualScrollMasonry` has no such wiring to remove; the flow-mode scrollbar a table always shows for its own horizontal overflow is kept.
-*   **Still included:** virtualization, dynamic measurement, RTL detection, coordinate scaling, inertia scrolling, ARIA roles, header/footer slots, the loading slot and SSR.
+*   **Not included:** custom scrollbars (the `virtualScrollbar` prop and the `#scrollbar` slot), keyboard navigation, inertia scrolling, focus recovery, scroll snapping, sticky items, infinite loading and prepend restoration. `VirtualScrollMasonry` has no such wiring to remove; the flow-mode scrollbar a table always shows for its own horizontal overflow is kept.
+*   **Still included:** virtualization, dynamic measurement, RTL detection, coordinate scaling, ARIA roles, header/footer slots, the loading slot and SSR.
 *   **Accepted but ignored in this build:** `virtualScrollbar`, `snap`, `stickyIndices`, `loadDistance` and `restoreScrollOnPrepend` are kept in the type surface so a component can be swapped between the two entries, but they have no effect. `loading` still drives the `loading` slot and `aria-busy` - only the automatic threshold that emits `load` is gone. Import from the package root when you need any of the rest.
 
-A tree-shaken `<VirtualScroll>` is 18.7 KB gzipped from `./core` and 24.9 KB from the package root. `pnpm size` enforces those budgets; the comparison page reports both entries including the stylesheet (18.0 kB and 23.4 kB). `core/style.css` is smaller than the full stylesheet, and both entries ship the same types.
+A tree-shaken `<VirtualScroll>` is 17.3 KB gzipped from `./core` and 24.7 KB from the package root. `pnpm size` enforces those budgets; the comparison page reports both entries including the stylesheet. `core/style.css` is smaller than the full stylesheet, and both entries ship the same types.
 
 ### 3. Headless (`useVirtualScroll`)
 

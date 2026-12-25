@@ -4,6 +4,8 @@ import type { VNodeChild } from 'vue';
 
 import VirtualScrollbar from './VirtualScrollbar.vue';
 
+import '../styles/base.css';
+
 /**
  * Scrollbar overlay of {@link VirtualScroll}.
  *
@@ -59,25 +61,3 @@ const slots = defineSlots<{
     </div>
   </div>
 </template>
-
-<style scoped>
-@layer components {
-  .virtual-scroll-scrollbar-container {
-    position: sticky;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    inline-size: 100%;
-    block-size: 0;
-    z-index: 30;
-    pointer-events: none;
-    overflow: visible;
-  }
-
-  .virtual-scroll-scrollbar-viewport {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    pointer-events: none;
-  }
-}
-</style>
