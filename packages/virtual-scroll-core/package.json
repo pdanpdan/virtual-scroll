@@ -79,6 +79,16 @@
       "import": "./dist/reactivity-ambient.mjs",
       "require": "./dist/reactivity-ambient.cjs"
     },
+    "./list-engine": {
+      "types": "./dist/list-engine.d.ts",
+      "import": "./dist/list-engine.mjs",
+      "require": "./dist/list-engine.cjs"
+    },
+    "./list": {
+      "types": "./dist/list.d.ts",
+      "import": "./dist/list.mjs",
+      "require": "./dist/list.cjs"
+    },
     "./source": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"

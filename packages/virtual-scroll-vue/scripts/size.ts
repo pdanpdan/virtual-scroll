@@ -141,6 +141,42 @@ const scenarios: Scenario[] = [
     present: [ 'masonry' ],
     budget: [ 6, 9.8 ],
   },
+  {
+    name: 'useVirtualList',
+    entry: 'list.mjs',
+    imports: [ 'useVirtualList' ],
+    absent: [
+      'keyboard',
+      'snapping',
+      'sticky',
+      'infiniteLoading',
+      'prependRestoration',
+      'scrollbar',
+      'inertia',
+      'table',
+      'masonry',
+    ],
+    present: [],
+    budget: [ 1.5, 4 ],
+  },
+  {
+    name: 'VirtualList',
+    entry: 'list.mjs',
+    imports: [ 'VirtualList' ],
+    absent: [
+      'keyboard',
+      'snapping',
+      'sticky',
+      'infiniteLoading',
+      'prependRestoration',
+      'scrollbar',
+      'inertia',
+      'table',
+      'masonry',
+    ],
+    present: [],
+    budget: [ 2, 5 ],
+  },
 ];
 
 interface Result {

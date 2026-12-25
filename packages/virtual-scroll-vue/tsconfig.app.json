@@ -37,6 +37,15 @@
       ],
       "@pdanpdan/virtual-scroll-core/reactivity-ambient": [
         "../virtual-scroll-core/src/reactivity-ambient.ts"
+      ],
+      "@pdanpdan/virtual-scroll-core/list-engine": [
+        "../virtual-scroll-core/src/list-engine.ts"
+      ],
+      "@pdanpdan/virtual-scroll-core/list": [
+        "../virtual-scroll-core/src/list.ts"
+      ],
+      "@pdanpdan/virtual-scroll-vue/list": [
+        "src/list.ts"
       ]
     },
     "types": [],

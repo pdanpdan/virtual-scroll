@@ -19,6 +19,9 @@
       "@pdanpdan/virtual-scroll-vue/internal": [
         "../virtual-scroll-vue/src/internal.ts"
       ],
+      "@pdanpdan/virtual-scroll-vue/list": [
+        "../virtual-scroll-vue/src/list.ts"
+      ],
       "@pdanpdan/virtual-scroll-vue": [
         "../virtual-scroll-vue/src/index.ts"
       ],
@@ -39,6 +42,12 @@
       ],
       "@pdanpdan/virtual-scroll-core/reactivity-ambient": [
         "../virtual-scroll-core/src/reactivity-ambient.ts"
+      ],
+      "@pdanpdan/virtual-scroll-core/list-engine": [
+        "../virtual-scroll-core/src/list-engine.ts"
+      ],
+      "@pdanpdan/virtual-scroll-core/list": [
+        "../virtual-scroll-core/src/list.ts"
       ],
       "@pdanpdan/virtual-scroll-core": [
         "../virtual-scroll-core/src/index.ts"

@@ -27,6 +27,7 @@ export default defineConfig({
       entry: {
         index: resolve(import.meta.dirname, 'src/index.ts'),
         internal: resolve(import.meta.dirname, 'src/internal.ts'),
+        list: resolve(import.meta.dirname, 'src/list.ts'),
       },
       name: 'VirtualScroll',
       // UMD cannot be built from multiple entries: `vite.config.umd.ts` builds

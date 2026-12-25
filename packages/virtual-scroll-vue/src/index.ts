@@ -14,6 +14,7 @@
 
 /* ---------------------------------- Components ---------------------------------- */
 
+export { default as VirtualList } from './components/VirtualList.vue';
 export { default as VirtualScroll } from './components/VirtualScroll.vue';
 export { default as VirtualScrollMasonry } from './components/VirtualScrollMasonry.vue';
 export { default as VirtualScrollTable } from './components/VirtualScrollTable.vue';
@@ -21,6 +22,7 @@ export { default as VirtualScrollbar } from './components/VirtualScrollbar.vue';
 
 /* ---------------------------------- Composables --------------------------------- */
 
+export { useVirtualList } from './composables/useVirtualList';
 export { useVirtualScroll } from './composables/useVirtualScroll';
 export { useVirtualScrollbar } from './composables/useVirtualScrollbar';
 export { useVirtualScrollInertia } from './composables/useVirtualScrollInertia';
@@ -28,6 +30,7 @@ export { useVirtualScrollKeyboard } from './composables/useVirtualScrollKeyboard
 export { useVirtualScrollMasonry } from './composables/useVirtualScrollMasonry';
 export { useVirtualScrollObservers } from './composables/useVirtualScrollObservers';
 
+export type { UseVirtualListReturn } from './composables/useVirtualList';
 export type { UseVirtualScrollReturn } from './composables/useVirtualScroll';
 export type { UseVirtualScrollbarProps } from './composables/useVirtualScrollbar';
 export type { UseVirtualScrollInertiaOptions } from './composables/useVirtualScrollInertia';
