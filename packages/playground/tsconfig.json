@@ -37,6 +37,9 @@
       "@pdanpdan/virtual-scroll-core/reactivity": [
         "../virtual-scroll-core/src/reactivity.ts"
       ],
+      "@pdanpdan/virtual-scroll-core/reactivity-ambient": [
+        "../virtual-scroll-core/src/reactivity-ambient.ts"
+      ],
       "@pdanpdan/virtual-scroll-core": [
         "../virtual-scroll-core/src/index.ts"
       ]

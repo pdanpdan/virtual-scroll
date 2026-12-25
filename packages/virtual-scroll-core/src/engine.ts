@@ -1,10 +1,10 @@
 import type { VirtualScrollEngine } from './engine-core';
 import type { VirtualScrollExtension } from './extensions';
-import type { ReactivityInstance } from './reactivity';
+import type { ReactivityInstance } from './reactivity-ambient';
 import type { VirtualScrollProps } from './types';
 
+import { DefaultReactivity } from './default-reactivity';
 import { createEngine } from './engine-core';
-import { DefaultReactivity } from './reactivity';
 
 export * from './engine-core';
 

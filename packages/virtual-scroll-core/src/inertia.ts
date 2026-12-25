@@ -1,7 +1,7 @@
-import type { Ref } from './reactivity';
+import type { Ref } from './reactivity-ambient';
 import type { ScrollDetails, ScrollToOffsetOptions } from './types';
 
-import { ref } from './reactivity';
+import { ref } from './reactivity-ambient';
 import { calculateInertiaStep, calculateInstantaneousVelocity } from './utils/virtual-scroll-logic';
 
 export interface UseVirtualScrollInertiaOptions<T> {

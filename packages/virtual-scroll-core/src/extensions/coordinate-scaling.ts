@@ -1,6 +1,6 @@
 import type { ExtensionContext, VirtualScrollExtension } from './index';
 
-import { watchEffect } from '../reactivity';
+import { watch } from '../reactivity-ambient';
 import { calculateScale } from '../utils/virtual-scroll-logic';
 
 /**
@@ -11,19 +11,23 @@ export function useCoordinateScalingExtension<T = unknown>(): VirtualScrollExten
   return {
     name: 'coordinate-scaling',
     onInit(ctx: ExtensionContext<T>) {
-      watchEffect(() => {
-        const container = ctx.props.value.container;
-        const totalSize = ctx.totalSize.value;
-        const viewportWidth = ctx.internalState.viewportWidth.value;
-        const viewportHeight = ctx.internalState.viewportHeight.value;
+      watch(
+        [
+          () => ctx.props.value.container,
+          ctx.totalSize,
+          ctx.internalState.viewportWidth,
+          ctx.internalState.viewportHeight,
+        ] as const,
+        ([ container, totalSize, viewportWidth, viewportHeight ]) => {
+          const isWindow = (typeof window !== 'undefined' && container === window) || container === undefined;
 
-        const isWindow = (typeof window !== 'undefined' && container === window) || container === undefined;
-
-        if (totalSize && viewportWidth && viewportHeight) {
-          ctx.internalState.scaleX.value = calculateScale(isWindow, totalSize.width, viewportWidth);
-          ctx.internalState.scaleY.value = calculateScale(isWindow, totalSize.height, viewportHeight);
-        }
-      });
+          if (totalSize && viewportWidth && viewportHeight) {
+            ctx.internalState.scaleX.value = calculateScale(isWindow, totalSize.width, viewportWidth);
+            ctx.internalState.scaleY.value = calculateScale(isWindow, totalSize.height, viewportHeight);
+          }
+        },
+        { immediate: true },
+      );
     },
   };
 }

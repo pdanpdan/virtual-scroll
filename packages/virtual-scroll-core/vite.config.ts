@@ -20,6 +20,7 @@ export default defineConfig({
         constants: resolve(import.meta.dirname, 'src/constants.ts'),
         extensions: resolve(import.meta.dirname, 'src/extensions/all.ts'),
         reactivity: resolve(import.meta.dirname, 'src/reactivity.ts'),
+        'reactivity-ambient': resolve(import.meta.dirname, 'src/reactivity-ambient.ts'),
       },
       name: 'VirtualScrollCore',
       formats: [ 'es', 'cjs' ],

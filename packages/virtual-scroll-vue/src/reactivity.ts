@@ -1,8 +1,8 @@
 import type { VirtualScrollExtension } from '@pdanpdan/virtual-scroll-core/extensions';
-import type { ReactivityInstance } from '@pdanpdan/virtual-scroll-core/reactivity';
+import type { ReactivityInstance } from '@pdanpdan/virtual-scroll-core/reactivity-ambient';
 import type { ComputedRef as VueComputedRef, Ref as VueRef } from 'vue';
 
-import { withReactivity } from '@pdanpdan/virtual-scroll-core/reactivity';
+import { withReactivity } from '@pdanpdan/virtual-scroll-core/reactivity-ambient';
 import {
   computed,
   getCurrentInstance,

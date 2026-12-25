@@ -1,7 +1,7 @@
 import type { ScrollAxis, ScrollDetails } from '../types';
 import type { ExtensionContext, VirtualScrollExtension } from './index';
 
-import { watch } from '../reactivity';
+import { watch } from '../reactivity-ambient';
 import { DEFAULT_LOAD_DISTANCE } from '../types';
 
 /**

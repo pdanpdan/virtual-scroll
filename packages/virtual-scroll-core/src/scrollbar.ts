@@ -3,10 +3,10 @@
  * Handles calculation of thumb position and size, track interactions, and dragging.
  */
 
-import type { MaybeRefOrGetter, Ref } from './reactivity';
+import type { MaybeRefOrGetter, Ref } from './reactivity-ambient';
 import type { ScrollAxis, ScrollbarSlotProps } from './types';
 
-import { computed, getCurrentInstance, onUnmounted, ref, toValue } from './reactivity';
+import { computed, getCurrentInstance, onUnmounted, ref, toValue } from './reactivity-ambient';
 
 /** Configuration properties for the `useVirtualScrollbar` composable. */
 export interface UseVirtualScrollbarProps {

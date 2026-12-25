@@ -1,4 +1,4 @@
-import type { Ref } from '../reactivity';
+import type { Ref } from '../reactivity-ambient';
 import type { RenderedItem, ScrollAlignment, ScrollAlignmentOptions, ScrollDetails, ScrollToIndexOptions, ScrollToIndexResult, ScrollToOffsetOptions, Size, VirtualScrollProps } from '../types';
 
 /**

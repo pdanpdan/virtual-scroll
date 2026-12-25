@@ -74,6 +74,11 @@
       "import": "./dist/reactivity.mjs",
       "require": "./dist/reactivity.cjs"
     },
+    "./reactivity-ambient": {
+      "types": "./dist/reactivity-ambient.d.ts",
+      "import": "./dist/reactivity-ambient.mjs",
+      "require": "./dist/reactivity-ambient.cjs"
+    },
     "./source": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"

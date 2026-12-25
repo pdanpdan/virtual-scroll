@@ -99,7 +99,8 @@ describe('createVirtualScroll', () => {
 
   it('reads a fresh snapshot when the host has no version counter', () => {
     const reactivity = new DefaultReactivity();
-    delete (reactivity as { getVersion?: () => number; }).getVersion;
+    // Simulate a host without `getVersion` (the method lives on the prototype).
+    Object.defineProperty(reactivity, 'getVersion', { value: undefined });
     const engine = createVirtualScroll({ items, itemSize: 50 }, [], { reactivity });
     const first = engine.getSnapshot();
     const second = engine.getSnapshot();

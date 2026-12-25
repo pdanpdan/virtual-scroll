@@ -1,6 +1,6 @@
 import type { ExtensionContext, VirtualScrollExtension } from './extensions';
 /* global ScrollToOptions */
-import type { ComputedRef, ReactivityInstance, Ref } from './reactivity';
+import type { ComputedRef, ReactivityInstance, Ref } from './reactivity-ambient';
 import type {
   ColumnRange,
   Point,
@@ -15,7 +15,7 @@ import type {
   VirtualScrollProps,
 } from './types';
 
-import { computed, getCurrentInstance, onMounted, onUnmounted, reactive, ref, watch, withReactivity } from './reactivity';
+import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch, withReactivity } from './reactivity-ambient';
 import { useVirtualScrollSizes } from './sizes';
 import {
   DEFAULT_BUFFER,
@@ -43,6 +43,16 @@ import {
 const SCROLL_END_DELAY = 150;
 /** Accepted values of the `direction` prop, used to validate it without allocating. */
 const DIRECTION_SET: ReadonlySet<string> = new Set([ 'vertical', 'horizontal', 'both' ]);
+
+/** Wraps a pair of refs in a `{ x, y }` point with reactive accessors (no Proxy). */
+function createPoint(x: Ref<number>, y: Ref<number>): Point {
+  return {
+    get x() { return x.value; },
+    set x(value: number) { x.value = value; },
+    get y() { return y.value; },
+    set y(value: number) { y.value = value; },
+  };
+}
 
 /**
  * Value returned by {@link useVirtualScroll}: the render window, the derived
@@ -191,7 +201,7 @@ function buildEngine<T>(
    * settles) must not read the ambient reactivity, which belongs to whoever is
    * executing at that moment.
    */
-  const tick = reactivity.nextTick;
+  const tick = <T = void>(callback?: () => T): Promise<T> => reactivity.nextTick<T>(callback);
 
   // --- State ---
   /**
@@ -225,11 +235,11 @@ function buildEngine<T>(
   /** Current physical height of the visible viewport area (DU). */
   const viewportHeight = ref(0);
   /** Current offset of the items wrapper relative to the scroll container (DU). */
-  const hostOffset = reactive({ x: 0, y: 0 });
+  const hostOffset = createPoint(ref(0), ref(0));
   /** Current offset of the root host element relative to the scroll container (DU). */
-  const hostRefOffset = reactive({ x: 0, y: 0 });
+  const hostRefOffset = createPoint(ref(0), ref(0));
   /** Inline-start/block-start padding of the scroll container (DU): the virtual scrollbar overlay is anchored to the content box while the viewport is sized to the padding box. */
-  const scrollbarOffset = reactive({ x: 0, y: 0 });
+  const scrollbarOffset = createPoint(ref(0), ref(0));
   /** Timeout handle for the scroll end detection. */
   let scrollTimeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -414,10 +424,12 @@ function buildEngine<T>(
   const totalWidth = computed(() => (flowStartX.value + stickyStartX.value + stickyEndX.value + flowEndX.value + virtualWidth.value));
   const totalHeight = computed(() => (flowStartY.value + stickyStartY.value + stickyEndY.value + flowEndY.value + virtualHeight.value));
 
-  const componentOffset = reactive({
-    x: computed(() => Math.max(0, hostOffset.x - (flowStartX.value + stickyStartX.value))),
-    y: computed(() => Math.max(0, hostOffset.y - (flowStartY.value + stickyStartY.value))),
-  });
+  const componentOffsetX = computed(() => Math.max(0, hostOffset.x - (flowStartX.value + stickyStartX.value)));
+  const componentOffsetY = computed(() => Math.max(0, hostOffset.y - (flowStartY.value + stickyStartY.value)));
+  const componentOffset: Point = {
+    get x() { return componentOffsetX.value; },
+    get y() { return componentOffsetY.value; },
+  };
 
   const renderedWidth = computed(() => calculateRenderedSize(isWindowContainer.value, totalWidth.value));
   const renderedHeight = computed(() => calculateRenderedSize(isWindowContainer.value, totalHeight.value));

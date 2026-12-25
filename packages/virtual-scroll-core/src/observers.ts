@@ -1,6 +1,6 @@
-import type { Ref } from './reactivity';
+import type { Ref } from './reactivity-ambient';
 
-import { getCurrentInstance, onMounted, onUnmounted, watch } from './reactivity';
+import { getCurrentInstance, onMounted, onUnmounted, watch } from './reactivity-ambient';
 
 export interface UseVirtualScrollObserversOptions {
   hostRef: Ref<HTMLElement | null>;

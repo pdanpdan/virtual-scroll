@@ -8,7 +8,7 @@
 
 import type { UseVirtualScrollbarProps } from './scrollbar';
 
-import { computed, ref } from './reactivity';
+import { computed, ref } from './reactivity-ambient';
 import { useVirtualScrollbar } from './scrollbar';
 import { scrollbarOffsetToVirtual } from './utils/virtual-scroll-logic';
 

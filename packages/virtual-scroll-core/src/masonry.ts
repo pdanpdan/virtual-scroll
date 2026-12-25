@@ -1,7 +1,7 @@
-import type { ComputedRef, MaybeRefOrGetter, Ref } from './reactivity';
+import type { ComputedRef, MaybeRefOrGetter, Ref } from './reactivity-ambient';
 import type { MasonryRenderedItem, MasonryScrollDetails, ScrollAlignment, ScrollAlignmentOptions, ScrollToIndexOptions, ScrollToIndexResult, VirtualScrollMasonryProps } from './types';
 
-import { computed, nextTick, ref, shallowRef, toValue, watch } from './reactivity';
+import { computed, getReactivity, ref, shallowRef, toValue, watch } from './reactivity-ambient';
 import { DEFAULT_ITEM_SIZE, DEFAULT_MASONRY_GAP, DEFAULT_MASONRY_MAX_COLUMNS, DEFAULT_MASONRY_MIN_COLUMNS, DEFAULT_MASONRY_SEGMENT_SIZE, DEFAULT_MASONRY_TARGET_COLUMN_WIDTH } from './types';
 import { MasonryLayout } from './utils/masonry-layout';
 
@@ -55,12 +55,12 @@ function resolveScrollOptions(options?: ScrollAlignment | ScrollAlignmentOptions
  * Re-issue the same write once the wrapper has been patched - a write to a
  * scrollport the engine has since dropped is inert.
  */
-function repairClampedScroll(el: HTMLElement, y: number, behavior: 'auto' | 'smooth'): void {
+function repairClampedScroll(el: HTMLElement, y: number, behavior: 'auto' | 'smooth', tick: (callback: () => void) => void): void {
   // Without a layout box to measure (jsdom, SSR) there is nothing to clamp.
   if (!(el.scrollHeight > el.clientHeight) || y <= el.scrollHeight - el.clientHeight + CLAMP_TOLERANCE) {
     return;
   }
-  nextTick(() => {
+  tick(() => {
     el.scrollTo({ top: y, behavior });
   });
 }
@@ -161,6 +161,10 @@ export function useVirtualScrollMasonry<T>(
   propsInput: MaybeRefOrGetter<VirtualScrollMasonryProps<T>>,
 ): UseVirtualScrollMasonryReturn<T> {
   const props = computed(() => toValue(propsInput));
+  const host = getReactivity();
+  const tick = (callback: () => void): void => {
+    host.nextTick(callback);
+  };
 
   // ---------------------------------- state ----------------------------------
 
@@ -256,7 +260,7 @@ export function useVirtualScrollMasonry<T>(
     const el = props.value.hostRef;
     if (el && Math.abs(el.scrollTop - clamped) > 0.5) {
       el.scrollTop = clamped;
-      repairClampedScroll(el, clamped, 'auto');
+      repairClampedScroll(el, clamped, 'auto', tick);
     }
   }
 
@@ -305,7 +309,7 @@ export function useVirtualScrollMasonry<T>(
     // while animating - both keep scrollY in sync through handleScroll.
     const target = Math.max(0, y);
     el.scrollTo({ top: target, behavior });
-    repairClampedScroll(el, target, behavior);
+    repairClampedScroll(el, target, behavior, tick);
   }
 
   function scheduleScrollEnd(): void {

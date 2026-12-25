@@ -1,6 +1,6 @@
 import type { ExtensionContext, VirtualScrollExtension } from './index';
 
-import { watch } from '../reactivity';
+import { watch } from '../reactivity-ambient';
 import { calculatePrependCount } from '../utils/virtual-scroll-logic';
 
 /**

@@ -22,6 +22,7 @@ export default defineConfig({
       '@pdanpdan/virtual-scroll-core/constants': resolve(import.meta.dirname, 'packages/virtual-scroll-core/src/constants.ts'),
       '@pdanpdan/virtual-scroll-core/extensions': resolve(import.meta.dirname, 'packages/virtual-scroll-core/src/extensions/all.ts'),
       '@pdanpdan/virtual-scroll-core/reactivity': resolve(import.meta.dirname, 'packages/virtual-scroll-core/src/reactivity.ts'),
+      '@pdanpdan/virtual-scroll-core/reactivity-ambient': resolve(import.meta.dirname, 'packages/virtual-scroll-core/src/reactivity-ambient.ts'),
       '@pdanpdan/virtual-scroll-core': resolve(import.meta.dirname, 'packages/virtual-scroll-core/src/index.ts'),
     },
   },

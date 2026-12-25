@@ -1,7 +1,7 @@
-import type { MaybeRefOrGetter, Ref } from './reactivity';
+import type { MaybeRefOrGetter, Ref } from './reactivity-ambient';
 import type { Point, ScrollAlignment, ScrollDetails, ScrollToOffsetOptions, VirtualScrollProps } from './types';
 
-import { computed, ref, toValue, watch } from './reactivity';
+import { computed, ref, toValue, watch } from './reactivity-ambient';
 
 /** Shared zero point: a missing sticky or padding value must not allocate on every key press. */
 const ZERO_POINT: Point = { x: 0, y: 0 };

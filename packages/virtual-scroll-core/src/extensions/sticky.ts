@@ -1,8 +1,8 @@
-import type { ComputedRef } from '../reactivity';
+import type { ComputedRef } from '../reactivity-ambient';
 import type { Point, RenderedItem, ScrollDirection } from '../types';
 import type { ExtensionContext, VirtualScrollExtension } from './index';
 
-import { computed } from '../reactivity';
+import { computed } from '../reactivity-ambient';
 import { getPaddingX, getPaddingY } from '../utils/scroll';
 import { calculateStickyItem, findPrevStickyIndex } from '../utils/virtual-scroll-logic';
 

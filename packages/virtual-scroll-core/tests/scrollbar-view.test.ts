@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DefaultReactivity, withReactivity } from '../src/reactivity';
 import { ensureVirtualScrollbarStyles, VIRTUAL_SCROLL_SCROLLBAR_CSS } from '../src/scrollbar-styles';
 import { VirtualScrollbarViewModel, VirtualScrollListScrollbars } from '../src/scrollbar-view';
+
+function withAmbient<T>(fn: () => T): T {
+  return withReactivity(new DefaultReactivity(), fn);
+}
 
 function listParams(overrides: Partial<ConstructorParameters<typeof VirtualScrollListScrollbars>[ 0 ]> = {}) {
   return {
@@ -52,7 +57,7 @@ afterEach(() => {
 });
 
 describe('virtualScrollbarViewModel', () => {
-  it('builds track and thumb props and updates geometry', () => {
+  it('builds track and thumb props and updates geometry', () => withAmbient(() => {
     const scrollToOffset = vi.fn();
     const model = new VirtualScrollbarViewModel({
       axis: 'vertical',
@@ -78,9 +83,9 @@ describe('virtualScrollbarViewModel', () => {
     const horizontal = model.view;
     expect(horizontal.trackClass).toContain('virtual-scrollbar-track--horizontal');
     expect(horizontal.trackAttrs[ 'aria-orientation' ]).toBe('horizontal');
-  });
+  }));
 
-  it('scrolls from the track and drags the thumb', () => {
+  it('scrolls from the track and drags the thumb', () => withAmbient(() => {
     const scrollToOffset = vi.fn();
     const model = new VirtualScrollbarViewModel({
       axis: 'vertical',
@@ -120,11 +125,11 @@ describe('virtualScrollbarViewModel', () => {
       currentTarget: thumb,
       pointerId: 1,
     } as unknown as PointerEvent);
-  });
+  }));
 });
 
 describe('virtualScrollListScrollbars', () => {
-  it('shows only the axes with overflow and maps offsets', () => {
+  it('shows only the axes with overflow and maps offsets', () => withAmbient(() => {
     const params = listParams();
     const scrollbars = new VirtualScrollListScrollbars(params);
 
@@ -161,9 +166,9 @@ describe('virtualScrollListScrollbars', () => {
       clientY: 40,
     } as unknown as MouseEvent);
     expect(params.scrollToOffset).toHaveBeenCalled();
-  });
+  }));
 
-  it('hides overlay scrollbars for windows and fitting content', () => {
+  it('hides overlay scrollbars for windows and fitting content', () => withAmbient(() => {
     expect(new VirtualScrollListScrollbars(listParams({ isWindowContainer: true })).show).toBe(false);
     expect(new VirtualScrollListScrollbars(listParams({ virtualScrollbar: false })).show).toBe(false);
     expect(new VirtualScrollListScrollbars(listParams({
@@ -173,7 +178,7 @@ describe('virtualScrollListScrollbars', () => {
     expect(new VirtualScrollListScrollbars(listParams({
       renderedHeight: 100,
     })).vertical).toBeNull();
-  });
+  }));
 });
 
 describe('ensureVirtualScrollbarStyles', () => {

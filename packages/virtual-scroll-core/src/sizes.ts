@@ -1,8 +1,8 @@
-import type { MaybeRefOrGetter } from './reactivity';
+import type { MaybeRefOrGetter } from './reactivity-ambient';
 import type { VirtualScrollProps } from './types';
 import type { ItemsChange, ItemsSnapshot } from './utils/virtual-scroll-logic';
 
-import { computed, ref, shallowRef, toValue } from './reactivity';
+import { computed, ref, shallowRef, toValue } from './reactivity-ambient';
 import { DEFAULT_COLUMN_WIDTH } from './types';
 import { FenwickTree } from './utils/fenwick-tree';
 import { calculateItemsChange, takeItemsSnapshot } from './utils/virtual-scroll-logic';
