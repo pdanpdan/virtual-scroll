@@ -215,3 +215,77 @@ for (const route of getRoutes()) {
     expect(serverProblems, `server output problems on ${ route }`).toEqual([]);
   });
 }
+
+test('spreadsheet header row stays pinned while scrolling', async ({ page }) => {
+  await page.goto(resolveRoute('/pattern-spreadsheet/'), { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+
+  const state = await page.evaluate(async () => {
+    const container = document.querySelector<HTMLElement>('.virtual-scroll-container.example-container');
+    const row = container?.querySelector<HTMLElement>('.virtual-scroll-item[data-index="0"]');
+    if (!container || !row) {
+      return { position: '', topDelta: Number.NaN, sticky: false };
+    }
+    container.scrollTop = 400;
+    container.dispatchEvent(new Event('scroll'));
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return {
+      position: getComputedStyle(row).position,
+      topDelta: row.getBoundingClientRect().top - container.getBoundingClientRect().top,
+      sticky: row.classList.contains('virtual-scroll--sticky'),
+    };
+  });
+
+  expect(state.sticky).toBe(true);
+  expect(state.position).toBe('sticky');
+  expect(Math.abs(state.topDelta)).toBeLessThan(2);
+});
+
+test('sticky section headers and the sticky header slot stay pinned', async ({ page }) => {
+  await page.goto(resolveRoute('/feature-sticky-sections/'), { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+
+  // Sticky section item via stickyIndices.
+  const section = await page.evaluate(async () => {
+    const container = document.querySelector<HTMLElement>('.virtual-scroll-container.example-container');
+    container!.scrollTop = 700;
+    container!.dispatchEvent(new Event('scroll'));
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const item = container!.querySelector<HTMLElement>('.virtual-scroll-item.virtual-scroll--sticky');
+    if (!item) {
+      return { position: '', topDelta: Number.NaN };
+    }
+    return {
+      position: getComputedStyle(item).position,
+      topDelta: item.getBoundingClientRect().top - container!.getBoundingClientRect().top,
+    };
+  });
+  expect(section.position).toBe('sticky');
+  expect(Math.abs(section.topDelta)).toBeLessThan(2);
+
+  // Sticky header slot via the Sticky Header toggle in the controls sheet.
+  await page.locator('button[popovertarget="virtual-scroll-controls"]').click();
+  await page.locator('label:has-text("Sticky Header") input[type="checkbox"]').check();
+  await page.waitForTimeout(100);
+  const header = await page.evaluate(async () => {
+    const container = document.querySelector<HTMLElement>('.virtual-scroll-container.example-container');
+    container!.scrollTop = 900;
+    container!.dispatchEvent(new Event('scroll'));
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const el = container!.querySelector<HTMLElement>('.virtual-scroll-header');
+    if (!el) {
+      return { position: '', topDelta: Number.NaN, sticky: false };
+    }
+    return {
+      position: getComputedStyle(el).position,
+      topDelta: el.getBoundingClientRect().top - container!.getBoundingClientRect().top,
+      sticky: el.classList.contains('virtual-scroll--sticky'),
+    };
+  });
+  expect(header.sticky).toBe(true);
+  expect(header.position).toBe('sticky');
+  expect(Math.abs(header.topDelta)).toBeLessThan(2);
+});
