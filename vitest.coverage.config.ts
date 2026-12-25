@@ -61,6 +61,8 @@ export default defineConfig({
         'packages/virtual-scroll-core/src/list-controller.ts',
         'packages/virtual-scroll-core/src/table-controller.ts',
         'packages/virtual-scroll-core/src/masonry-controller.ts',
+        'packages/virtual-scroll-core/src/controller-shared.ts',
+        'packages/virtual-scroll-core/src/default-controllers.ts',
         'packages/virtual-scroll-core/src/table-styles.ts',
         'packages/virtual-scroll-vue/src/index.ts',
         'packages/virtual-scroll-vue/src/internal.ts',

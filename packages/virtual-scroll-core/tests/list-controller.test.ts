@@ -1,7 +1,7 @@
 /* global ScrollToOptions */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createVirtualScrollList } from '../src/list-controller';
+import { createVirtualScrollList } from '../src/default-controllers';
 
 const items = Array.from({ length: 100 }, (_, index) => ({ index, label: `Item ${ index }` }));
 

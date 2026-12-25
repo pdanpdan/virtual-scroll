@@ -1,7 +1,7 @@
 /* global ScrollToOptions */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createVirtualScrollMasonryComponent } from '../src/masonry-controller';
+import { createVirtualScrollMasonryComponent } from '../src/default-controllers';
 import { nextTick } from '../src/reactivity';
 
 const items = Array.from({ length: 100 }, (_, index) => index);

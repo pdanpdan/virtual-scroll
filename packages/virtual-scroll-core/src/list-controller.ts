@@ -9,7 +9,7 @@
 import type { UseVirtualScrollReturn, VirtualScrollEngine } from './engine-core';
 import type { VirtualScrollExtension } from './extensions';
 import type { LoadDetails } from './extensions/all';
-import type { ReactivityInstance, Ref } from './reactivity';
+import type { ReactivityInstance, Ref } from './reactivity-ambient';
 import type {
   ColumnRange,
   ItemSlotProps,
@@ -20,6 +20,16 @@ import type {
   VirtualScrollProps,
 } from './types';
 
+import {
+  buildItemSlotProps,
+  createRefreshHelpers,
+  createSnapshotCache,
+  setupFocusRecovery,
+  setupObserversAndInertia,
+  setupScrollCallbacks,
+  getCellAriaProps as sharedGetCellAriaProps,
+  getItemAttrs as sharedGetItemAttrs,
+} from './controller-shared';
 import { createEngine } from './engine-core';
 import {
   useCoordinateScalingExtension,
@@ -29,10 +39,8 @@ import {
   useSnappingExtension,
   useStickyExtension,
 } from './extensions/all';
-import { useVirtualScrollInertia } from './inertia';
 import { useVirtualScrollKeyboard } from './keyboard';
-import { useVirtualScrollObservers } from './observers';
-import { computed, DefaultReactivity, nextTick, ref, watch, withReactivity } from './reactivity';
+import { computed, ref, watch, withReactivity } from './reactivity-ambient';
 import { getPaddingX, getPaddingY, isWindowLike } from './utils/scroll';
 import { calculateItemStyle } from './utils/virtual-scroll-logic';
 
@@ -193,10 +201,10 @@ const VISUALLY_HIDDEN: Record<string, string | number> = {
  * optional extensions, keyboard navigation, inertia, the live region and the
  * ARIA model. Adapters render the snapshot and forward element setters.
  */
-export function createVirtualScrollList<T = unknown>(
+export function createListController<T = unknown>(
   options: CreateVirtualScrollListOptions<T>,
+  reactivity: ReactivityInstance,
 ): VirtualScrollListController<T> {
-  const reactivity = options.reactivity ?? new DefaultReactivity();
   return withReactivity(reactivity, () => buildController(options, reactivity));
 }
 
@@ -206,6 +214,13 @@ function buildController<T>(
 ): VirtualScrollListController<T> {
   const props = ref(options.props) as Ref<VirtualScrollComponentProps<T>>;
   const containerId = options.containerId ?? `vs-list-${ ++idCounter }`;
+
+  /**
+   * Captured host tick. Calls made after construction (focus recovery, manual
+   * re-measure) must not read the ambient reactivity, which belongs to whoever
+   * is executing at that moment.
+   */
+  const tick = <T = void>(callback?: () => T): Promise<T> => reactivity.nextTick(callback);
 
   const hostRef = ref<HTMLElement | null>(null);
   const wrapperRef = ref<HTMLElement | null>(null);
@@ -360,9 +375,17 @@ function buildController<T>(
       : undefined,
   }));
 
-  // --- Measurement -----------------------------------------------------------
+  // --- Measurement and inertia ------------------------------------------------
 
-  const { setItemRef } = useVirtualScrollObservers({
+  const {
+    setItemRef,
+    remeasureAll,
+    remeasureItem: observerRemeasureItem,
+    inertia,
+    cleanupWheel,
+  } = setupObserversAndInertia<T>({
+    props: () => props.value,
+    engine,
     hostRef,
     wrapperRef,
     headerRef,
@@ -370,71 +393,19 @@ function buildController<T>(
     measuredPaddingStart,
     measuredPaddingEnd,
     itemRefs,
-    direction: props.value.direction ?? 'vertical',
-    updateHostOffset,
-    updateItemSizes,
+    useVirtualScrolling,
   });
 
   // --- Events ----------------------------------------------------------------
 
-  watch(scrollDetails, (details, oldDetails) => {
-    if (!isHydrated.value || !details) {
-      return;
-    }
-    options.onScroll?.(details);
-    if (
-      !oldDetails
-      || !oldDetails.range
-      || !oldDetails.columnRange
-      || details.range.start !== oldDetails.range.start
-      || details.range.end !== oldDetails.range.end
-      || details.columnRange.start !== oldDetails.columnRange.start
-      || details.columnRange.end !== oldDetails.columnRange.end
-    ) {
-      options.onVisibleRangeChange?.({
-        start: details.range.start,
-        end: details.range.end,
-        colStart: details.columnRange.start,
-        colEnd: details.columnRange.end,
-      });
-    }
-  });
-
-  watch(isHydrated, (hydrated) => {
-    if (hydrated && scrollDetails.value?.range && scrollDetails.value?.columnRange) {
-      options.onVisibleRangeChange?.({
-        start: scrollDetails.value.range.start,
-        end: scrollDetails.value.range.end,
-        colStart: scrollDetails.value.columnRange.start,
-        colEnd: scrollDetails.value.columnRange.end,
-      });
-    }
-  });
-
-  // --- Inertia ---------------------------------------------------------------
-
-  const inertia = useVirtualScrollInertia({
-    useVirtualScrolling,
+  setupScrollCallbacks<T>({
+    isHydrated,
     scrollDetails,
-    scrollToOffset,
-    stopProgrammaticScroll,
+    callbacks: {
+      onScroll: options.onScroll,
+      onVisibleRangeChange: options.onVisibleRangeChange,
+    },
   });
-
-  watch(engine.scrollCorrection, ({ x, y }) => {
-    inertia.shiftOrigin(x, y);
-  });
-
-  watch([ hostRef, useVirtualScrolling ], (values, oldValues) => {
-    const [ host, virtual ] = values as [HTMLElement | null, boolean];
-    const [ oldHost, oldVirtual ] = (oldValues ?? [ null, false ]) as [HTMLElement | null, boolean];
-    const needsUpdate = host !== oldHost || virtual !== oldVirtual;
-    if (oldHost && needsUpdate) {
-      oldHost.removeEventListener('wheel', inertia.handleWheel);
-    }
-    if (host && needsUpdate) {
-      host.addEventListener('wheel', inertia.handleWheel, { passive: !virtual });
-    }
-  }, { immediate: true });
 
   // --- Keyboard --------------------------------------------------------------
 
@@ -513,63 +484,14 @@ function buildController<T>(
 
   // --- Focus recovery --------------------------------------------------------
 
-  let focusedItemElement: Element | null = null;
-  let focusedItemIndex = -1;
-
-  const handleFocusIn = (event: FocusEvent) => {
-    const target = event.target as Element;
-    const row = target.closest<HTMLElement>('[data-index]');
-    if (!row) {
-      return;
-    }
-    const index = Number(row.dataset.index);
-    if (!Number.isInteger(index)) {
-      return;
-    }
-    focusedItemElement = target;
-    focusedItemIndex = index;
-  };
-
-  const restoreRemovedFocus = () => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    const element = focusedItemElement;
-    if (!element || element.isConnected) {
-      return;
-    }
-    const host = hostRef.value;
-    if (!host || !host.isConnected) {
-      return;
-    }
-    const active = document.activeElement;
-    if (active && active !== document.body && active !== element) {
-      return;
-    }
-    if (focusedItemIndex >= 0 && keyboard.activeIndex.value >= 0) {
-      keyboard.setActiveIndex(focusedItemIndex);
-    }
-    host.focus({ preventScroll: true });
-    focusedItemElement = null;
-    focusedItemIndex = -1;
-  };
-
-  const handleFocusOut = () => {
-    nextTick(restoreRemovedFocus);
-  };
-
-  watch(hostRef, (host, oldHost) => {
-    oldHost?.removeEventListener('focusin', handleFocusIn);
-    oldHost?.removeEventListener('focusout', handleFocusOut);
-    host?.addEventListener('focusin', handleFocusIn);
-    host?.addEventListener('focusout', handleFocusOut);
-  }, { immediate: true });
-
-  watch(scrollDetails, () => nextTick(restoreRemovedFocus));
-  watch([
-    () => props.value.items,
-    () => props.value.items.length,
-  ], () => nextTick(restoreRemovedFocus));
+  setupFocusRecovery<T>({
+    hostRef,
+    scrollDetails,
+    items: () => props.value.items,
+    activeIndex: keyboard.activeIndex,
+    setActiveIndex: keyboard.setActiveIndex,
+    tick,
+  });
 
   // --- Styles ----------------------------------------------------------------
 
@@ -750,24 +672,14 @@ function buildController<T>(
     return aria;
   };
 
-  const getCellAriaProps = (colIndex: number): Record<string, string | number | undefined> => {
-    const role = cellRole.value;
-    if (!role) {
-      return {};
-    }
-    return {
-      role,
-      'aria-colindex': colIndex + 1,
-    };
-  };
+  const getCellAriaProps = (colIndex: number): Record<string, string | number | undefined> => sharedGetCellAriaProps(cellRole.value, colIndex);
 
-  const getItemAttrs = (index: number): Record<string, string | number | undefined> => ({
-    id: `${ containerId }-item-${ index }`,
-    'data-index': index,
-    ...(shouldBindItemAria.value
-      ? getItemAriaProps(index)
-      : { role: 'none' as const }),
-  });
+  const getItemAttrs = (index: number): Record<string, string | number | undefined> => sharedGetItemAttrs(
+    containerId,
+    index,
+    getItemAriaProps(index),
+    shouldBindItemAria.value,
+  );
 
   const slotColumnRange = computed<ColumnRange>(() => (props.value.direction !== 'both'
     ? columnRange.value
@@ -777,61 +689,30 @@ function buildController<T>(
       padEnd: 0,
     }));
 
-  const getItemSlotProps = (item: RenderedItem<T>): ItemSlotProps<T> => ({
-    item: item.item,
-    index: item.index,
-    offset: item.offset,
-    columnRange: slotColumnRange.value,
+  const getItemSlotProps = (item: RenderedItem<T>): ItemSlotProps<T> => buildItemSlotProps<T>({
+    item,
+    slotColumnRange: slotColumnRange.value,
     gap: props.value.gap ?? 0,
     columnGap: props.value.columnGap ?? 0,
-    getItemAriaProps: () => getItemAriaProps(item.index),
+    getItemAriaProps,
     getColumnWidth,
     getCellAriaProps,
-    isSticky: item.isSticky,
-    isStickyActive: item.isStickyActive,
-    isStickyActiveX: item.isStickyActiveX,
-    isStickyActiveY: item.isStickyActiveY,
-    isActive: item.index === keyboard.activeIndex.value,
+    activeIndex: keyboard.activeIndex.value,
   });
 
   // --- Methods ---------------------------------------------------------------
 
-  const refresh = (): void => {
-    coreRefresh();
-    updateDirection();
-    nextTick(() => {
-      const updates: { index: number; inlineSize: number; blockSize: number; element?: HTMLElement; }[] = [];
-      for (const [ index, element ] of itemRefs.entries()) {
-        if (element) {
-          updates.push({
-            index,
-            inlineSize: element.offsetWidth,
-            blockSize: element.offsetHeight,
-            element,
-          });
-        }
-      }
-      if (updates.length > 0) {
-        updateItemSizes(updates);
-      }
-    });
-  };
-
-  const remeasureItem = (index: number): boolean => {
-    const element = itemRefs.get(index);
-    if (!element) {
-      return false;
-    }
-    updateItemSize(index, element.offsetWidth, element.offsetHeight, element);
-    return true;
-  };
+  const { refresh, remeasureItem } = createRefreshHelpers({
+    coreRefresh,
+    updateDirection,
+    remeasureAll,
+    remeasureItem: observerRemeasureItem,
+    tick,
+  });
 
   // --- Snapshot --------------------------------------------------------------
 
-  let cachedVersion = -1;
-  let cachedSnapshot: VirtualScrollListSnapshot<T> | null = null;
-
-  const createSnapshot = (): VirtualScrollListSnapshot<T> => ({
+  const getSnapshot = createSnapshotCache<VirtualScrollListSnapshot<T>>(reactivity, () => ({
     containerId,
     containerTag: props.value.containerTag ?? 'div',
     wrapperTag: props.value.wrapperTag ?? 'div',
@@ -872,19 +753,7 @@ function buildController<T>(
     measuredPaddingEnd: measuredPaddingEnd.value,
     isHeaderFooterInsideContainer: isHeaderFooterInsideContainer.value,
     showVirtualScrollbars: showVirtualScrollbars.value,
-  });
-
-  const getSnapshot = (): VirtualScrollListSnapshot<T> => {
-    const version = reactivity.getVersion?.() ?? -1;
-    if (version === -1) {
-      return createSnapshot();
-    }
-    if (version !== cachedVersion || !cachedSnapshot) {
-      cachedVersion = version;
-      cachedSnapshot = createSnapshot();
-    }
-    return cachedSnapshot;
-  };
+  }));
 
   // --- Element setters -------------------------------------------------------
 
@@ -902,7 +771,10 @@ function buildController<T>(
     containerId,
     engine,
     mount: engine.mount,
-    unmount: engine.unmount,
+    unmount: () => {
+      engine.unmount();
+      cleanupWheel();
+    },
     updateProps: (next) => {
       if (sameProps(props.value, next)) {
         return;

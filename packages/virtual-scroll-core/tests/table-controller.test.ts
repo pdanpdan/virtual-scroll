@@ -1,7 +1,7 @@
 /* global ScrollToOptions */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createVirtualScrollTable } from '../src/table-controller';
+import { createVirtualScrollTable } from '../src/default-controllers';
 
 const items = Array.from({ length: 100 }, (_, index) => ({ index, label: `Row ${ index }` }));
 

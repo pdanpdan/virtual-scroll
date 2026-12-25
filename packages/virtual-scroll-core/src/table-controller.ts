@@ -8,7 +8,7 @@
 
 import type { VirtualScrollExtension } from './extensions';
 import type { LoadDetails } from './extensions/all';
-import type { ReactivityInstance, Ref } from './reactivity';
+import type { ReactivityInstance, Ref } from './reactivity-ambient';
 import type {
   ColumnRange,
   ItemSlotProps,
@@ -18,6 +18,17 @@ import type {
   VirtualScrollTableComponentProps,
 } from './types';
 
+import {
+  buildItemSlotProps,
+  createRefreshHelpers,
+  createScrollbarModel,
+  createSnapshotCache,
+  setupFocusRecovery,
+  setupObserversAndInertia,
+  setupScrollCallbacks,
+  getCellAriaProps as sharedGetCellAriaProps,
+  getItemAttrs as sharedGetItemAttrs,
+} from './controller-shared';
 import { createEngine } from './engine-core';
 import {
   useCoordinateScalingExtension,
@@ -27,10 +38,8 @@ import {
   useSnappingExtension,
   useStickyExtension,
 } from './extensions/all';
-import { useVirtualScrollInertia } from './inertia';
 import { useVirtualScrollKeyboard } from './keyboard';
-import { useVirtualScrollObservers } from './observers';
-import { computed, DefaultReactivity, nextTick, onUnmounted, ref, watch, withReactivity } from './reactivity';
+import { computed, onUnmounted, ref, watch, withReactivity } from './reactivity-ambient';
 import { useVirtualScrollbar } from './scrollbar';
 import { getPaddingY, isWindowLike } from './utils/scroll';
 import { calculateItemStyle, scrollbarOffsetToVirtual } from './utils/virtual-scroll-logic';
@@ -178,45 +187,6 @@ function parsePx(value: string): number {
   return Number.parseFloat(value) || 0;
 }
 
-/** Reads a scrollbar state and normalizes it into a framework-neutral model. */
-function scrollbarModel(
-  axis: 'vertical' | 'horizontal',
-  state: ReturnType<typeof useVirtualScrollbar>,
-): VirtualScrollTableScrollbar {
-  const track = state.trackProps.value as Record<string, unknown>;
-  const thumb = state.thumbProps.value as Record<string, unknown>;
-  const trackClass = Array.isArray(track.class)
-    ? track.class.join(' ')
-    : String(track.class ?? '');
-  const thumbClass = Array.isArray(thumb.class)
-    ? thumb.class.join(' ')
-    : String(thumb.class ?? '');
-
-  return {
-    axis,
-    trackClass,
-    thumbClass,
-    trackStyle: track.style as Record<string, string | number | undefined>,
-    thumbStyle: thumb.style as Record<string, string | number | undefined>,
-    trackAttrs: {
-      role: track.role as string,
-      'aria-label': track[ 'aria-label' ] as string,
-      'aria-orientation': track[ 'aria-orientation' ] as string,
-      'aria-valuenow': track[ 'aria-valuenow' ] as number,
-      'aria-valuemin': track[ 'aria-valuemin' ] as number,
-      'aria-valuemax': track[ 'aria-valuemax' ] as number,
-      'aria-controls': track[ 'aria-controls' ] as string,
-      tabindex: track.tabindex as number,
-    },
-    isDragging: state.isDragging.value,
-    onTrackClick: track.onMousedown as (event: MouseEvent) => void,
-    onThumbPointerDown: thumb.onPointerdown as (event: PointerEvent) => void,
-    onThumbPointerMove: thumb.onPointermove as (event: PointerEvent) => void,
-    onThumbPointerUp: thumb.onPointerup as (event: PointerEvent) => void,
-    onThumbPointerCancel: thumb.onPointercancel as (event: PointerEvent) => void,
-  };
-}
-
 /**
  * Creates a table controller with the built-in reactivity.
  *
@@ -224,12 +194,11 @@ function scrollbarModel(
  * component. It owns the DOM measurements and the engine; adapters only render
  * the snapshot and bind the handlers.
  */
-export function createVirtualScrollTable<T = unknown>(
+export function createTableController<T = unknown>(
   options: CreateVirtualScrollTableOptions<T>,
+  reactivity: ReactivityInstance,
 ): VirtualScrollTableController<T> {
-  const reactivity = options.reactivity ?? new DefaultReactivity();
-  const controller = withReactivity(reactivity, () => buildController(options, reactivity));
-  return controller;
+  return withReactivity(reactivity, () => buildController(options, reactivity));
 }
 
 function buildController<T>(
@@ -238,6 +207,12 @@ function buildController<T>(
 ): VirtualScrollTableController<T> {
   const props = ref(options.props) as Ref<VirtualScrollTableComponentProps<T>>;
   const containerId = options.containerId ?? `vs-table-${ ++idCounter }`;
+
+  /**
+   * Captured host tick. Calls made after construction (focus recovery, manual
+   * re-measure, flow measurement) must not read the ambient reactivity.
+   */
+  const tick = <T = void>(callback?: () => T): Promise<T> => reactivity.nextTick(callback);
 
   const hostRef = ref<HTMLElement | null>(null);
   const wrapperRef = ref<HTMLElement | null>(null);
@@ -319,7 +294,6 @@ function buildController<T>(
     renderedVirtualHeight,
     getRowIndexAt,
     getColumnIndexAt,
-    scrollCorrection,
   } = engine;
 
   const useVirtualScrolling = computed(() => scaleX.value !== 1 || scaleY.value !== 1);
@@ -336,72 +310,24 @@ function buildController<T>(
       padEnd: 0,
     }));
 
-  /** Re-reads rendered item boxes after a manual refresh. */
-  const refresh = () => {
-    coreRefresh();
-    updateDirection();
-    nextTick(() => {
-      const updates: { index: number; inlineSize: number; blockSize: number; element?: HTMLElement; }[] = [];
-      for (const [ index, el ] of itemRefs.entries()) {
-        if (el) {
-          updates.push({
-            index,
-            inlineSize: el.offsetWidth,
-            blockSize: el.offsetHeight,
-            element: el,
-          });
-        }
-      }
-      if (updates.length > 0) {
-        updateItemSizes(updates);
-      }
-    });
-  };
-
-  const remeasureItem = (index: number): boolean => {
-    const el = itemRefs.get(index);
-    if (!el) {
-      return false;
-    }
-    updateItemSize(index, el.offsetWidth, el.offsetHeight, el);
-    return true;
-  };
-
-  watch(scrollDetails, (details, oldDetails) => {
-    if (!isHydrated.value || !details) {
-      return;
-    }
-    options.onScroll?.(details);
-    if (
-      !oldDetails
-      || !oldDetails.range
-      || !oldDetails.columnRange
-      || details.range.start !== oldDetails.range.start
-      || details.range.end !== oldDetails.range.end
-      || details.columnRange.start !== oldDetails.columnRange.start
-      || details.columnRange.end !== oldDetails.columnRange.end
-    ) {
-      options.onVisibleRangeChange?.({
-        start: details.range.start,
-        end: details.range.end,
-        colStart: details.columnRange.start,
-        colEnd: details.columnRange.end,
-      });
-    }
+  setupScrollCallbacks<T>({
+    isHydrated,
+    scrollDetails,
+    callbacks: {
+      onScroll: options.onScroll,
+      onVisibleRangeChange: options.onVisibleRangeChange,
+    },
   });
 
-  watch(isHydrated, (hydrated) => {
-    if (hydrated && scrollDetails.value?.range && scrollDetails.value?.columnRange) {
-      options.onVisibleRangeChange?.({
-        start: scrollDetails.value.range.start,
-        end: scrollDetails.value.range.end,
-        colStart: scrollDetails.value.columnRange.start,
-        colEnd: scrollDetails.value.columnRange.end,
-      });
-    }
-  });
-
-  const { setItemRef } = useVirtualScrollObservers({
+  const {
+    setItemRef,
+    remeasureAll,
+    remeasureItem: observerRemeasureItem,
+    inertia,
+    cleanupWheel,
+  } = setupObserversAndInertia<T>({
+    props: () => props.value,
+    engine,
     hostRef,
     wrapperRef,
     headerRef,
@@ -409,33 +335,16 @@ function buildController<T>(
     measuredPaddingStart,
     measuredPaddingEnd,
     itemRefs,
-    direction: props.value.direction ?? 'vertical',
-    updateHostOffset,
-    updateItemSizes,
-  });
-
-  const inertia = useVirtualScrollInertia({
     useVirtualScrolling,
-    scrollDetails,
-    scrollToOffset,
-    stopProgrammaticScroll,
   });
 
-  watch(scrollCorrection, ({ x, y }) => {
-    inertia.shiftOrigin(x, y);
+  const { refresh, remeasureItem } = createRefreshHelpers({
+    coreRefresh,
+    updateDirection,
+    remeasureAll,
+    remeasureItem: observerRemeasureItem,
+    tick,
   });
-
-  watch([ hostRef, useVirtualScrolling ], (values, oldValues) => {
-    const [ host, virtual ] = values as [HTMLElement | null, boolean];
-    const [ oldHost, oldVirtual ] = (oldValues ?? [ null, false ]) as [HTMLElement | null, boolean];
-    const needsUpdate = host !== oldHost || virtual !== oldVirtual;
-    if (oldHost && needsUpdate) {
-      oldHost.removeEventListener('wheel', inertia.handleWheel);
-    }
-    if (host && needsUpdate) {
-      host.addEventListener('wheel', inertia.handleWheel, { passive: !virtual });
-    }
-  }, { immediate: true });
 
   const keyboard = useVirtualScrollKeyboard<T>({
     props: virtualScrollProps,
@@ -470,63 +379,14 @@ function buildController<T>(
 
   // Focus recovery: return focus to the container when the focused control was
   // removed together with its row.
-  let focusedItemElement: Element | null = null;
-  let focusedItemIndex = -1;
-
-  const handleFocusIn = (event: FocusEvent) => {
-    const target = event.target as Element;
-    const row = target.closest<HTMLElement>('[data-index]');
-    if (!row) {
-      return;
-    }
-    const index = Number(row.dataset.index);
-    if (!Number.isInteger(index)) {
-      return;
-    }
-    focusedItemElement = target;
-    focusedItemIndex = index;
-  };
-
-  const restoreRemovedFocus = () => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    const element = focusedItemElement;
-    if (!element || element.isConnected) {
-      return;
-    }
-    const host = hostRef.value;
-    if (!host || !host.isConnected) {
-      return;
-    }
-    const active = document.activeElement;
-    if (active && active !== document.body && active !== element) {
-      return;
-    }
-    if (focusedItemIndex >= 0 && keyboard.activeIndex.value >= 0) {
-      keyboard.setActiveIndex(focusedItemIndex);
-    }
-    host.focus({ preventScroll: true });
-    focusedItemElement = null;
-    focusedItemIndex = -1;
-  };
-
-  const handleFocusOut = () => {
-    nextTick(restoreRemovedFocus);
-  };
-
-  watch(hostRef, (host, oldHost) => {
-    oldHost?.removeEventListener('focusin', handleFocusIn);
-    oldHost?.removeEventListener('focusout', handleFocusOut);
-    host?.addEventListener('focusin', handleFocusIn);
-    host?.addEventListener('focusout', handleFocusOut);
-  }, { immediate: true });
-
-  watch(scrollDetails, () => nextTick(restoreRemovedFocus));
-  watch([
-    () => props.value.items,
-    () => props.value.items.length,
-  ], () => nextTick(restoreRemovedFocus));
+  setupFocusRecovery<T>({
+    hostRef,
+    scrollDetails,
+    items: () => props.value.items,
+    activeIndex: keyboard.activeIndex,
+    setActiveIndex: keyboard.setActiveIndex,
+    tick,
+  });
 
   // --- Table flow mode -------------------------------------------------------
 
@@ -583,7 +443,7 @@ function buildController<T>(
   });
 
   const measureFlowColumns = async () => {
-    await nextTick();
+    await tick();
     const headerRows: HTMLTableRowElement[] = headerRef.value
       ? [
         ...headerRef.value.querySelectorAll('tr'),
@@ -788,7 +648,7 @@ function buildController<T>(
     const totalSize = renderedHeight.value;
     const viewportSize = scrollDetails.value.displayViewportSize.height;
     return totalSize > viewportSize
-      ? scrollbarModel('vertical', verticalScrollbarState)
+      ? createScrollbarModel('vertical', verticalScrollbarState)
       : null;
   });
 
@@ -799,7 +659,7 @@ function buildController<T>(
     const totalSize = renderedWidth.value;
     const viewportSize = scrollDetails.value.displayViewportSize.width;
     return totalSize > viewportSize
-      ? scrollbarModel('horizontal', horizontalScrollbarState)
+      ? createScrollbarModel('horizontal', horizontalScrollbarState)
       : null;
   });
 
@@ -808,7 +668,7 @@ function buildController<T>(
       return null;
     }
     return tableScrollWidth.value > tableClientWidth.value
-      ? scrollbarModel('horizontal', tableHorizontalScrollbarState)
+      ? createScrollbarModel('horizontal', tableHorizontalScrollbarState)
       : null;
   });
 
@@ -931,39 +791,24 @@ function buildController<T>(
     };
   };
 
-  const getCellAriaProps = (colIndex: number): Record<string, string | number | undefined> => {
-    if (!cellRole.value) {
-      return {};
-    }
-    return {
-      role: cellRole.value,
-      'aria-colindex': colIndex + 1,
-    };
-  };
+  const getCellAriaProps = (colIndex: number): Record<string, string | number | undefined> => sharedGetCellAriaProps(cellRole.value, colIndex);
 
-  const getItemAttrs = (index: number): Record<string, string | number | undefined> => ({
-    id: `${ containerId }-item-${ index }`,
-    'data-index': index,
-    ...(shouldBindItemAria.value
-      ? getItemAriaProps(index)
-      : { role: 'none' as const }),
-  });
+  const getItemAttrs = (index: number): Record<string, string | number | undefined> => sharedGetItemAttrs(
+    containerId,
+    index,
+    getItemAriaProps(index),
+    shouldBindItemAria.value,
+  );
 
-  const getItemSlotProps = (item: RenderedItem<T>): ItemSlotProps<T> => ({
-    item: item.item,
-    index: item.index,
-    offset: item.offset,
-    columnRange: slotColumnRange.value,
+  const getItemSlotProps = (item: RenderedItem<T>): ItemSlotProps<T> => buildItemSlotProps<T>({
+    item,
+    slotColumnRange: slotColumnRange.value,
     gap: props.value.gap ?? 0,
     columnGap: props.value.columnGap ?? 0,
-    getItemAriaProps: () => getItemAriaProps(item.index),
+    getItemAriaProps,
     getColumnWidth,
     getCellAriaProps,
-    isSticky: item.isSticky,
-    isStickyActive: item.isStickyActive,
-    isStickyActiveX: item.isStickyActiveX,
-    isStickyActiveY: item.isStickyActiveY,
-    isActive: item.index === keyboard.activeIndex.value,
+    activeIndex: keyboard.activeIndex.value,
   });
 
   const rootAriaProps = computed(() => ({
@@ -987,10 +832,7 @@ function buildController<T>(
 
   // --- Snapshot --------------------------------------------------------------
 
-  let cachedVersion = -1;
-  let cachedSnapshot: VirtualScrollTableSnapshot<T> | null = null;
-
-  const createSnapshot = (): VirtualScrollTableSnapshot<T> => ({
+  const getSnapshot = createSnapshotCache<VirtualScrollTableSnapshot<T>>(reactivity, () => ({
     containerId,
     containerTag: isFlowTable.value ? 'div' : 'table',
     wrapperTag: 'tbody',
@@ -1037,19 +879,7 @@ function buildController<T>(
     getItemAriaProps,
     getCellAriaProps,
     getItemSlotProps,
-  });
-
-  const getSnapshot = (): VirtualScrollTableSnapshot<T> => {
-    const version = reactivity.getVersion?.() ?? -1;
-    if (version === -1) {
-      return createSnapshot();
-    }
-    if (version !== cachedVersion || !cachedSnapshot) {
-      cachedVersion = version;
-      cachedSnapshot = createSnapshot();
-    }
-    return cachedSnapshot;
-  };
+  }));
 
   const setHost = (element: HTMLElement | null) => {
     const previous = hostRef.value;
@@ -1086,7 +916,7 @@ function buildController<T>(
     mount: () => engine.mount(),
     unmount: () => {
       engine.unmount();
-      hostRef.value?.removeEventListener('wheel', inertia.handleWheel);
+      cleanupWheel();
     },
     updateProps: (next) => {
       const current = props.value as unknown as Record<string, unknown>;

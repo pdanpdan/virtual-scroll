@@ -44,7 +44,7 @@ export const VIRTUAL_SCROLL_SCROLLBAR_CSS = `
 }
 .virtual-scrollbar-thumb:hover,
 .virtual-scrollbar-thumb:active,
-.virtual-scrollbar-thumb--active {
+.virtual-scrollbar-thumb.virtual-scrollbar-thumb--active {
   background-color: var(--vsi-scrollbar-thumb-hover-bg);
 }
 .virtual-scrollbar-thumb--vertical { inline-size: 100%; }

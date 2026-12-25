@@ -5,7 +5,7 @@
  * measurement and the vertical scrollbar model. Adapters render the snapshot.
  */
 
-import type { ReactivityInstance, Ref } from './reactivity';
+import type { ReactivityInstance, Ref } from './reactivity-ambient';
 import type {
   MasonryRenderedItem,
   MasonryScrollDetails,
@@ -17,8 +17,9 @@ import type {
   VirtualScrollMasonryProps,
 } from './types';
 
+import { createScrollbarModel, createSnapshotCache } from './controller-shared';
 import { useVirtualScrollMasonry } from './masonry';
-import { computed, DefaultReactivity, onUnmounted, ref, watch, withReactivity } from './reactivity';
+import { computed, onUnmounted, ref, watch, withReactivity } from './reactivity-ambient';
 import { useVirtualScrollbar } from './scrollbar';
 import { scrollbarOffsetToVirtual } from './utils/virtual-scroll-logic';
 
@@ -83,47 +84,13 @@ export interface VirtualScrollMasonryController<T = unknown> {
 
 let masonryId = 0;
 
-function scrollbarModel(
-  state: ReturnType<typeof useVirtualScrollbar>,
-): VirtualScrollMasonryScrollbar {
-  const track = state.trackProps.value as Record<string, unknown>;
-  const thumb = state.thumbProps.value as Record<string, unknown>;
-  return {
-    axis: 'vertical',
-    trackClass: Array.isArray(track.class)
-      ? track.class.join(' ')
-      : String(track.class ?? ''),
-    thumbClass: Array.isArray(thumb.class)
-      ? thumb.class.join(' ')
-      : String(thumb.class ?? ''),
-    trackStyle: track.style as Record<string, string | number | undefined>,
-    thumbStyle: thumb.style as Record<string, string | number | undefined>,
-    trackAttrs: {
-      role: track.role as string,
-      'aria-label': track[ 'aria-label' ] as string,
-      'aria-orientation': track[ 'aria-orientation' ] as string,
-      'aria-valuenow': track[ 'aria-valuenow' ] as number,
-      'aria-valuemin': track[ 'aria-valuemin' ] as number,
-      'aria-valuemax': track[ 'aria-valuemax' ] as number,
-      'aria-controls': track[ 'aria-controls' ] as string,
-      tabindex: track.tabindex as number,
-    },
-    isDragging: state.isDragging.value,
-    onTrackClick: track.onMousedown as (event: MouseEvent) => void,
-    onThumbPointerDown: thumb.onPointerdown as (event: PointerEvent) => void,
-    onThumbPointerMove: thumb.onPointermove as (event: PointerEvent) => void,
-    onThumbPointerUp: thumb.onPointerup as (event: PointerEvent) => void,
-    onThumbPointerCancel: thumb.onPointercancel as (event: PointerEvent) => void,
-  };
-}
-
 /**
- * Creates a masonry controller with the built-in reactivity.
+ * Creates a masonry controller with an explicit reactivity provider.
  */
-export function createVirtualScrollMasonryComponent<T = unknown>(
+export function createMasonryController<T = unknown>(
   options: CreateVirtualScrollMasonryOptions<T>,
+  reactivity: ReactivityInstance,
 ): VirtualScrollMasonryController<T> {
-  const reactivity = options.reactivity ?? new DefaultReactivity();
   return withReactivity(reactivity, () => buildMasonryController(options, reactivity));
 }
 
@@ -234,7 +201,7 @@ function buildMasonryController<T>(
     if (props.value.virtualScrollbar !== true || totalHeight.value <= internalState.viewportHeight.value) {
       return null;
     }
-    return scrollbarModel(scrollbarState);
+    return createScrollbarModel('vertical', scrollbarState);
   });
 
   watch(scrollDetails, (details) => {
@@ -303,10 +270,7 @@ function buildMasonryController<T>(
     measuredElements.clear();
   });
 
-  let cachedVersion = -1;
-  let cachedSnapshot: VirtualScrollMasonrySnapshot<T> | null = null;
-
-  const createSnapshot = (): VirtualScrollMasonrySnapshot<T> => ({
+  const getSnapshot = createSnapshotCache<VirtualScrollMasonrySnapshot<T>>(reactivity, () => ({
     containerId,
     renderedCards: renderedCards.value,
     scrollDetails: scrollDetails.value,
@@ -323,19 +287,7 @@ function buildMasonryController<T>(
     rootAriaProps: rootAriaProps.value,
     isDebug: props.value.debug === true,
     getCardStyle,
-  });
-
-  const getSnapshot = (): VirtualScrollMasonrySnapshot<T> => {
-    const version = reactivity.getVersion?.() ?? -1;
-    if (version === -1) {
-      return createSnapshot();
-    }
-    if (version !== cachedVersion || !cachedSnapshot) {
-      cachedVersion = version;
-      cachedSnapshot = createSnapshot();
-    }
-    return cachedSnapshot;
-  };
+  }));
 
   return {
     containerId,

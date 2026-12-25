@@ -21,20 +21,21 @@ export type { VirtualScrollbarView, VirtualScrollListScrollbarParams } from './s
 export { ensureVirtualScrollbarStyles, VIRTUAL_SCROLL_SCROLLBAR_CSS } from './scrollbar-styles';
 export { useVirtualScrollMasonry } from './masonry';
 export type { UseVirtualScrollMasonryInternalState, UseVirtualScrollMasonryReturn } from './masonry';
-export { createVirtualScrollMasonryComponent } from './masonry-controller';
+export { createMasonryController } from './masonry-controller';
 export type {
   CreateVirtualScrollMasonryOptions,
   VirtualScrollMasonryController,
   VirtualScrollMasonryScrollbar,
   VirtualScrollMasonrySnapshot,
 } from './masonry-controller';
-export { createVirtualScrollList } from './list-controller';
+export { createListController } from './list-controller';
 export type {
   CreateVirtualScrollListOptions,
   VirtualScrollListController,
   VirtualScrollListSnapshot,
 } from './list-controller';
-export { createVirtualScrollTable } from './table-controller';
+export { createTableController } from './table-controller';
+export { createVirtualScrollList, createVirtualScrollMasonryComponent, createVirtualScrollTable } from './default-controllers';
 export { ensureVirtualScrollTableStyles, VIRTUAL_SCROLL_TABLE_CSS } from './table-styles';
 export type {
   CreateVirtualScrollTableOptions,

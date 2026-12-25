@@ -9,6 +9,7 @@
 import type { ReactivityInstance, Ref } from './reactivity-ambient';
 import type { UseVirtualScrollbarProps } from './scrollbar';
 
+import { createScrollbarModel } from './controller-shared';
 import { computed, ref, withReactivity } from './reactivity-ambient';
 import { useVirtualScrollbar } from './scrollbar';
 import { scrollbarOffsetToVirtual } from './utils/virtual-scroll-logic';
@@ -63,29 +64,19 @@ export class VirtualScrollbarViewModel {
 
   /** Track and thumb props for the current geometry. */
   get view(): VirtualScrollbarView {
-    const track = this.state.trackProps.value as Record<string, unknown>;
-    const thumb = this.state.thumbProps.value as Record<string, unknown>;
+    const model = createScrollbarModel('vertical', this.state);
 
     return {
-      trackClass: (track.class as string[]).join(' '),
-      trackStyle: track.style as Record<string, string | number | undefined>,
-      trackAttrs: {
-        role: track.role as string,
-        'aria-label': track[ 'aria-label' ] as string,
-        'aria-orientation': track[ 'aria-orientation' ] as string,
-        'aria-valuenow': track[ 'aria-valuenow' ] as number,
-        'aria-valuemin': track[ 'aria-valuemin' ] as number,
-        'aria-valuemax': track[ 'aria-valuemax' ] as number,
-        'aria-controls': track[ 'aria-controls' ] as string,
-        tabindex: track.tabindex as number,
-      },
-      thumbClass: (thumb.class as string[]).join(' '),
-      thumbStyle: thumb.style as Record<string, string | number | undefined>,
-      onTrackMouseDown: track.onMousedown as (event: MouseEvent) => void,
-      onThumbPointerDown: thumb.onPointerdown as (event: PointerEvent) => void,
-      onThumbPointerMove: thumb.onPointermove as (event: PointerEvent) => void,
-      onThumbPointerUp: thumb.onPointerup as (event: PointerEvent) => void,
-      onThumbPointerCancel: thumb.onPointercancel as (event: PointerEvent) => void,
+      trackClass: model.trackClass,
+      trackStyle: model.trackStyle,
+      trackAttrs: model.trackAttrs,
+      thumbClass: model.thumbClass,
+      thumbStyle: model.thumbStyle,
+      onTrackMouseDown: model.onTrackClick,
+      onThumbPointerDown: model.onThumbPointerDown,
+      onThumbPointerMove: model.onThumbPointerMove,
+      onThumbPointerUp: model.onThumbPointerUp,
+      onThumbPointerCancel: model.onThumbPointerCancel,
     };
   }
 }
