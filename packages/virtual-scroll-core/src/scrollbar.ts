@@ -8,6 +8,9 @@ import type { ScrollAxis, ScrollbarSlotProps } from './types';
 
 import { computed, getCurrentInstance, onUnmounted, ref, toValue } from './reactivity-ambient';
 
+/** CSS fallback for the cross-axis gap between the bar and the scrollbar. */
+const SCROLLBAR_CROSS_GAP = 'var(--vs-scrollbar-has-cross-gap, var(--vsi-scrollbar-has-cross-gap, 0)) * var(--vs-scrollbar-cross-gap, var(--vsi-scrollbar-size, 8px))';
+
 /** Configuration properties for the `useVirtualScrollbar` composable. */
 export interface UseVirtualScrollbarProps {
   /** The axis for this scrollbar. */
@@ -70,31 +73,40 @@ export function useVirtualScrollbar(propsInput: MaybeRefOrGetter<UseVirtualScrol
 
   /** Reactive style object for the scrollbar thumb. */
   const thumbStyle = computed(() => {
-    if (isHorizontal.value) {
-      return {
-        inlineSize: `${ thumbSizePercent.value }%`,
-        insetInlineStart: `${ thumbPositionPercent.value }%`,
-      };
-    }
+    const [ sizeProp, startProp ] = isHorizontal.value
+      ? [ 'inlineSize', 'insetInlineStart' ] as const
+      : [ 'blockSize', 'insetBlockStart' ] as const;
     return {
-      blockSize: `${ thumbSizePercent.value }%`,
-      insetBlockStart: `${ thumbPositionPercent.value }%`,
+      [ sizeProp ]: `${ thumbSizePercent.value }%`,
+      [ startProp ]: `${ thumbPositionPercent.value }%`,
     };
   });
 
   /** Reactive style object for the scrollbar track. */
   const trackStyle = computed(() => {
     const displayViewportSize = props.value.viewportSize;
-    const scrollbarGap = 'var(--vs-scrollbar-has-cross-gap, var(--vsi-scrollbar-has-cross-gap, 0)) * var(--vs-scrollbar-cross-gap, var(--vsi-scrollbar-size, 8px))';
-
-    return isHorizontal.value
-      ? {
-        inlineSize: `calc(${ Math.max(0, displayViewportSize - 4) }px - ${ scrollbarGap })`,
-      }
-      : {
-        blockSize: `calc(${ Math.max(0, displayViewportSize - 4) }px - ${ scrollbarGap })`,
-      };
+    const sizeProp = isHorizontal.value
+      ? 'inlineSize'
+      : 'blockSize';
+    return {
+      [ sizeProp ]: `calc(${ Math.max(0, displayViewportSize - 4) }px - ${ SCROLLBAR_CROSS_GAP })`,
+    };
   });
+
+  /** Pointer coordinate along the scrollbar axis (RTL-inverted when horizontal). */
+  const getPointerPos = (event: MouseEvent | PointerEvent) => (isHorizontal.value
+    ? (props.value.isRtl
+      ? -event.clientX
+      : event.clientX)
+    : event.clientY);
+
+  /** Clamps a raw thumb target into `[0, range]`, snapping to the end near it. */
+  const clampScrollable = (range: number, raw: number) => {
+    const target = raw > range - 1
+      ? range
+      : raw;
+    return Math.max(0, Math.min(range, target));
+  };
 
   const isDragging = ref(false);
   let startPos = 0;
@@ -112,26 +124,18 @@ export function useVirtualScrollbar(propsInput: MaybeRefOrGetter<UseVirtualScrol
 
     const rect = track.getBoundingClientRect();
     const trackSize = isHorizontal.value ? rect.width : rect.height;
-    let clickPos = 0;
-
-    if (isHorizontal.value) {
-      clickPos = props.value.isRtl
-        ? rect.right - event.clientX
-        : event.clientX - rect.left;
-    } else {
-      clickPos = event.clientY - rect.top;
-    }
+    const origin = isHorizontal.value
+      ? (props.value.isRtl
+        ? -rect.right
+        : rect.left)
+      : rect.top;
+    const clickPos = getPointerPos(event) - origin;
 
     const thumbSize = (thumbSizePercent.value / 100) * trackSize;
     const targetPercent = (clickPos - thumbSize / 2) / (trackSize - thumbSize);
     const scrollableRange = props.value.totalSize - props.value.viewportSize;
 
-    let targetOffset = targetPercent * scrollableRange;
-    if (targetOffset > scrollableRange - 1) {
-      targetOffset = scrollableRange;
-    }
-
-    props.value.scrollToOffset(Math.max(0, Math.min(scrollableRange, targetOffset)));
+    props.value.scrollToOffset(clampScrollable(scrollableRange, targetPercent * scrollableRange));
   };
 
   /**
@@ -140,11 +144,7 @@ export function useVirtualScrollbar(propsInput: MaybeRefOrGetter<UseVirtualScrol
    */
   const handleThumbPointerDown = (event: PointerEvent) => {
     isDragging.value = true;
-    startPos = isHorizontal.value
-      ? (props.value.isRtl
-        ? -event.clientX
-        : event.clientX)
-      : event.clientY;
+    startPos = getPointerPos(event);
     startScrollPos = props.value.position;
 
     const thumb = event.currentTarget as HTMLElement;
@@ -168,12 +168,7 @@ export function useVirtualScrollbar(propsInput: MaybeRefOrGetter<UseVirtualScrol
       return;
     }
 
-    const currentPos = isHorizontal.value
-      ? (props.value.isRtl
-        ? -event.clientX
-        : event.clientX)
-      : event.clientY;
-    const delta = currentPos - startPos;
+    const delta = getPointerPos(event) - startPos;
     const rect = track.getBoundingClientRect();
     const trackSize = isHorizontal.value ? rect.width : rect.height;
     const thumbSize = (thumbSizePercent.value / 100) * trackSize;
@@ -184,13 +179,11 @@ export function useVirtualScrollbar(propsInput: MaybeRefOrGetter<UseVirtualScrol
     }
 
     const scrollableContentRange = props.value.totalSize - props.value.viewportSize;
-    let targetOffset = startScrollPos + (delta / scrollableTrackRange) * scrollableContentRange;
 
-    if (targetOffset > scrollableContentRange - 1) {
-      targetOffset = scrollableContentRange;
-    }
-
-    props.value.scrollToOffset(Math.max(0, Math.min(scrollableContentRange, targetOffset)));
+    props.value.scrollToOffset(clampScrollable(
+      scrollableContentRange,
+      startScrollPos + (delta / scrollableTrackRange) * scrollableContentRange,
+    ));
   };
 
   /**

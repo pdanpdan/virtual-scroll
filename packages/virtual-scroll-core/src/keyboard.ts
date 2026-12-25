@@ -9,17 +9,12 @@ const ZERO_POINT: Point = { x: 0, y: 0 };
 /** Jumps longer than this many viewports are applied without smooth scrolling. */
 const INSTANT_JUMP_VIEWPORTS = 10;
 
-/** Keys the viewport navigation handles; 'item' activation mode consumes its own first. */
-const NAVIGATION_KEYS = new Set([
-  'Home',
-  'End',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'PageUp',
-  'PageDown',
-]);
+/** Normalized action for one keyboard key. */
+interface KeyAction {
+  kind: 'activate' | 'home' | 'end' | 'page' | 'arrow';
+  vertical: boolean;
+  forward: boolean;
+}
 
 export interface UseVirtualScrollKeyboardOptions<T> {
   /**
@@ -148,10 +143,60 @@ export function useVirtualScrollKeyboard<T>({
       : null;
   };
 
+  /** Classifies a keyboard key into the action both handlers share. */
+  const classifyKey = (key: string): KeyAction | null => {
+    const vertical = props.value.direction !== 'horizontal';
+    switch (key) {
+      case 'Enter':
+      case ' ':
+        return { kind: 'activate', vertical, forward: true };
+      case 'Home':
+        return { kind: 'home', vertical, forward: false };
+      case 'End':
+        return { kind: 'end', vertical, forward: true };
+      case 'PageUp':
+        return { kind: 'page', vertical, forward: false };
+      case 'PageDown':
+        return { kind: 'page', vertical, forward: true };
+      case 'ArrowUp':
+        return { kind: 'arrow', vertical: true, forward: false };
+      case 'ArrowDown':
+        return { kind: 'arrow', vertical: true, forward: true };
+      case 'ArrowLeft':
+        return { kind: 'arrow', vertical: false, forward: false };
+      case 'ArrowRight':
+        return { kind: 'arrow', vertical: false, forward: true };
+      default:
+        return null;
+    }
+  };
+
+  /** Resolved geometry and accessors for the block or inline axis. */
+  const getAxisMetrics = (isVerticalAxis: boolean) => {
+    const { scrollOffset, viewportSize, currentIndex, currentEndIndex, currentColIndex, currentEndColIndex } = scrollDetails.value;
+    const { items, columnCount = 0 } = props.value;
+    const isColumnAxis = !isVerticalAxis && columnCount > 0;
+    return {
+      offset: isVerticalAxis ? scrollOffset.y : scrollOffset.x,
+      viewport: isVerticalAxis ? viewportSize.height : viewportSize.width,
+      current: isVerticalAxis ? currentIndex : currentColIndex,
+      currentEnd: isVerticalAxis ? currentEndIndex : currentEndColIndex,
+      maxIndex: (isColumnAxis ? columnCount : items.length) - 1,
+      getIndexAt: isVerticalAxis ? getRowIndexAt : getColumnIndexAt,
+      getOffsetAt: isVerticalAxis
+        ? getRowOffset
+        : isColumnAxis ? getColumnOffset : getItemOffset,
+      getSizeAt: isVerticalAxis
+        ? getRowHeight
+        : isColumnAxis ? getColumnWidth : getItemSize,
+    };
+  };
+
   /** Index of the item at the middle of the viewport on one axis. */
-  const getCenterIndex = (isVerticalAxis: boolean) => (isVerticalAxis
-    ? getRowIndexAt(scrollDetails.value.scrollOffset.y + scrollDetails.value.viewportSize.height / 2)
-    : getColumnIndexAt(scrollDetails.value.scrollOffset.x + scrollDetails.value.viewportSize.width / 2));
+  const getCenterIndex = (isVerticalAxis: boolean) => {
+    const metrics = getAxisMetrics(isVerticalAxis);
+    return metrics.getIndexAt(metrics.offset + metrics.viewport / 2);
+  };
 
   /**
    * Scrolls to an index on one axis, leaving the other axis where it is.
@@ -215,83 +260,63 @@ export function useVirtualScrollKeyboard<T>({
    *   where the active item is a row and the arrows pan the columns.
    */
   const handleItemKeyDown = (event: KeyboardEvent): boolean => {
-    const count = props.value.items.length;
-    const direction = props.value.direction;
-    const isVerticalAxis = direction !== 'horizontal';
-
-    switch (event.key) {
-      case 'Enter':
-      case ' ': {
-        if (activeIndex.value < 0) {
-          return false;
-        }
-        event.preventDefault();
-        onActivate?.(activeIndex.value);
-        return true;
-      }
-      case 'ArrowDown':
-      case 'ArrowUp': {
-        if (direction === 'horizontal') {
-          return false;
-        }
-        event.preventDefault();
-        stopProgrammaticScroll();
-        moveActiveItem(event.key === 'ArrowDown'
-          ? 1
-          : -1, true);
-        return true;
-      }
-      case 'ArrowRight':
-      case 'ArrowLeft': {
-        if (direction !== 'horizontal') {
-          return false;
-        }
-        event.preventDefault();
-        stopProgrammaticScroll();
-        const isForward = event.key === 'ArrowRight';
-        moveActiveItem((isRtl.value
-          ? !isForward
-          : isForward)
-          ? 1
-          : -1, false);
-        return true;
-      }
-      case 'Home':
-      case 'End': {
-        event.preventDefault();
-        stopProgrammaticScroll();
-        if (count > 0) {
-          const target = event.key === 'Home'
-            ? 0
-            : count - 1;
-          setActiveIndex(target);
-          scrollItemIntoView(target, isVerticalAxis);
-        }
-        return true;
-      }
-      case 'PageUp':
-      case 'PageDown': {
-        event.preventDefault();
-        stopProgrammaticScroll();
-        if (count > 0) {
-          const { currentIndex, currentEndIndex, currentColIndex, currentEndColIndex } = scrollDetails.value;
-          const start = isVerticalAxis ? currentIndex : currentColIndex;
-          const end = isVerticalAxis ? currentEndIndex : currentEndColIndex;
-          const pageSize = Math.max(1, end - start + 1);
-          const base = activeIndex.value < 0
-            ? start
-            : activeIndex.value;
-          const target = Math.max(0, Math.min(count - 1, base + (event.key === 'PageDown'
-            ? pageSize
-            : -pageSize)));
-          setActiveIndex(target);
-          scrollItemIntoView(target, isVerticalAxis);
-        }
-        return true;
-      }
-      default:
-        return false;
+    const action = classifyKey(event.key);
+    if (!action || (action.kind === 'activate' && activeIndex.value < 0)) {
+      return false;
     }
+    const count = props.value.items.length;
+    const { kind, vertical, forward } = action;
+
+    if (kind === 'activate') {
+      event.preventDefault();
+      onActivate?.(activeIndex.value);
+      return true;
+    }
+
+    if (kind === 'arrow') {
+      // Arrows only move along the axis the list scrolls on; in grid mode the
+      // horizontal arrows are left to the viewport handler (column panning).
+      if (vertical === (props.value.direction === 'horizontal')) {
+        return false;
+      }
+      event.preventDefault();
+      stopProgrammaticScroll();
+      moveActiveItem(
+        (vertical || !isRtl.value
+          ? forward
+          : !forward)
+          ? 1
+          : -1,
+        vertical,
+      );
+      return true;
+    }
+
+    event.preventDefault();
+    stopProgrammaticScroll();
+    if (count === 0) {
+      return true;
+    }
+    let target: number;
+    if (kind === 'home') {
+      target = 0;
+    } else if (kind === 'end') {
+      target = count - 1;
+    } else {
+      const { currentIndex, currentEndIndex, currentColIndex, currentEndColIndex } = scrollDetails.value;
+      const start = vertical ? currentIndex : currentColIndex;
+      const end = vertical ? currentEndIndex : currentEndColIndex;
+      const pageSize = Math.max(1, end - start + 1);
+      const base = activeIndex.value < 0
+        ? start
+        : activeIndex.value;
+      target = Math.max(0, Math.min(count - 1, base + (forward
+        ? pageSize
+        : -pageSize)));
+    }
+    setActiveIndex(target);
+    scrollItemIntoView(target, vertical);
+    return true;
   };
 
   /**
@@ -325,18 +350,13 @@ export function useVirtualScrollKeyboard<T>({
    *   (`ArrowDown`, `ArrowRight`, `PageDown`), `false` at the start.
    */
   const navigateAxis = (isVerticalAxis: boolean, isForward: boolean) => {
-    const { scrollOffset, viewportSize, currentIndex, currentEndIndex, currentColIndex, currentEndColIndex } = scrollDetails.value;
-    const { items, columnCount = 0 } = props.value;
-    const isColumnAxis = !isVerticalAxis && columnCount > 0;
+    const metrics = getAxisMetrics(isVerticalAxis);
     const snapAlignment = getSnapAlignment();
-    const maxIndex = (isColumnAxis ? columnCount : items.length) - 1;
-    const visibleStartIndex = isVerticalAxis ? currentIndex : currentColIndex;
-    const visibleEndIndex = isVerticalAxis ? currentEndIndex : currentEndColIndex;
 
     if (snapAlignment === 'center') {
       const centerIndex = getCenterIndex(isVerticalAxis);
       const target = isForward
-        ? Math.min(maxIndex, centerIndex + 1)
+        ? Math.min(metrics.maxIndex, centerIndex + 1)
         : Math.max(0, centerIndex - 1);
       scrollToAxisIndex(target, isVerticalAxis, { align: 'center' });
       return;
@@ -350,8 +370,8 @@ export function useVirtualScrollKeyboard<T>({
     const align = snapAlignment ?? (isForwardMove ? 'end' : 'start');
     if (snapAlignment === (isForwardMove ? 'start' : 'end')) {
       const target = isForwardMove
-        ? Math.min(maxIndex, visibleStartIndex + 1)
-        : Math.max(0, visibleEndIndex - 1);
+        ? Math.min(metrics.maxIndex, metrics.current + 1)
+        : Math.max(0, metrics.currentEnd - 1);
       scrollToAxisIndex(target, isVerticalAxis, { align });
       return;
     }
@@ -361,36 +381,25 @@ export function useVirtualScrollKeyboard<T>({
     const stickyEnd = (vProps.stickyEnd || ZERO_POINT) as Point;
     const padStart = (vProps.scrollPaddingStart || ZERO_POINT) as Point;
     const padEnd = (vProps.scrollPaddingEnd || ZERO_POINT) as Point;
+    const axis = isVerticalAxis ? 'y' : 'x';
+    const viewportStart = metrics.offset + stickyStart[ axis ] + padStart[ axis ];
+    const viewportEnd = metrics.offset + metrics.viewport - stickyEnd[ axis ] - padEnd[ axis ];
 
     if (isForwardMove) {
-      const itemEnd = isVerticalAxis
-        ? getRowOffset(visibleEndIndex) + getRowHeight(visibleEndIndex)
-        : isColumnAxis
-          ? getColumnOffset(visibleEndIndex) + getColumnWidth(visibleEndIndex)
-          : getItemOffset(visibleEndIndex) + getItemSize(visibleEndIndex);
-      const viewportEnd = isVerticalAxis
-        ? scrollOffset.y + viewportSize.height - stickyEnd.y - padEnd.y
-        : scrollOffset.x + viewportSize.width - stickyEnd.x - padEnd.x;
+      const itemEnd = metrics.getOffsetAt(metrics.currentEnd) + metrics.getSizeAt(metrics.currentEnd);
       if (itemEnd > viewportEnd + 1) {
-        scrollToAxisIndex(visibleEndIndex, isVerticalAxis, { align });
-      } else if (visibleEndIndex < maxIndex) {
-        scrollToAxisIndex(visibleEndIndex + 1, isVerticalAxis, { align });
+        scrollToAxisIndex(metrics.currentEnd, isVerticalAxis, { align });
+      } else if (metrics.currentEnd < metrics.maxIndex) {
+        scrollToAxisIndex(metrics.currentEnd + 1, isVerticalAxis, { align });
       }
       return;
     }
 
-    const itemStart = isVerticalAxis
-      ? getRowOffset(visibleStartIndex)
-      : isColumnAxis
-        ? getColumnOffset(visibleStartIndex)
-        : getItemOffset(visibleStartIndex);
-    const viewportStart = isVerticalAxis
-      ? scrollOffset.y + stickyStart.y + padStart.y
-      : scrollOffset.x + stickyStart.x + padStart.x;
+    const itemStart = metrics.getOffsetAt(metrics.current);
     if (itemStart < viewportStart - 1) {
-      scrollToAxisIndex(visibleStartIndex, isVerticalAxis, { align });
-    } else if (visibleStartIndex > 0) {
-      scrollToAxisIndex(visibleStartIndex - 1, isVerticalAxis, { align });
+      scrollToAxisIndex(metrics.current, isVerticalAxis, { align });
+    } else if (metrics.current > 0) {
+      scrollToAxisIndex(metrics.current - 1, isVerticalAxis, { align });
     }
   };
 
@@ -402,32 +411,27 @@ export function useVirtualScrollKeyboard<T>({
    * @param isForward - `true` for `PageDown`, `false` for `PageUp`.
    */
   const getPageTargetIndex = (isVerticalAxis: boolean, isForward: boolean) => {
-    const { currentIndex, currentEndIndex, currentColIndex, currentEndColIndex } = scrollDetails.value;
-    const { items, columnCount = 0 } = props.value;
+    const metrics = getAxisMetrics(isVerticalAxis);
     const snapAlignment = getSnapAlignment();
-    const startIndex = isVerticalAxis ? currentIndex : currentColIndex;
-    const endIndex = isVerticalAxis ? currentEndIndex : currentEndColIndex;
-    const pageSize = Math.max(1, endIndex - startIndex);
-    const isColumnAxis = !isVerticalAxis && columnCount > 0;
-    const maxIndex = (isColumnAxis ? columnCount : items.length) - 1;
+    const pageSize = Math.max(1, metrics.currentEnd - metrics.current);
 
     if (isForward) {
       if (snapAlignment === 'center') {
-        return Math.min(maxIndex, getCenterIndex(isVerticalAxis) + pageSize);
+        return Math.min(metrics.maxIndex, getCenterIndex(isVerticalAxis) + pageSize);
       }
       return snapAlignment === 'end'
-        ? Math.min(maxIndex, endIndex + pageSize)
+        ? Math.min(metrics.maxIndex, metrics.currentEnd + pageSize)
         // One full page forward: the item after the current last visible one.
-        : Math.min(maxIndex, endIndex + 1);
+        : Math.min(metrics.maxIndex, metrics.currentEnd + 1);
     }
 
     if (snapAlignment === 'center') {
       return Math.max(0, getCenterIndex(isVerticalAxis) - pageSize);
     }
     return snapAlignment === 'start'
-      ? Math.max(0, startIndex - pageSize)
+      ? Math.max(0, metrics.current - pageSize)
       // One full page back: the item before the current first visible one.
-      : Math.max(0, startIndex - 1);
+      : Math.max(0, metrics.current - 1);
   };
 
   /**
@@ -439,7 +443,8 @@ export function useVirtualScrollKeyboard<T>({
     if (resolvedActivationMode.value === 'item' && handleItemKeyDown(event)) {
       return;
     }
-    if (!NAVIGATION_KEYS.has(event.key)) {
+    const action = classifyKey(event.key);
+    if (!action || action.kind === 'activate') {
       return;
     }
 
@@ -448,33 +453,25 @@ export function useVirtualScrollKeyboard<T>({
 
     const { direction } = props.value;
     const { totalSize, viewportSize, scrollOffset } = scrollDetails.value;
-    const { key } = event;
+    const { kind, vertical, forward } = action;
 
-    if (key === 'Home') {
+    if (kind === 'home' || kind === 'end') {
       const viewport = direction === 'horizontal'
         ? viewportSize.width
         : viewportSize.height;
-      const distance = Math.max(scrollOffset.x, scrollOffset.y);
-      scrollToIndex(0, 0, {
-        align: 'start',
-        behavior: distance > INSTANT_JUMP_VIEWPORTS * viewport
-          ? 'auto'
-          : 'smooth',
-      });
-      return;
-    }
-
-    if (key === 'End') {
-      const viewport = direction === 'horizontal'
-        ? viewportSize.width
-        : viewportSize.height;
-      const distance = Math.max(
-        totalSize.width - scrollOffset.x - viewportSize.width,
-        totalSize.height - scrollOffset.y - viewportSize.height,
-      );
+      const distance = kind === 'home'
+        ? Math.max(scrollOffset.x, scrollOffset.y)
+        : Math.max(
+          totalSize.width - scrollOffset.x - viewportSize.width,
+          totalSize.height - scrollOffset.y - viewportSize.height,
+        );
       const behavior = distance > INSTANT_JUMP_VIEWPORTS * viewport
         ? 'auto'
         : 'smooth';
+      if (kind === 'home') {
+        scrollToIndex(0, 0, { align: 'start', behavior });
+        return;
+      }
       // The loading slot is always rendered (hidden when idle): include its height
       // so the last item plus the slot fit in the viewport. The extra also extends
       // scrollToOffset's clamp, which otherwise caps at the virtual content end and
@@ -482,66 +479,50 @@ export function useVirtualScrollKeyboard<T>({
       const extra = getLoadingSlotSize
         ? getLoadingSlotSize()
         : 0;
-
-      if (direction === 'both') {
-        scrollToOffset(
-          totalSize.width - viewportSize.width,
-          totalSize.height - viewportSize.height + extra,
-          {
-            behavior,
-            ...(extra > 0
-              ? { endExtraY: extra }
-              : {}),
-          },
-        );
-      } else if (direction === 'horizontal') {
-        scrollToOffset(
-          totalSize.width - viewportSize.width + extra,
-          null,
-          {
-            behavior,
-            ...(extra > 0
-              ? { endExtraX: extra }
-              : {}),
-          },
-        );
-      } else {
-        scrollToOffset(
-          null,
-          totalSize.height - viewportSize.height + extra,
-          {
-            behavior,
-            ...(extra > 0
-              ? { endExtraY: extra }
-              : {}),
-          },
-        );
-      }
-      return;
-    }
-
-    const isPageKey = key === 'PageUp' || key === 'PageDown';
-    const isVerticalAxis = isPageKey
-      ? direction !== 'horizontal'
-      : key === 'ArrowUp' || key === 'ArrowDown';
-    // Arrows only navigate the axis the list actually scrolls on.
-    if (!isPageKey && (isVerticalAxis
-      ? direction === 'horizontal'
-      : direction === 'vertical')) {
-      return;
-    }
-    const isForward = key === 'ArrowDown' || key === 'ArrowRight' || key === 'PageDown';
-
-    if (isPageKey) {
-      scrollToAxisIndex(
-        getPageTargetIndex(isVerticalAxis, isForward),
-        isVerticalAxis,
-        { align: getSnapAlignment() ?? (isForward ? 'start' : 'end') },
+      const endExtraX = direction === 'horizontal'
+        ? extra
+        : 0;
+      const endExtraY = direction === 'horizontal'
+        ? 0
+        : extra;
+      scrollToOffset(
+        direction === 'vertical'
+          ? null
+          : totalSize.width - viewportSize.width + endExtraX,
+        direction === 'horizontal'
+          ? null
+          : totalSize.height - viewportSize.height + endExtraY,
+        {
+          behavior,
+          ...(endExtraX > 0
+            ? { endExtraX }
+            : {}),
+          ...(endExtraY > 0
+            ? { endExtraY }
+            : {}),
+        },
       );
       return;
     }
 
-    navigateAxis(isVerticalAxis, isForward);
+    const isPageKey = kind === 'page';
+    // Arrows only navigate the axis the list actually scrolls on.
+    if (!isPageKey && (vertical
+      ? direction === 'horizontal'
+      : direction === 'vertical')) {
+      return;
+    }
+
+    if (isPageKey) {
+      scrollToAxisIndex(
+        getPageTargetIndex(vertical, forward),
+        vertical,
+        { align: getSnapAlignment() ?? (forward ? 'start' : 'end') },
+      );
+      return;
+    }
+
+    navigateAxis(vertical, forward);
   };
 
   return {
