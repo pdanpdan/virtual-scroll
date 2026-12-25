@@ -9,10 +9,11 @@ import type {
 import type { VirtualScrollbarView } from '@pdanpdan/virtual-scroll-core/internal';
 import type { JSX } from '@solidjs/web';
 
-import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
-import { createVirtualScrollList, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
+import { createListController, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
 import { Dynamic } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onSettled } from 'solid-js';
+
+import { createSolidReactivity } from './reactivity';
 
 /** Props accepted by the Solid render-prop component. */
 export interface VirtualScrollComponentProps<T = unknown> extends VirtualScrollListProps<T> {
@@ -102,7 +103,7 @@ export function VirtualScroll<T = unknown>(props: VirtualScrollComponentProps<T>
     return next as unknown as VirtualScrollListProps<T>;
   };
 
-  const controller = createVirtualScrollList<T>({
+  const controller = createListController<T>({
     props: engineProps(),
     ...(props.extensions
       ? { extensions: props.extensions }
@@ -111,7 +112,7 @@ export function VirtualScroll<T = unknown>(props: VirtualScrollComponentProps<T>
     onVisibleRangeChange: (range) => props.onVisibleRangeChange?.(range),
     onLoad: (direction, details) => props.onLoad?.(direction, details),
     onItemActivate: (index, item) => props.onItemActivate?.(index, item),
-  });
+  }, createSolidReactivity());
 
   const [ snapshot, setSnapshot ] = createSignal(controller.getSnapshot(), { equals: false });
 
@@ -127,7 +128,7 @@ export function VirtualScroll<T = unknown>(props: VirtualScrollComponentProps<T>
   });
 
   const initial = controller.getSnapshot();
-  const reactor = new DefaultReactivity();
+  const reactor = createSolidReactivity();
   const scrollbars = new VirtualScrollListScrollbars({
     direction: props.direction ?? 'vertical',
     virtualScrollbar: props.virtualScrollbar,

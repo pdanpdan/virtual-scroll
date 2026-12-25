@@ -5,8 +5,10 @@ import type {
   VirtualScrollSnapshot,
 } from '@pdanpdan/virtual-scroll-core';
 
-import { createVirtualScroll, DefaultReactivity, useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
-import { tick } from 'svelte';
+import { useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
+import { createEngine } from '@pdanpdan/virtual-scroll-core/engine-core';
+
+import { createSvelteReactivity } from './reactivity';
 
 export interface CreateVirtualScrollStoreOptions<T = unknown> {
   /** A plain props object or a getter (read inside a reactive statement). */
@@ -42,19 +44,11 @@ export function createVirtualScrollStore<T = unknown>(
     ? (options.props as () => VirtualScrollProps<T>)()
     : options.props as VirtualScrollProps<T>);
 
-  const reactivity = new DefaultReactivity();
-  reactivity.nextTick = async <V = void>(callback?: () => V): Promise<V> => {
-    await tick();
-    return (callback
-      ? callback()
-      : undefined) as V;
-  };
-
-  const engine = createVirtualScroll<T>(resolve(), [
+  const engine = createEngine<T>(resolve(), [
     useRtlExtension<T>(),
     useCoordinateScalingExtension<T>(),
     ...(options.extensions ?? []).filter((extension) => extension.name !== 'rtl' && extension.name !== 'coordinate-scaling'),
-  ], { reactivity });
+  ], createSvelteReactivity());
 
   return {
     subscribe: (run) => {

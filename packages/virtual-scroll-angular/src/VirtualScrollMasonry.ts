@@ -1,5 +1,9 @@
 import type { AfterViewChecked, AfterViewInit, OnChanges, OnDestroy } from '@angular/core';
-import type { MasonryScrollDetails, VirtualScrollMasonryComponentProps } from '@pdanpdan/virtual-scroll-core';
+import type {
+  MasonryScrollDetails,
+  ReactivityInstance,
+  VirtualScrollMasonryComponentProps,
+} from '@pdanpdan/virtual-scroll-core';
 import type { VirtualScrollMasonryController } from '@pdanpdan/virtual-scroll-core/internal';
 
 import { NgTemplateOutlet } from '@angular/common';
@@ -19,8 +23,9 @@ import {
   TemplateRef,
   ViewChild,
 } from '@angular/core';
-import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
-import { createVirtualScrollMasonryComponent, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
+import { createMasonryController, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
+
+import { createAngularReactivity } from './reactivity';
 
 let nextMasonryId = 0;
 
@@ -117,7 +122,7 @@ export class VirtualScrollMasonryComponent<T = unknown> implements AfterViewInit
 
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly reactor = new DefaultReactivity();
+  private readonly reactor: ReactivityInstance;
 
   readonly controller: VirtualScrollMasonryController<T>;
 
@@ -128,21 +133,16 @@ export class VirtualScrollMasonryComponent<T = unknown> implements AfterViewInit
 
   constructor() {
     const injector = inject(Injector);
-    this.reactor.nextTick = <V = void>(callback?: () => V): Promise<V> => {
-      const { promise, resolve } = Promise.withResolvers<V>();
-      afterNextRender(() => resolve(callback?.() as V), { injector });
-      return promise;
-    };
+    this.reactor = createAngularReactivity(injector);
     ensureVirtualScrollTableStyles();
-    this.controller = createVirtualScrollMasonryComponent<T>({
+    this.controller = createMasonryController<T>({
       props: {
         items: [],
         itemHeight: () => 0,
       },
       containerId: this.containerId,
-      reactivity: this.reactor,
       onScroll: (details) => this.scroll.emit(details),
-    });
+    }, this.reactor);
     this.snapshot = signal(this.controller.getSnapshot());
     this.unsubscribe = this.controller.subscribe(() => this.snapshot.set(this.controller.getSnapshot()));
     afterNextRender(() => {

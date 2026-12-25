@@ -5,8 +5,10 @@
   } from '@pdanpdan/virtual-scroll-core/internal';
   import type { VirtualScrollMasonrySvelteProps } from './types';
 
-  import { createVirtualScrollMasonryComponent, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
+  import { createMasonryController, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
   import { onMount, untrack } from 'svelte';
+
+  import { createSvelteReactivity } from './reactivity';
 
   let {
     props,
@@ -19,10 +21,11 @@
 
   ensureVirtualScrollTableStyles();
 
-  const controller: VirtualScrollMasonryController<T> = untrack(() => createVirtualScrollMasonryComponent<T>({
+  const controllerReactor = createSvelteReactivity();
+  const controller: VirtualScrollMasonryController<T> = untrack(() => createMasonryController<T>({
     props,
     onScroll: (details) => onScroll?.(details),
-  }));
+  }, controllerReactor));
 
   let snapshot = $state.raw<VirtualScrollMasonrySnapshot<T>>(controller.getSnapshot());
 

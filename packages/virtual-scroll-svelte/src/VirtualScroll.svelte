@@ -2,9 +2,10 @@
   import type { VirtualScrollbarView } from '@pdanpdan/virtual-scroll-core/internal';
   import type { VirtualScrollSvelteProps } from './types';
 
-  import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
-  import { createVirtualScrollList, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
+  import { createListController, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
   import { onMount, untrack } from 'svelte';
+
+  import { createSvelteReactivity } from './reactivity';
 
   let {
     props,
@@ -23,7 +24,8 @@
     loading,
   }: VirtualScrollSvelteProps<T> = $props();
 
-  const controller = untrack(() => createVirtualScrollList<T>({
+  const controllerReactor = createSvelteReactivity();
+  const controller = untrack(() => createListController<T>({
     props,
     ...(extensions.length > 0
       ? { extensions }
@@ -32,7 +34,7 @@
     onVisibleRangeChange: (range) => onVisibleRangeChange?.(range),
     onItemActivate: (index, item) => onItemActivate?.(index, item),
     onLoad: (direction, details) => onLoad?.(direction, details),
-  }));
+  }, controllerReactor));
 
   let snapshot = $state.raw(controller.getSnapshot());
   const unsubscribe = controller.subscribe(() => {
@@ -40,7 +42,7 @@
   });
 
   /** The overlay scrollbars stay a view over the current snapshot. */
-  const reactor = new DefaultReactivity();
+  const reactor = createSvelteReactivity();
   const scrollbars = new VirtualScrollListScrollbars({
     direction: 'vertical',
     virtualScrollbar: undefined,

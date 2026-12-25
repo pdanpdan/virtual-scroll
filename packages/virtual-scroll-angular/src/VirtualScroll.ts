@@ -3,6 +3,7 @@ import type {
   ColumnRange,
   ItemSlotProps,
   LoadDetails,
+  ReactivityInstance,
   RenderedItem,
   ScrollDetails,
   VirtualScrollComponentProps,
@@ -17,14 +18,17 @@ import {
   ContentChild,
   ElementRef,
   EventEmitter,
+  inject,
+  Injector,
   Input,
   Output,
   signal,
   TemplateRef,
   ViewChild,
 } from '@angular/core';
-import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
-import { createVirtualScrollList, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
+import { createListController, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
+
+import { createAngularReactivity } from './reactivity';
 
 let nextId = 0;
 
@@ -221,7 +225,8 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
   readonly snapshot;
 
   private readonly scrollbars: VirtualScrollListScrollbars;
-  private readonly reactor = new DefaultReactivity();
+  private readonly controllerReactor: ReactivityInstance;
+  private readonly reactor: ReactivityInstance;
 
   private _controller: VirtualScrollListController<T>;
   private unsubscribe?: () => void;
@@ -229,9 +234,11 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
 
   constructor() {
     ensureVirtualScrollbarStyles();
+    const injector = inject(Injector);
+    this.controllerReactor = createAngularReactivity(injector);
+    this.reactor = createAngularReactivity();
     this._controller = this.createController({ items: [] }, []);
     this.snapshot = signal(this._controller.getSnapshot());
-    this.unsubscribe = this._controller.subscribe(() => this.snapshot.set(this._controller.getSnapshot()));
     this.scrollbars = new VirtualScrollListScrollbars({
       direction: 'vertical',
       virtualScrollbar: undefined,
@@ -249,6 +256,11 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
       },
       scrollToOffset: () => {},
     }, this.reactor);
+    this.unsubscribe = this._controller.subscribe(() => {
+      this.snapshot.set(this._controller.getSnapshot());
+      this.syncScrollbars();
+    });
+    this.syncScrollbars();
   }
 
   ngOnInit(): void {
@@ -258,8 +270,12 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
         (this.props ?? { items: [] }) as VirtualScrollComponentProps<T>,
         this.extensions,
       );
-      this.unsubscribe = this._controller.subscribe(() => this.snapshot.set(this._controller.getSnapshot()));
+      this.unsubscribe = this._controller.subscribe(() => {
+        this.snapshot.set(this._controller.getSnapshot());
+        this.syncScrollbars();
+      });
       this.snapshot.set(this._controller.getSnapshot());
+      this.syncScrollbars();
     }
   }
 
@@ -267,7 +283,7 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
     props: VirtualScrollComponentProps<T>,
     extensions: VirtualScrollExtension<T>[],
   ): VirtualScrollListController<T> {
-    return createVirtualScrollList<T>({
+    return createListController<T>({
       props,
       containerId: this.containerId,
       ...(extensions.length > 0
@@ -277,10 +293,18 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
       onVisibleRangeChange: (range) => this.visibleRangeChange.emit(range),
       onLoad: (direction, details) => this.load.emit({ direction, details }),
       onItemActivate: (index, item) => this.itemActivate.emit({ index, item }),
-    });
+    }, this.controllerReactor);
   }
 
   get scrollbarView() {
+    return {
+      show: this.scrollbars.show,
+      vertical: this.scrollbars.vertical,
+      horizontal: this.scrollbars.horizontal,
+    };
+  }
+
+  private syncScrollbars(): void {
     const snapshot = this.snapshot();
     this.scrollbars.update({
       direction: this.props?.direction ?? 'vertical',
@@ -296,11 +320,6 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
       scrollDetails: snapshot.scrollDetails,
       scrollToOffset: this.controller.scrollToOffset,
     });
-    return {
-      show: this.scrollbars.show,
-      vertical: this.scrollbars.vertical,
-      horizontal: this.scrollbars.horizontal,
-    };
   }
 
   rootClass(): string {

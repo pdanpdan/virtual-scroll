@@ -6,8 +6,10 @@
   } from '@pdanpdan/virtual-scroll-core/internal';
   import type { VirtualScrollTableSvelteProps } from './types';
 
-  import { createVirtualScrollTable, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
+  import { createTableController, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
   import { onMount, untrack } from 'svelte';
+
+  import { createSvelteReactivity } from './reactivity';
 
   let {
     props,
@@ -26,13 +28,14 @@
 
   ensureVirtualScrollTableStyles();
 
-  const controller: VirtualScrollTableController<T> = untrack(() => createVirtualScrollTable<T>({
+  const controllerReactor = createSvelteReactivity();
+  const controller: VirtualScrollTableController<T> = untrack(() => createTableController<T>({
     props,
     onScroll: (details) => onScroll?.(details),
     onVisibleRangeChange: (range) => onVisibleRangeChange?.(range),
     onLoad: (direction, details) => onLoad?.(direction, details),
     onItemActivate: (index, item) => onItemActivate?.(index, item),
-  }));
+  }, controllerReactor));
 
   let snapshot = $state.raw<VirtualScrollTableSnapshot<T>>(controller.getSnapshot());
   let direction = $derived(props.direction ?? 'vertical');

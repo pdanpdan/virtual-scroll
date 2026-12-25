@@ -7,7 +7,10 @@ import type {
 } from '@pdanpdan/virtual-scroll-core';
 
 import { afterNextRender, DestroyRef, inject, Injector, signal } from '@angular/core';
-import { createVirtualScroll, DefaultReactivity, useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
+import { useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
+import { createEngine } from '@pdanpdan/virtual-scroll-core/engine-core';
+
+import { createAngularReactivity } from './reactivity';
 
 export interface AngularVirtualScrollOptions<T = unknown> {
   /** A plain props object or a getter. */
@@ -45,21 +48,14 @@ export function createVirtualScrollStore<T = unknown>(
     ? (options.props as () => VirtualScrollProps<T>)()
     : options.props as VirtualScrollProps<T>);
 
-  const reactivity = new DefaultReactivity();
   const injector = options.injector;
-  if (injector) {
-    reactivity.nextTick = <V = void>(callback?: () => V): Promise<V> => {
-      const { promise, resolve } = Promise.withResolvers<V>();
-      afterNextRender(() => resolve(callback?.() as V), { injector });
-      return promise;
-    };
-  }
+  const reactivity = createAngularReactivity(injector);
 
-  const engine = createVirtualScroll<T>(resolve(), [
+  const engine = createEngine<T>(resolve(), [
     useRtlExtension<T>(),
     useCoordinateScalingExtension<T>(),
     ...(options.extensions ?? []).filter((extension) => extension.name !== 'rtl' && extension.name !== 'coordinate-scaling'),
-  ], { reactivity });
+  ], reactivity);
   const state = signal(engine.getSnapshot());
   const unsubscribe = engine.subscribe(() => state.set(engine.getSnapshot()));
 

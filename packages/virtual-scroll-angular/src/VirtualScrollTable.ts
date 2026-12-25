@@ -1,6 +1,7 @@
 import type { AfterViewChecked, AfterViewInit, OnChanges, OnDestroy } from '@angular/core';
 import type {
   LoadDetails,
+  ReactivityInstance,
   ScrollDetails,
   VirtualScrollTableComponentProps,
 } from '@pdanpdan/virtual-scroll-core';
@@ -25,8 +26,9 @@ import {
   TemplateRef,
   ViewChild,
 } from '@angular/core';
-import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
-import { createVirtualScrollTable, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
+import { createTableController, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
+
+import { createAngularReactivity } from './reactivity';
 
 let nextTableId = 0;
 
@@ -283,7 +285,7 @@ export class VirtualScrollTableComponent<T = unknown> implements AfterViewInit, 
 
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly reactor = new DefaultReactivity();
+  private readonly reactor: ReactivityInstance;
 
   readonly controller: VirtualScrollTableController<T>;
 
@@ -294,21 +296,16 @@ export class VirtualScrollTableComponent<T = unknown> implements AfterViewInit, 
 
   constructor() {
     const injector = inject(Injector);
-    this.reactor.nextTick = <V = void>(callback?: () => V): Promise<V> => {
-      const { promise, resolve } = Promise.withResolvers<V>();
-      afterNextRender(() => resolve(callback?.() as V), { injector });
-      return promise;
-    };
+    this.reactor = createAngularReactivity(injector);
     ensureVirtualScrollTableStyles();
-    this.controller = createVirtualScrollTable<T>({
+    this.controller = createTableController<T>({
       props: { items: [] },
       containerId: this.containerId,
-      reactivity: this.reactor,
       onScroll: (details) => this.scroll.emit(details),
       onVisibleRangeChange: (range) => this.visibleRangeChange.emit(range),
       onLoad: (direction, details) => this.load.emit({ direction, details }),
       onItemActivate: (index, item) => this.itemActivate.emit({ index, item }),
-    });
+    }, this.reactor);
     this.snapshot = signal(this.controller.getSnapshot());
     this.unsubscribe = this.controller.subscribe(() => this.snapshot.set(this.controller.getSnapshot()));
     afterNextRender(() => {

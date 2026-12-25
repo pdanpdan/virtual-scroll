@@ -7,9 +7,11 @@ import type {
 import type { VirtualScrollTableScrollbar, VirtualScrollTableSnapshot } from '@pdanpdan/virtual-scroll-core/internal';
 import type { JSX } from '@solidjs/web';
 
-import { createVirtualScrollTable, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
+import { createTableController, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
 import { Dynamic } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onSettled } from 'solid-js';
+
+import { createSolidReactivity } from './reactivity';
 
 /** Props accepted by the Solid table component. */
 export interface VirtualScrollTableProps<T = unknown> extends VirtualScrollTableComponentProps<T> {
@@ -95,13 +97,14 @@ export function VirtualScrollTable<T = unknown>(props: VirtualScrollTableProps<T
   };
 
   ensureVirtualScrollTableStyles();
-  const controller = createVirtualScrollTable<T>({
+  const reactor = createSolidReactivity();
+  const controller = createTableController<T>({
     props: engineProps(),
     onScroll: (details) => props.onScroll?.(details),
     onVisibleRangeChange: (range) => props.onVisibleRangeChange?.(range),
     onLoad: (direction, details) => props.onLoad?.(direction, details),
     onItemActivate: (index, item) => props.onItemActivate?.(index, item),
-  });
+  }, reactor);
 
   const [ snapshot, setSnapshot ] = createSignal<VirtualScrollTableSnapshot<T>>(controller.getSnapshot());
 

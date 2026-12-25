@@ -2,8 +2,10 @@ import type { MasonryScrollDetails, VirtualScrollMasonryComponentProps } from '@
 import type { VirtualScrollMasonryScrollbar, VirtualScrollMasonrySnapshot } from '@pdanpdan/virtual-scroll-core/internal';
 import type { JSX } from '@solidjs/web';
 
-import { createVirtualScrollMasonryComponent, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
+import { createMasonryController, ensureVirtualScrollTableStyles } from '@pdanpdan/virtual-scroll-core/internal';
 import { createEffect, createSignal, For, onSettled } from 'solid-js';
+
+import { createSolidReactivity } from './reactivity';
 
 /** Slot values passed to `renderItem`. */
 export interface VirtualScrollMasonryItemSlot<T = unknown> {
@@ -57,10 +59,11 @@ export function VirtualScrollMasonry<T = unknown>(props: VirtualScrollMasonryPro
   };
 
   ensureVirtualScrollTableStyles();
-  const controller = createVirtualScrollMasonryComponent<T>({
+  const reactor = createSolidReactivity();
+  const controller = createMasonryController<T>({
     props: engineProps(),
     onScroll: (details) => props.onScroll?.(details),
-  });
+  }, reactor);
 
   const [ snapshot, setSnapshot ] = createSignal<VirtualScrollMasonrySnapshot<T>>(controller.getSnapshot());
 

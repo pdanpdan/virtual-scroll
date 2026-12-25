@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { VirtualScrollbarSvelteProps } from './types';
 
-  import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
   import { ensureVirtualScrollbarStyles, VirtualScrollbarViewModel } from '@pdanpdan/virtual-scroll-core/internal';
   import { onMount, untrack } from 'svelte';
+
+  import { createSvelteReactivity } from './reactivity';
 
   let {
     axis = 'vertical',
@@ -24,7 +25,7 @@
       .join(';');
   }
 
-  const reactor = new DefaultReactivity();
+  const reactor = createSvelteReactivity();
   const model = untrack(() => new VirtualScrollbarViewModel({
     axis,
     totalSize,

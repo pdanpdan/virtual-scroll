@@ -5,8 +5,11 @@ import type {
   VirtualScrollSnapshot,
 } from '@pdanpdan/virtual-scroll-core';
 
-import { createVirtualScroll as createEngine, useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
+import { useCoordinateScalingExtension, useRtlExtension } from '@pdanpdan/virtual-scroll-core';
+import { createEngine } from '@pdanpdan/virtual-scroll-core/engine-core';
 import { createEffect, createSignal, onSettled } from 'solid-js';
+
+import { createSolidReactivity } from './reactivity';
 
 /** Live snapshot plus the engine that produced it. */
 export interface SolidVirtualScroll<T = unknown> {
@@ -30,7 +33,7 @@ export function createVirtualScroll<T = unknown>(
     useRtlExtension<T>(),
     useCoordinateScalingExtension<T>(),
     ...extensions.filter((extension) => extension.name !== 'rtl' && extension.name !== 'coordinate-scaling'),
-  ]);
+  ], createSolidReactivity());
   const [ snapshot, setSnapshot ] = createSignal(engine.getSnapshot(), { equals: false });
 
   createEffect(() => props(), (next) => {
