@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.1.0](https://github.com/pdanpdan/virtual-scroll/compare/v3.0.0...v3.1.0) (2026-12-25)
+
+### Features
+
+* **adapters:** native reactivity for Solid, Svelte and Angular ([3bbfa42](https://github.com/pdanpdan/virtual-scroll/commit/3bbfa42faa28aa6f94bbd03acd4133b49c845b5b))
+* **list:** add minimal single-axis list engine and Vue ./list entry ([53d5d11](https://github.com/pdanpdan/virtual-scroll/commit/53d5d114f8643a17fad7e335b9d2068aa180e66d))
+
+### Performance Improvements
+
+* **core:** compact engine, logic, sizing and fenwick internals ([049cdac](https://github.com/pdanpdan/virtual-scroll/commit/049cdac7903f1fe7caf0373ff94b3c062c66201b))
+* **core:** shrink keyboard and scrollbar controllers ([7be91e5](https://github.com/pdanpdan/virtual-scroll/commit/7be91e56c36812cda9b1b270129e820ee33ddef2))
+* **vue:** shrink components, share CSS and ARIA, prune lean entry ([4162ac4](https://github.com/pdanpdan/virtual-scroll/commit/4162ac41a6879ae98ff0bda6ed274b949981459e))
+
 All notable changes to the library packages are documented in this file.
 
 ## [3.0.0](https://github.com/pdanpdan/virtual-scroll/compare/v2.5.0...v3.0.0) (2026-12-24)
