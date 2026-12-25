@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.1](https://github.com/pdanpdan/virtual-scroll/compare/v3.1.0...v3.1.1) (2026-12-25)
+
+### Bug Fixes
+
+* **vue:** restore sticky item positioning after CSS extraction ([9b4f5eb](https://github.com/pdanpdan/virtual-scroll/commit/9b4f5eb37dbcc30fbd3e72f95aa421e0e271694b))
+
 ## [3.1.0](https://github.com/pdanpdan/virtual-scroll/compare/v3.0.0...v3.1.0) (2026-12-25)
 
 ### Features

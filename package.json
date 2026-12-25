@@ -1,7 +1,7 @@
 {
   "name": "virtual-scroll-workspace",
   "type": "module",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "description": "Workspace for virtual scroll components",
