@@ -33,7 +33,7 @@ const photos = computed(() => Array.from(
 
     return {
       id,
-      thumb: `https://loremflickr.com/400/400?lock=${ id + 1 }`,
+      thumb: `https://picsum.photos/seed/vs-gallery-${ id + 1 }/400/400`,
       author: `Photographer ${ id }`,
     } as Photo;
   }),
@@ -177,7 +177,7 @@ const rows = computed(() => {
   return Array.from({ length: rowCount }, (_, r) =>
     Array.from({ length: columns }, (_, c) => ({
       id: r * columns + c,
-      thumb: `https://picsum.photos/seed/${r * columns + c}/400`,
+      thumb: `https://picsum.photos/seed/vs-gallery-${r * columns + c + 1}/400/400`,
       author: `Photographer ${r * columns + c}`,
     })),
   );
