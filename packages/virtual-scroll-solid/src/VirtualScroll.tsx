@@ -9,6 +9,7 @@ import type {
 import type { VirtualScrollbarView } from '@pdanpdan/virtual-scroll-core/internal';
 import type { JSX } from '@solidjs/web';
 
+import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
 import { createVirtualScrollList, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
 import { Dynamic } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onSettled } from 'solid-js';
@@ -126,6 +127,7 @@ export function VirtualScroll<T = unknown>(props: VirtualScrollComponentProps<T>
   });
 
   const initial = controller.getSnapshot();
+  const reactor = new DefaultReactivity();
   const scrollbars = new VirtualScrollListScrollbars({
     direction: props.direction ?? 'vertical',
     virtualScrollbar: props.virtualScrollbar,
@@ -139,7 +141,7 @@ export function VirtualScroll<T = unknown>(props: VirtualScrollComponentProps<T>
     containerId: controller.containerId,
     scrollDetails: initial.scrollDetails,
     scrollToOffset: controller.scrollToOffset,
-  });
+  }, reactor);
   const scrollbarState = createMemo(() => {
     const state = snapshot();
     scrollbars.update({

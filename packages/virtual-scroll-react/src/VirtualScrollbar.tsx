@@ -1,6 +1,7 @@
 import type { VirtualScrollbarProps } from '@pdanpdan/virtual-scroll-core';
 import type { CSSProperties } from 'react';
 
+import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
 import { ensureVirtualScrollbarStyles, VirtualScrollbarViewModel } from '@pdanpdan/virtual-scroll-core/internal';
 import { useEffect, useRef } from 'react';
 
@@ -34,8 +35,10 @@ function inputOf(props: VirtualScrollbarComponentProps) {
 export function VirtualScrollbar(props: VirtualScrollbarComponentProps) {
   ensureVirtualScrollbarStyles();
   const model = useRef<VirtualScrollbarViewModel | null>(null);
+  const reactor = useRef<DefaultReactivity | null>(null);
   if (!model.current) {
-    model.current = new VirtualScrollbarViewModel(inputOf(props));
+    reactor.current = new DefaultReactivity();
+    model.current = new VirtualScrollbarViewModel(inputOf(props), reactor.current);
   }
   model.current.update(inputOf(props));
   const view = model.current.view;

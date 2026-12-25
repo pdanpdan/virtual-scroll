@@ -6,9 +6,10 @@
  * instance, so it survives the re-render that follows each scroll update.
  */
 
+import type { ReactivityInstance, Ref } from './reactivity-ambient';
 import type { UseVirtualScrollbarProps } from './scrollbar';
 
-import { computed, ref } from './reactivity-ambient';
+import { computed, ref, withReactivity } from './reactivity-ambient';
 import { useVirtualScrollbar } from './scrollbar';
 import { scrollbarOffsetToVirtual } from './utils/virtual-scroll-logic';
 
@@ -28,18 +29,30 @@ export interface VirtualScrollbarView {
 
 /** One scrollbar's state and geometry, reusable across frameworks. */
 export class VirtualScrollbarViewModel {
-  private readonly input = ref<UseVirtualScrollbarProps>({
-    axis: 'vertical',
-    totalSize: 0,
-    position: 0,
-    viewportSize: 0,
-    /* v8 ignore next -- replaced by the constructor before the first view */
-    scrollToOffset: () => {},
-  });
+  private readonly input: Ref<UseVirtualScrollbarProps>;
+  private readonly state: ReturnType<typeof useVirtualScrollbar>;
 
-  private readonly state = useVirtualScrollbar(computed(() => this.input.value));
-
-  constructor(input: UseVirtualScrollbarProps) {
+  constructor(input: UseVirtualScrollbarProps, reactivity?: ReactivityInstance) {
+    let inputRef!: Ref<UseVirtualScrollbarProps>;
+    let state!: ReturnType<typeof useVirtualScrollbar>;
+    const init = () => {
+      inputRef = ref<UseVirtualScrollbarProps>({
+        axis: 'vertical',
+        totalSize: 0,
+        position: 0,
+        viewportSize: 0,
+        /* v8 ignore next -- replaced by the constructor before the first view */
+        scrollToOffset: () => {},
+      });
+      state = useVirtualScrollbar(computed(() => inputRef.value));
+    };
+    if (reactivity) {
+      withReactivity(reactivity, init);
+    } else {
+      init();
+    }
+    this.input = inputRef;
+    this.state = state;
     this.input.value = input;
   }
 
@@ -102,10 +115,10 @@ export class VirtualScrollListScrollbars {
   private readonly verticalModel: VirtualScrollbarViewModel;
   private readonly horizontalModel: VirtualScrollbarViewModel;
 
-  constructor(params: VirtualScrollListScrollbarParams) {
+  constructor(params: VirtualScrollListScrollbarParams, reactivity?: ReactivityInstance) {
     this.params = params;
-    this.verticalModel = new VirtualScrollbarViewModel(this.input('vertical'));
-    this.horizontalModel = new VirtualScrollbarViewModel(this.input('horizontal'));
+    this.verticalModel = new VirtualScrollbarViewModel(this.input('vertical'), reactivity);
+    this.horizontalModel = new VirtualScrollbarViewModel(this.input('horizontal'), reactivity);
   }
 
   update(params: VirtualScrollListScrollbarParams): void {

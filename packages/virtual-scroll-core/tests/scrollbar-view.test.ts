@@ -85,6 +85,17 @@ describe('virtualScrollbarViewModel', () => {
     expect(horizontal.trackAttrs[ 'aria-orientation' ]).toBe('horizontal');
   }));
 
+  it('initializes under an explicit reactivity instance', () => {
+    const model = new VirtualScrollbarViewModel({
+      axis: 'vertical',
+      totalSize: 1000,
+      position: 0,
+      viewportSize: 100,
+      scrollToOffset: vi.fn(),
+    }, new DefaultReactivity());
+    expect(model.view.trackAttrs[ 'aria-valuenow' ]).toBe(0);
+  });
+
   it('scrolls from the track and drags the thumb', () => withAmbient(() => {
     const scrollToOffset = vi.fn();
     const model = new VirtualScrollbarViewModel({

@@ -1,6 +1,7 @@
 import type { VirtualScrollbarProps } from '@pdanpdan/virtual-scroll-core';
 import type { JSX } from '@solidjs/web';
 
+import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
 import { ensureVirtualScrollbarStyles, VirtualScrollbarViewModel } from '@pdanpdan/virtual-scroll-core/internal';
 import { createEffect, createSignal, onSettled } from 'solid-js';
 
@@ -25,7 +26,8 @@ function inputOf(props: VirtualScrollbarComponentProps) {
 
 /** One-axis scrollbar for Solid. */
 export function VirtualScrollbar(props: VirtualScrollbarComponentProps) {
-  const model = new VirtualScrollbarViewModel(inputOf(props));
+  const reactor = new DefaultReactivity();
+  const model = new VirtualScrollbarViewModel(inputOf(props), reactor);
   const [ view, setView ] = createSignal(model.view);
 
   createEffect(() => inputOf(props), (input) => {

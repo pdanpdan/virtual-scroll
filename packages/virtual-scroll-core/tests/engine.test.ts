@@ -110,7 +110,8 @@ describe('createVirtualScroll', () => {
 
   it('falls back to a no-op subscription when the host has none', () => {
     const reactivity = new DefaultReactivity();
-    delete (reactivity as { subscribe?: (listener: () => void) => () => void; }).subscribe;
+    // Simulate a host without `subscribe` (the method lives on the prototype).
+    Object.defineProperty(reactivity, 'subscribe', { value: undefined });
     const engine = createVirtualScroll({ items, itemSize: 50 }, [], { reactivity });
     const unsubscribe = engine.subscribe(() => {});
     expect(typeof unsubscribe).toBe('function');

@@ -15,6 +15,7 @@ import type {
   VirtualScrollProps,
 } from './types';
 
+import { attachEngineStore } from './engine-store';
 import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch, withReactivity } from './reactivity-ambient';
 import { useVirtualScrollSizes } from './sizes';
 import {
@@ -22,18 +23,21 @@ import {
   DEFAULT_COLUMN_WIDTH,
   DEFAULT_ITEM_SIZE,
 } from './types';
+import {
+  calcAxisSize,
+  calcColumnRange,
+  calcIndexAt,
+  calcItemPos,
+  calcOffsetAt,
+  calcRange,
+  calcRangeSize,
+  calcScrollTarget,
+  calcTotalSize,
+} from './utils/logic-core';
 import { getPaddingX, getPaddingY, isElement, isScrollableElement, isScrollToIndexOptions, isWindowLike, scrollTo } from './utils/scroll';
 import {
-  calculateColumnRange,
-  calculateIndexAt,
-  calculateItemPosition,
-  calculateOffsetAt,
-  calculateRange,
-  calculateRangeSize,
   calculateRenderedSize,
-  calculateScrollTarget,
   calculateSSROffsets,
-  calculateTotalSize,
   displayToVirtual,
   findItemIndex,
   virtualToDisplay,
@@ -152,15 +156,24 @@ export interface VirtualScrollSnapshot<T = unknown> {
 }
 
 /**
+ * The reactive core of the engine: everything {@link UseVirtualScrollReturn}
+ * exposes plus the prop-push entry point. Adapters that drive their own store
+ * (Vue) only need this surface; {@link attachEngineStore} adds snapshots,
+ * subscriptions and lifecycle control.
+ */
+export interface ReactiveVirtualScrollEngine<T = unknown> extends UseVirtualScrollReturn<T> {
+  /** Replaces the current props (shallow object comparison is the adapter's job). */
+  updateProps: (props: VirtualScrollProps<T>) => void;
+}
+
+/**
  * The framework-independent engine.
  *
  * Everything in {@link UseVirtualScrollReturn} is a ref-like value supplied by
  * the injected reactivity. The extra methods are the host-facing surface:
  * adapters push prop updates, subscribe to changes, and drive mount/unmount.
  */
-export interface VirtualScrollEngine<T = unknown> extends UseVirtualScrollReturn<T> {
-  /** Replaces the current props (shallow object comparison is the adapter's job). */
-  updateProps: (props: VirtualScrollProps<T>) => void;
+export interface VirtualScrollEngine<T = unknown> extends ReactiveVirtualScrollEngine<T> {
   /** Reads all state as plain values; repeated calls return the same object until a change. */
   getSnapshot: () => VirtualScrollSnapshot<T>;
   /** Calls `listener` after any tracked change. Returns an unsubscribe function. */
@@ -172,10 +185,27 @@ export interface VirtualScrollEngine<T = unknown> extends UseVirtualScrollReturn
 }
 
 /**
- * Creates a virtual scroll engine with an explicit reactivity provider.
+ * Creates a reactive virtual scroll engine without the store surface.
  *
  * Framework adapters import this entry so the built-in `DefaultReactivity`
- * (used only by `createVirtualScroll`) stays out of their bundles.
+ * (used only by `createVirtualScroll`) and the snapshot/subscription plumbing
+ * stay out of their bundles.
+ *
+ * @param initialProps - The initial configuration. Push later changes with
+ * `engine.updateProps`; the engine never reads framework state directly.
+ * @param extensions - Optional list of extensions (RTL, snapping, sticky, …).
+ * @param reactivity - The host reactivity instance to use.
+ */
+export function createReactiveEngine<T = unknown>(
+  initialProps: VirtualScrollProps<T>,
+  extensions: VirtualScrollExtension<T>[],
+  reactivity: ReactivityInstance,
+): ReactiveVirtualScrollEngine<T> {
+  return withReactivity(reactivity, () => buildEngine(initialProps, extensions, reactivity));
+}
+
+/**
+ * Creates a virtual scroll engine with an explicit reactivity provider.
  *
  * @param initialProps - The initial configuration. Push later changes with
  * `engine.updateProps`; the engine never reads framework state directly.
@@ -187,14 +217,14 @@ export function createEngine<T = unknown>(
   extensions: VirtualScrollExtension<T>[],
   reactivity: ReactivityInstance,
 ): VirtualScrollEngine<T> {
-  return withReactivity(reactivity, () => buildEngine(initialProps, extensions, reactivity));
+  return attachEngineStore(createReactiveEngine(initialProps, extensions, reactivity), reactivity);
 }
 
 function buildEngine<T>(
   initialProps: VirtualScrollProps<T>,
   extensions: VirtualScrollExtension<T>[],
   reactivity: ReactivityInstance,
-): VirtualScrollEngine<T> {
+): ReactiveVirtualScrollEngine<T> {
   const props = ref(initialProps) as Ref<VirtualScrollProps<T>>;
   /**
    * Captured host tick. Calls made after construction (scroll end, measurement
@@ -211,6 +241,16 @@ function buildEngine<T>(
    * ref is still being wired during hydration/mount.
    */
   const getContainer = () => props.value.container || props.value.hostRef || window;
+
+  /** Reads the scroll offsets of a window, document or element source. */
+  const readContainerScroll = (source: unknown): { x: number; y: number; } => (typeof window !== 'undefined' && (source === window || source === document))
+    ? { x: window.scrollX, y: window.scrollY }
+    : { x: (source as HTMLElement).scrollLeft, y: (source as HTMLElement).scrollTop };
+
+  /** Reads the visible viewport size of a window, document or element source. */
+  const readContainerViewport = (source: unknown): { w: number; h: number; } => (typeof window !== 'undefined' && (source === window || source === document))
+    ? { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }
+    : { w: (source as HTMLElement).clientWidth, h: (source as HTMLElement).clientHeight };
 
   /** Current horizontal display scroll position (DU). */
   const scrollX = ref(0);
@@ -325,33 +365,40 @@ function buildEngine<T>(
 
   // --- Computed Config ---
   /** Validated scroll direction. */
-  const direction = computed(() => DIRECTION_SET.has(props.value.direction as ScrollDirection)
-    ? props.value.direction as ScrollDirection
-    : 'vertical' as ScrollDirection);
+  const direction = computed(() => {
+    const d = props.value.direction as ScrollDirection;
+    return DIRECTION_SET.has(d)
+      ? d
+      : 'vertical' as ScrollDirection;
+  });
 
   /** Whether the items have dynamic height or width. */
-  const isDynamicItemSize = computed(() =>
-    props.value.itemSize === undefined || props.value.itemSize === null || props.value.itemSize === 0,
-  );
+  const isDynamicItemSize = computed(() => {
+    const size = props.value.itemSize;
+    return size === undefined || size === null || size === 0;
+  });
 
   /** Whether the columns have dynamic widths. */
-  const isDynamicColumnWidth = computed(() =>
-    props.value.columnWidth === undefined || props.value.columnWidth === null || props.value.columnWidth === 0,
-  );
+  const isDynamicColumnWidth = computed(() => {
+    const width = props.value.columnWidth;
+    return width === undefined || width === null || width === 0;
+  });
 
   /** Fixed pixel size of items if configured as a number. */
-  const fixedItemSize = computed(() =>
-    (typeof props.value.itemSize === 'number' && props.value.itemSize > 0)
-      ? props.value.itemSize
-      : null,
-  );
+  const fixedItemSize = computed(() => {
+    const size = props.value.itemSize;
+    return typeof size === 'number' && size > 0
+      ? size
+      : null;
+  });
 
   /** Fixed pixel width of columns if configured as a number. */
-  const fixedColumnWidth = computed(() =>
-    (typeof props.value.columnWidth === 'number' && props.value.columnWidth > 0)
-      ? props.value.columnWidth
-      : null,
-  );
+  const fixedColumnWidth = computed(() => {
+    const width = props.value.columnWidth;
+    return typeof width === 'number' && width > 0
+      ? width
+      : null;
+  });
 
   /** Fallback size for items before they are measured. */
   const defaultSize = computed(() => props.value.defaultItemSize || fixedItemSize.value || DEFAULT_ITEM_SIZE);
@@ -376,56 +423,66 @@ function buildEngine<T>(
     direction: direction.value,
   })));
 
-  const paddingStartX = computed(() => getPaddingX(props.value.scrollPaddingStart, props.value.direction));
-  const paddingEndX = computed(() => getPaddingX(props.value.scrollPaddingEnd, props.value.direction));
-  const paddingStartY = computed(() => getPaddingY(props.value.scrollPaddingStart, props.value.direction));
-  const paddingEndY = computed(() => getPaddingY(props.value.scrollPaddingEnd, props.value.direction));
+  /** Normalized item and column gaps (VU). */
+  const gap = computed(() => props.value.gap || 0);
+  const columnGap = computed(() => props.value.columnGap || 0);
 
-  const stickyStartX = computed(() => getPaddingX(props.value.stickyStart, props.value.direction));
-  const stickyEndX = computed(() => getPaddingX(props.value.stickyEnd, props.value.direction));
-  const stickyStartY = computed(() => getPaddingY(props.value.stickyStart, props.value.direction));
-  const stickyEndY = computed(() => getPaddingY(props.value.stickyEnd, props.value.direction));
-
-  const flowStartX = computed(() => getPaddingX(props.value.flowPaddingStart, props.value.direction));
-  const flowEndX = computed(() => getPaddingX(props.value.flowPaddingEnd, props.value.direction));
-  const flowStartY = computed(() => getPaddingY(props.value.flowPaddingStart, props.value.direction));
-  const flowEndY = computed(() => getPaddingY(props.value.flowPaddingEnd, props.value.direction));
+  /** Resolved paddings for every axis and padding slot (DU). */
+  const paddings = computed(() => {
+    const p = props.value;
+    const d = p.direction;
+    return {
+      psX: getPaddingX(p.scrollPaddingStart, d),
+      psY: getPaddingY(p.scrollPaddingStart, d),
+      peX: getPaddingX(p.scrollPaddingEnd, d),
+      peY: getPaddingY(p.scrollPaddingEnd, d),
+      fsX: getPaddingX(p.flowPaddingStart, d),
+      fsY: getPaddingY(p.flowPaddingStart, d),
+      feX: getPaddingX(p.flowPaddingEnd, d),
+      feY: getPaddingY(p.flowPaddingEnd, d),
+      ssX: getPaddingX(p.stickyStart, d),
+      ssY: getPaddingY(p.stickyStart, d),
+      seX: getPaddingX(p.stickyEnd, d),
+      seY: getPaddingY(p.stickyEnd, d),
+    };
+  });
 
   const usableWidth = computed(() => viewportWidth.value - (direction.value !== 'vertical'
-    ? (stickyStartX.value + stickyEndX.value)
+    ? (paddings.value.ssX + paddings.value.seX)
     : 0));
   const usableHeight = computed(() => viewportHeight.value - (direction.value !== 'horizontal'
-    ? (stickyStartY.value + stickyEndY.value)
+    ? (paddings.value.ssY + paddings.value.seY)
     : 0));
 
   const totalSize = computed(() => {
     // eslint-disable-next-line ts/no-unused-expressions
     treeUpdateFlag.value;
+    const p = props.value;
 
-    return calculateTotalSize({
-      direction: direction.value,
-      itemsLength: props.value.items.length,
-      columnCount: props.value.columnCount || 0,
-      fixedSize: fixedItemSize.value,
-      fixedWidth: fixedColumnWidth.value,
-      gap: props.value.gap || 0,
-      columnGap: props.value.columnGap || 0,
-      usableWidth: usableWidth.value,
-      usableHeight: usableHeight.value,
-      queryY: (idx) => itemSizesY.query(idx),
-      queryX: (idx) => itemSizesX.query(idx),
-      queryColumn: (idx) => columnSizes.query(idx),
-    });
+    return calcTotalSize(
+      direction.value,
+      p.items.length,
+      p.columnCount || 0,
+      fixedItemSize.value,
+      fixedColumnWidth.value,
+      gap.value,
+      columnGap.value,
+      usableWidth.value,
+      usableHeight.value,
+      itemSizesX,
+      itemSizesY,
+      columnSizes,
+    );
   });
 
   const isWindowContainer = computed(() => isWindowLike(props.value.container));
-  const virtualWidth = computed(() => totalSize.value.width + paddingStartX.value + paddingEndX.value);
-  const virtualHeight = computed(() => totalSize.value.height + paddingStartY.value + paddingEndY.value);
-  const totalWidth = computed(() => (flowStartX.value + stickyStartX.value + stickyEndX.value + flowEndX.value + virtualWidth.value));
-  const totalHeight = computed(() => (flowStartY.value + stickyStartY.value + stickyEndY.value + flowEndY.value + virtualHeight.value));
+  const virtualWidth = computed(() => totalSize.value.width + paddings.value.psX + paddings.value.peX);
+  const virtualHeight = computed(() => totalSize.value.height + paddings.value.psY + paddings.value.peY);
+  const totalWidth = computed(() => (paddings.value.fsX + paddings.value.ssX + paddings.value.seX + paddings.value.feX + virtualWidth.value));
+  const totalHeight = computed(() => (paddings.value.fsY + paddings.value.ssY + paddings.value.seY + paddings.value.feY + virtualHeight.value));
 
-  const componentOffsetX = computed(() => Math.max(0, hostOffset.x - (flowStartX.value + stickyStartX.value)));
-  const componentOffsetY = computed(() => Math.max(0, hostOffset.y - (flowStartY.value + stickyStartY.value)));
+  const componentOffsetX = computed(() => Math.max(0, hostOffset.x - (paddings.value.fsX + paddings.value.ssX)));
+  const componentOffsetY = computed(() => Math.max(0, hostOffset.y - (paddings.value.fsY + paddings.value.ssY)));
   const componentOffset: Point = {
     get x() { return componentOffsetX.value; },
     get y() { return componentOffsetY.value; },
@@ -440,17 +497,28 @@ function buildEngine<T>(
     if (direction.value === 'vertical') {
       return 0;
     }
-    const flowPaddingX = flowStartX.value + stickyStartX.value + paddingStartX.value;
-    return internalScrollX.value - flowPaddingX;
+    const pads = paddings.value;
+    return internalScrollX.value - (pads.fsX + pads.ssX + pads.psX);
   });
 
   const relativeScrollY = computed(() => {
     if (direction.value === 'horizontal') {
       return 0;
     }
-    const flowPaddingY = flowStartY.value + stickyStartY.value + paddingStartY.value;
-    return internalScrollY.value - flowPaddingY;
+    const pads = paddings.value;
+    return internalScrollY.value - (pads.fsY + pads.ssY + pads.psY);
   });
+
+  /** Horizontal start of the item flow in virtual units (VU). */
+  const itemsStartX = () => {
+    const pads = paddings.value;
+    return pads.fsX + pads.ssX + pads.psX;
+  };
+  /** Vertical start of the item flow in virtual units (VU). */
+  const itemsStartY = () => {
+    const pads = paddings.value;
+    return pads.fsY + pads.ssY + pads.psY;
+  };
 
   /**
    * Helper to get the row (or item) index at a specific vertical (or horizontal in horizontal mode) virtual offset (VU).
@@ -458,15 +526,11 @@ function buildEngine<T>(
    */
   const getRowIndexAt = (offset: number) => {
     const isHorizontal = direction.value === 'horizontal';
-    return calculateIndexAt(
+    return calcIndexAt(
       offset,
       fixedItemSize.value,
-      isHorizontal
-        ? (props.value.columnGap || 0)
-        : (props.value.gap || 0),
-      (off) => (isHorizontal
-        ? itemSizesX.findLowerBound(off)
-        : itemSizesY.findLowerBound(off)),
+      isHorizontal ? columnGap.value : gap.value,
+      isHorizontal ? itemSizesX : itemSizesY,
     );
   };
 
@@ -476,11 +540,11 @@ function buildEngine<T>(
    */
   const getColumnIndexAt = (offset: number) => {
     if (direction.value === 'both') {
-      return calculateIndexAt(
+      return calcIndexAt(
         offset,
         fixedColumnWidth.value,
-        props.value.columnGap || 0,
-        (off) => columnSizes.findLowerBound(off),
+        columnGap.value,
+        columnSizes,
       );
     }
     if (direction.value === 'horizontal') {
@@ -494,21 +558,22 @@ function buildEngine<T>(
    * @param index - The column index.
    */
   const getColumnWidth = (index: number) => {
+    const p = props.value;
     if (direction.value === 'both') {
       return getSizeAt(
         index,
-        props.value.columnWidth,
-        props.value.defaultColumnWidth || DEFAULT_COLUMN_WIDTH,
-        props.value.columnGap || 0,
+        p.columnWidth,
+        p.defaultColumnWidth || DEFAULT_COLUMN_WIDTH,
+        columnGap.value,
         columnSizes,
         true,
       );
     }
     return getSizeAt(
       index,
-      props.value.itemSize,
-      props.value.defaultItemSize || DEFAULT_ITEM_SIZE,
-      props.value.columnGap || 0,
+      p.itemSize,
+      p.defaultItemSize || DEFAULT_ITEM_SIZE,
+      columnGap.value,
       itemSizesX,
       true,
     );
@@ -519,11 +584,10 @@ function buildEngine<T>(
    * @param index - The column index.
    */
   const getColumnOffset = (index: number) => {
-    const itemsStartVU_X = flowStartX.value + stickyStartX.value + paddingStartX.value;
-    if (direction.value === 'both') {
-      return itemsStartVU_X + calculateOffsetAt(index, fixedColumnWidth.value, props.value.columnGap || 0, (idx) => columnSizes.query(idx));
-    }
-    return itemsStartVU_X + calculateOffsetAt(index, fixedItemSize.value, props.value.columnGap || 0, (idx) => itemSizesX.query(idx));
+    const offset = direction.value === 'both'
+      ? calcOffsetAt(index, fixedColumnWidth.value, columnGap.value, columnSizes)
+      : calcOffsetAt(index, fixedItemSize.value, columnGap.value, itemSizesX);
+    return itemsStartX() + offset;
   };
 
   /**
@@ -534,23 +598,34 @@ function buildEngine<T>(
     if (direction.value === 'horizontal') {
       return usableHeight.value;
     }
+    const p = props.value;
     return getSizeAt(
       index,
-      props.value.itemSize,
-      props.value.defaultItemSize || DEFAULT_ITEM_SIZE,
-      props.value.gap || 0,
+      p.itemSize,
+      p.defaultItemSize || DEFAULT_ITEM_SIZE,
+      gap.value,
       itemSizesY,
       false,
     );
   };
 
   /**
+   * Helper to get the virtual offset of a specific row.
+   * @param index - The row index.
+   */
+  const getRowOffset = (index: number) => itemsStartY() + calcOffsetAt(index, fixedItemSize.value, gap.value, itemSizesY);
+
+  /**
    * Helper to get the virtual offset of a specific item.
    * @param index - The item index.
    */
-  const getItemOffset = (index: number) => (direction.value === 'horizontal'
-    ? (flowStartX.value + stickyStartX.value + paddingStartX.value) + calculateOffsetAt(index, fixedItemSize.value, props.value.columnGap || 0, (idx) => itemSizesX.query(idx))
-    : (flowStartY.value + stickyStartY.value + paddingStartY.value) + calculateOffsetAt(index, fixedItemSize.value, props.value.gap || 0, (idx) => itemSizesY.query(idx)));
+  const getItemOffset = (index: number) => {
+    const isHorizontal = direction.value === 'horizontal';
+    return (isHorizontal
+      ? itemsStartX()
+      : itemsStartY())
+    + calcOffsetAt(index, fixedItemSize.value, isHorizontal ? columnGap.value : gap.value, isHorizontal ? itemSizesX : itemSizesY);
+  };
 
   /**
    * Helper to get the size of a specific item along the scroll axis.
@@ -597,26 +672,68 @@ function buildEngine<T>(
     });
   };
 
+  /** Whether a programmatic target reached the content end on one axis. */
+  const hitsEnd = (target: number | null, max: number) => target !== null && target >= max - 0.5;
+
   /**
    * Marks end-intent axes when a programmatic target reaches the content end.
    */
   const markBottomIntents = (targetX: number | null, targetY: number | null, endExtraX = 0, endExtraY = 0) => {
-    bottomIntentX = false;
-    bottomIntentY = false;
-    if (targetX !== null && !isRtl.value && direction.value !== 'vertical') {
-      const maxX = Math.max(0, totalWidth.value - viewportWidth.value + endExtraX);
-      if (targetX >= maxX - 0.5) {
-        bottomIntentX = true;
-        bottomExtraX = endExtraX;
-      }
+    bottomIntentX = !isRtl.value && direction.value !== 'vertical'
+      && hitsEnd(targetX, Math.max(0, totalWidth.value - viewportWidth.value + endExtraX));
+    if (bottomIntentX) {
+      bottomExtraX = endExtraX;
     }
-    if (targetY !== null) {
-      const maxY = Math.max(0, totalHeight.value - viewportHeight.value + endExtraY);
-      if (targetY >= maxY - 0.5) {
-        bottomIntentY = true;
-        bottomExtraY = endExtraY;
-      }
+    bottomIntentY = hitsEnd(targetY, Math.max(0, totalHeight.value - viewportHeight.value + endExtraY));
+    if (bottomIntentY) {
+      bottomExtraY = endExtraY;
     }
+  };
+
+  /** Resolves a scroll-to-index target from the live sizes and paddings. */
+  const resolveScrollTarget = (
+    rowIndex: number | null | undefined,
+    colIndex: number | null | undefined,
+    options: ScrollAlignment | ScrollAlignmentOptions | ScrollToIndexOptions | undefined,
+    relativeX: number,
+    relativeY: number,
+  ) => {
+    const p = props.value;
+    const pads = paddings.value;
+    return calcScrollTarget(
+      rowIndex,
+      colIndex,
+      options,
+      direction.value,
+      viewportWidth.value,
+      viewportHeight.value,
+      totalWidth.value,
+      totalHeight.value,
+      gap.value,
+      columnGap.value,
+      fixedItemSize.value,
+      fixedColumnWidth.value,
+      relativeX,
+      relativeY,
+      itemSizesX,
+      itemSizesY,
+      columnSizes,
+      scaleX.value,
+      scaleY.value,
+      componentOffset.x,
+      componentOffset.y,
+      p.stickyIndices || [],
+      pads.ssX,
+      pads.ssY,
+      pads.seX,
+      pads.seY,
+      pads.fsX,
+      pads.fsY,
+      pads.psX,
+      pads.psY,
+      pads.peX,
+      pads.peY,
+    );
   };
 
   function scrollToIndex(
@@ -624,57 +741,24 @@ function buildEngine<T>(
     colIndex?: number | null,
     options?: ScrollAlignment | ScrollAlignmentOptions | ScrollToIndexOptions,
   ): ScrollToIndexResult {
-    const isCorrection = isScrollToIndexOptions(options)
-      ? options.isCorrection
-      : false;
-    const dryRun = isScrollToIndexOptions(options)
-      ? options.dryRun
-      : false;
+    const opts = isScrollToIndexOptions(options)
+      ? options
+      : undefined;
+    const isCorrection = opts?.isCorrection;
+    const dryRun = opts?.dryRun;
+    const behavior = opts?.behavior;
 
     const container = getContainer();
 
-    const { targetX, targetY, effectiveAlignX, effectiveAlignY } = calculateScrollTarget({
+    const { targetX, targetY, effectiveAlignX, effectiveAlignY } = resolveScrollTarget(
       rowIndex,
       colIndex,
       options,
-      direction: direction.value,
-      viewportWidth: viewportWidth.value,
-      viewportHeight: viewportHeight.value,
-      totalWidth: totalWidth.value,
-      totalHeight: totalHeight.value,
-      gap: props.value.gap || 0,
-      columnGap: props.value.columnGap || 0,
-      fixedSize: fixedItemSize.value,
-      fixedWidth: fixedColumnWidth.value,
-      relativeScrollX: relativeScrollX.value,
-      relativeScrollY: relativeScrollY.value,
-      getItemSizeY: (idx) => itemSizesY.get(idx),
-      getItemSizeX: (idx) => itemSizesX.get(idx),
-      getItemQueryY: (idx) => itemSizesY.query(idx),
-      getItemQueryX: (idx) => itemSizesX.query(idx),
-      getColumnSize: (idx) => columnSizes.get(idx),
-      getColumnQuery: (idx) => columnSizes.query(idx),
-      scaleX: scaleX.value,
-      scaleY: scaleY.value,
-      hostOffsetX: componentOffset.x,
-      hostOffsetY: componentOffset.y,
-      stickyIndices: (props.value.stickyIndices || []),
-      stickyStartX: stickyStartX.value,
-      stickyStartY: stickyStartY.value,
-      stickyEndX: stickyEndX.value,
-      stickyEndY: stickyEndY.value,
-      flowPaddingStartX: flowStartX.value,
-      flowPaddingStartY: flowStartY.value,
-      paddingStartX: paddingStartX.value,
-      paddingStartY: paddingStartY.value,
-      paddingEndX: paddingEndX.value,
-      paddingEndY: paddingEndY.value,
-    });
+      relativeScrollX.value,
+      relativeScrollY.value,
+    );
 
     if (!isCorrection && !dryRun) {
-      const behavior = isScrollToIndexOptions(options)
-        ? options.behavior
-        : undefined;
       pendingScroll.value = {
         rowIndex,
         colIndex,
@@ -699,10 +783,6 @@ function buildEngine<T>(
       : displayTargetX;
     const finalY = displayTargetY;
 
-    let behavior: 'auto' | 'smooth' | undefined;
-    if (isScrollToIndexOptions(options)) {
-      behavior = options.behavior;
-    }
     const scrollBehavior = isCorrection
       ? 'auto'
       : (behavior || 'smooth');
@@ -796,12 +876,7 @@ function buildEngine<T>(
       internalScrollY.value = clampedY;
     }
 
-    const currentX = (typeof window !== 'undefined' && container === window
-      ? window.scrollX
-      : (container as HTMLElement).scrollLeft);
-    const currentY = (typeof window !== 'undefined' && container === window
-      ? window.scrollY
-      : (container as HTMLElement).scrollTop);
+    const { x: currentX, y: currentY } = readContainerScroll(container);
     const displayTargetX = (clampedX !== null)
       ? virtualToDisplay(clampedX, componentOffset.x, scaleX.value)
       : null;
@@ -839,37 +914,35 @@ function buildEngine<T>(
   const range = computed(() => {
     // eslint-disable-next-line ts/no-unused-expressions
     treeUpdateFlag.value;
-    if ((!isHydrated.value || isHydrating.value) && props.value.ssrRange) {
-      return { start: props.value.ssrRange.start, end: props.value.ssrRange.end };
+    const p = props.value;
+    if ((!isHydrated.value || isHydrating.value) && p.ssrRange) {
+      return { start: p.ssrRange.start, end: p.ssrRange.end };
     }
-    const bufferBefore = (props.value.ssrRange && !isScrolling.value)
+    const bufferBefore = (p.ssrRange && !isScrolling.value)
       ? 0
-      : (props.value.bufferBefore ?? DEFAULT_BUFFER);
-    const bufferAfter = props.value.bufferAfter ?? DEFAULT_BUFFER;
-    return calculateRange({
-      direction: direction.value,
-      relativeScrollX: relativeScrollX.value,
-      relativeScrollY: relativeScrollY.value,
-      usableWidth: usableWidth.value,
-      usableHeight: usableHeight.value,
-      itemsLength: props.value.items.length,
+      : (p.bufferBefore ?? DEFAULT_BUFFER);
+    return calcRange(
+      direction.value,
+      relativeScrollX.value,
+      relativeScrollY.value,
+      usableWidth.value,
+      usableHeight.value,
+      p.items.length,
       bufferBefore,
-      bufferAfter,
-      gap: props.value.gap || 0,
-      columnGap: props.value.columnGap || 0,
-      fixedSize: fixedItemSize.value,
-      findLowerBoundY: (offset) => itemSizesY.findLowerBound(offset),
-      findLowerBoundX: (offset) => itemSizesX.findLowerBound(offset),
-      queryY: (idx) => itemSizesY.query(idx),
-      queryX: (idx) => itemSizesX.query(idx),
-    });
+      p.bufferAfter ?? DEFAULT_BUFFER,
+      gap.value,
+      columnGap.value,
+      fixedItemSize.value,
+      itemSizesX,
+      itemSizesY,
+    );
   });
 
   const currentIndex = computed(() => {
     // eslint-disable-next-line ts/no-unused-expressions
     treeUpdateFlag.value;
-    const offsetX = relativeScrollX.value + stickyStartX.value;
-    const offsetY = relativeScrollY.value + stickyStartY.value;
+    const offsetX = relativeScrollX.value + paddings.value.ssX;
+    const offsetY = relativeScrollY.value + paddings.value.ssY;
     const offset = direction.value === 'horizontal'
       ? offsetX
       : offsetY;
@@ -879,7 +952,8 @@ function buildEngine<T>(
   const columnRange = computed(() => {
     // eslint-disable-next-line ts/no-unused-expressions
     treeUpdateFlag.value;
-    const totalCols = props.value.columnCount || 0;
+    const p = props.value;
+    const totalCols = p.columnCount || 0;
     if (!totalCols) {
       return {
         start: 0,
@@ -888,185 +962,164 @@ function buildEngine<T>(
         padEnd: 0,
       };
     }
-    if ((!isHydrated.value || isHydrating.value) && props.value.ssrRange) {
-      const { colStart = 0, colEnd = 0 } = props.value.ssrRange;
+    const totalColsWidth = calcAxisSize(totalCols, fixedColumnWidth.value, columnGap.value, columnSizes);
+    if ((!isHydrated.value || isHydrating.value) && p.ssrRange) {
+      const { colStart = 0, colEnd = 0 } = p.ssrRange;
       const safeStart = Math.max(0, colStart);
       const safeEnd = Math.min(totalCols, colEnd || totalCols);
-      return calculateColumnRange({
-        columnCount: totalCols,
-        relativeScrollX: calculateOffsetAt(safeStart, fixedColumnWidth.value, props.value.columnGap || 0, (idx) => columnSizes.query(idx)),
-        usableWidth: calculateRangeSize(safeStart, safeEnd, fixedColumnWidth.value, props.value.columnGap || 0, (idx) => columnSizes.query(idx)),
-        colBuffer: 0,
-        fixedWidth: fixedColumnWidth.value,
-        columnGap: props.value.columnGap || 0,
-        findLowerBound: (offset) => columnSizes.findLowerBound(offset),
-        query: (idx) => columnSizes.query(idx),
-        totalColsQuery: () => columnSizes.query(totalCols),
-      });
+      return calcColumnRange(
+        totalCols,
+        calcOffsetAt(safeStart, fixedColumnWidth.value, columnGap.value, columnSizes),
+        calcRangeSize(safeStart, safeEnd, fixedColumnWidth.value, columnGap.value, columnSizes),
+        0,
+        fixedColumnWidth.value,
+        columnGap.value,
+        columnSizes,
+        totalColsWidth,
+      );
     }
-    const colBuffer = (props.value.ssrRange && !isScrolling.value)
-      ? 0
-      : 2;
-    return calculateColumnRange({
-      columnCount: totalCols,
-      relativeScrollX: relativeScrollX.value,
-      usableWidth: usableWidth.value,
-      colBuffer,
-      fixedWidth: fixedColumnWidth.value,
-      columnGap: props.value.columnGap || 0,
-      findLowerBound: (offset) => columnSizes.findLowerBound(offset),
-      query: (idx) => columnSizes.query(idx),
-      totalColsQuery: () => columnSizes.query(totalCols),
-    });
+    return calcColumnRange(
+      totalCols,
+      relativeScrollX.value,
+      usableWidth.value,
+      (p.ssrRange && !isScrolling.value)
+        ? 0
+        : 2,
+      fixedColumnWidth.value,
+      columnGap.value,
+      columnSizes,
+      totalColsWidth,
+    );
   });
 
-  const ctx: ExtensionContext<T> = {
-    props,
-    scrollDetails: null as unknown as Ref<ScrollDetails<T>>,
-    totalSize: computed(() => ({ width: totalWidth.value, height: totalHeight.value })),
-    range,
-    currentIndex,
-    internalState: {
-      isHydrated,
-      scrollX,
-      scrollY,
-      internalScrollX,
-      internalScrollY,
-      isRtl,
-      isScrolling,
-      isProgrammaticScroll,
-      viewportWidth,
-      viewportHeight,
-      scaleX,
-      scaleY,
-      scrollDirectionX,
-      scrollDirectionY,
-      relativeScrollX,
-      relativeScrollY,
-    },
-    methods: {
-      scrollToIndex,
-      scrollToOffset,
-      updateDirection,
-      getRowIndexAt,
-      getColumnIndexAt,
-      getColumnWidth,
-      getColumnOffset,
-      getItemSize,
-      getItemBaseSize,
-      getItemOffset,
-      // Fixed-size lists keep their sizes out of the Fenwick trees (the fixed
-      // math replaces them), so the offset must go through the same helper.
-      getItemRawOffset: (axis: 'x' | 'y', index: number) => (axis === 'x'
-        ? calculateOffsetAt(index, fixedColumnWidth.value, props.value.columnGap || 0, (idx) => itemSizesX.query(idx))
-        : calculateOffsetAt(index, fixedItemSize.value, props.value.gap || 0, (idx) => itemSizesY.query(idx))),
-      handleScrollCorrection,
-    },
-  };
+  /** Extension context; only allocated when extensions are wired. */
+  const ctx: ExtensionContext<T> | undefined = extensions.length > 0
+    ? {
+      props,
+      scrollDetails: null as unknown as Ref<ScrollDetails<T>>,
+      totalSize: computed(() => ({ width: totalWidth.value, height: totalHeight.value })),
+      range,
+      currentIndex,
+      internalState: {
+        isHydrated,
+        scrollX,
+        scrollY,
+        internalScrollX,
+        internalScrollY,
+        isRtl,
+        isScrolling,
+        isProgrammaticScroll,
+        viewportWidth,
+        viewportHeight,
+        scaleX,
+        scaleY,
+        scrollDirectionX,
+        scrollDirectionY,
+        relativeScrollX,
+        relativeScrollY,
+      },
+      methods: {
+        scrollToIndex,
+        scrollToOffset,
+        updateDirection,
+        getRowIndexAt,
+        getColumnIndexAt,
+        getColumnWidth,
+        getColumnOffset,
+        getItemSize,
+        getItemBaseSize,
+        getItemOffset,
+        // Fixed-size lists keep their sizes out of the Fenwick trees (the fixed
+        // math replaces them), so the offset must go through the same helper.
+        getItemRawOffset: (axis: 'x' | 'y', index: number) => (axis === 'x'
+          ? calcOffsetAt(index, fixedColumnWidth.value, columnGap.value, itemSizesX)
+          : calcOffsetAt(index, fixedItemSize.value, gap.value, itemSizesY)),
+        handleScrollCorrection,
+      },
+    }
+    : undefined;
 
   let lastRenderedItems: RenderedItem<T>[] = [];
   const renderedItems = computed<RenderedItem<T>[]>(() => {
     // eslint-disable-next-line ts/no-unused-expressions
     treeUpdateFlag.value;
     const { start, end } = range.value;
+    const p = props.value;
     const items: RenderedItem<T>[] = [];
-    const sortedIndices: number[] = [];
     // Extensions may pin indices outside the visible range (sticky items, ...).
     // Collected before the entries are built, then merged in ascending order
-    // because the offset caches below assume forward traversal.
-    const pinned: number[] = [];
-    if (isHydrated.value || !props.value.ssrRange) {
+    // because the identity reuse below assumes forward traversal.
+    let indices: number[] | undefined;
+    if (extensions.length > 0 && (isHydrated.value || !p.ssrRange)) {
+      const pinned: number[] = [];
       extensions.forEach((ext) => {
         if (ext.includeIndices) {
-          for (const index of ext.includeIndices(ctx)) {
-            if (index >= 0 && index < (end)) {
+          for (const index of ext.includeIndices(ctx!)) {
+            if (index >= 0 && index < end) {
               pinned.push(index);
             }
           }
         }
       });
-    }
-    if (pinned.length > 0) {
-      pinned.sort((a, b) => a - b);
-      let pinPtr = 0;
-      for (let i = start; i < end; i++) {
-        // Pinned indices below the window are emitted first (ascending overall).
-        while (pinPtr < pinned.length && pinned[ pinPtr ]! < i) {
-          sortedIndices.push(pinned[ pinPtr ]!);
-          pinPtr++;
+      if (pinned.length > 0) {
+        pinned.sort((a, b) => a - b);
+        indices = [];
+        let pinPtr = 0;
+        for (let i = start; i < end; i++) {
+          // Pinned indices below the window are emitted first (ascending overall).
+          while (pinPtr < pinned.length && pinned[ pinPtr ]! < i) {
+            indices.push(pinned[ pinPtr ]!);
+            pinPtr++;
+          }
+          if (pinPtr < pinned.length && pinned[ pinPtr ] === i) {
+            // Emitted once by this loop position, not twice.
+            pinPtr++;
+          }
+          indices.push(i);
         }
-        if (pinPtr < pinned.length && pinned[ pinPtr ] === i) {
-          // Emitted once by this loop position, not twice.
-          pinPtr++;
-        }
-        sortedIndices.push(i);
-      }
-    } else {
-      for (let i = start; i < end; i++) {
-        sortedIndices.push(i);
       }
     }
-    const { x: ssrOffsetX, y: ssrOffsetY } = (!isHydrated.value && props.value.ssrRange)
-      ? calculateSSROffsets(direction.value, props.value.ssrRange, fixedItemSize.value, fixedColumnWidth.value, props.value.gap || 0, props.value.columnGap || 0, (idx) => itemSizesY.query(idx), (idx) => itemSizesX.query(idx), (idx) => columnSizes.query(idx))
+    const { x: ssrOffsetX, y: ssrOffsetY } = (!isHydrated.value && p.ssrRange)
+      ? calculateSSROffsets(direction.value, p.ssrRange, fixedItemSize.value, fixedColumnWidth.value, gap.value, columnGap.value, (idx) => itemSizesY.query(idx), (idx) => itemSizesX.query(idx), (idx) => columnSizes.query(idx))
       : { x: 0, y: 0 };
     // Both the previous window and the indices below ascend by index, so the
     // identity reuse walks the previous array with a cursor instead of hashing
     // every entry again.
     let lastPtr = 0;
-    let lastIndexX = -1;
-    let lastOffsetX = 0;
-    let lastIndexY = -1;
-    let lastOffsetY = 0;
-    const queryXCached = (idx: number) => {
-      if (idx === lastIndexX + 1) {
-        lastOffsetX += itemSizesX.get(lastIndexX);
-        lastIndexX = idx;
-        return lastOffsetX;
-      }
-      lastOffsetX = itemSizesX.query(idx);
-      lastIndexX = idx;
-      return lastOffsetX;
-    };
-    const queryYCached = (idx: number) => {
-      if (idx === lastIndexY + 1) {
-        lastOffsetY += itemSizesY.get(lastIndexY);
-        lastIndexY = idx;
-        return lastOffsetY;
-      }
-      lastOffsetY = itemSizesY.query(idx);
-      lastIndexY = idx;
-      return lastOffsetY;
-    };
-    const itemsStartVU_X = flowStartX.value + stickyStartX.value + paddingStartX.value;
-    const itemsStartVU_Y = flowStartY.value + stickyStartY.value + paddingStartY.value;
-    const wrapperStartDU_X = flowStartX.value + stickyStartX.value;
-    const wrapperStartDU_Y = flowStartY.value + stickyStartY.value;
+    const pads = paddings.value;
+    const itemsStartVU_X = pads.fsX + pads.ssX + pads.psX;
+    const itemsStartVU_Y = pads.fsY + pads.ssY + pads.psY;
+    const wrapperStartDU_X = pads.fsX + pads.ssX;
+    const wrapperStartDU_Y = pads.fsY + pads.ssY;
+    const dir = direction.value;
+    const fixed = fixedItemSize.value;
+    const usableWidthValue = usableWidth.value;
+    const usableHeightValue = usableHeight.value;
+    const totalWidthValue = totalSize.value.width;
     const colRange = columnRange.value;
-    const getSizeX = (idx: number) => itemSizesX.get(idx);
-    const getSizeY = (idx: number) => itemSizesY.get(idx);
-    // One argument bag reused across the window: the position calculation reads
-    // its inputs immediately and keeps no reference to it.
-    const positionParams = {
-      index: 0,
-      direction: direction.value,
-      fixedSize: fixedItemSize.value,
-      gap: props.value.gap || 0,
-      columnGap: props.value.columnGap || 0,
-      usableWidth: usableWidth.value,
-      usableHeight: usableHeight.value,
-      totalWidth: totalSize.value.width,
-      queryY: queryYCached,
-      queryX: queryXCached,
-      getSizeX,
-      getSizeY,
-      columnRange: colRange,
-    };
-    for (const i of sortedIndices) {
+    const count = indices
+      ? indices.length
+      : end - start;
+    for (let k = 0; k < count; k++) {
+      const i = indices
+        ? indices[ k ]!
+        : start + k;
       // Hole-y datasets (e.g. `new Array(n)` for index-only rows) render every
       // index in range; the item slot prop is `undefined` for holes.
-      const item = props.value.items[ i ] as T;
-      positionParams.index = i;
-      const { x, y, width, height } = calculateItemPosition(positionParams);
+      const item = p.items[ i ] as T;
+      const { x, y, width, height } = calcItemPos(
+        i,
+        dir,
+        fixed,
+        gap.value,
+        columnGap.value,
+        usableWidthValue,
+        usableHeightValue,
+        totalWidthValue,
+        itemSizesX,
+        itemSizesY,
+        colRange,
+      );
       const originalX = x;
       const originalY = y;
       const offsetX = isHydrated.value
@@ -1100,11 +1153,13 @@ function buildEngine<T>(
       }
     }
     let finalItems = items;
-    extensions.forEach((ext) => {
-      if (ext.transformRenderedItems) {
-        finalItems = ext.transformRenderedItems(finalItems, ctx);
-      }
-    });
+    if (extensions.length > 0) {
+      extensions.forEach((ext) => {
+        if (ext.transformRenderedItems) {
+          finalItems = ext.transformRenderedItems(finalItems, ctx!);
+        }
+      });
+    }
     lastRenderedItems = finalItems;
     return finalItems;
   });
@@ -1112,10 +1167,10 @@ function buildEngine<T>(
   const computedScrollDetails = computed<ScrollDetails<T>>(() => {
     // eslint-disable-next-line ts/no-unused-expressions
     treeUpdateFlag.value;
-    const currentScrollX = relativeScrollX.value + stickyStartX.value;
-    const currentScrollY = relativeScrollY.value + stickyStartY.value;
-    const currentEndScrollX = relativeScrollX.value + (viewportWidth.value - stickyEndX.value) - 1;
-    const currentEndScrollY = relativeScrollY.value + (viewportHeight.value - stickyEndY.value) - 1;
+    const currentScrollX = relativeScrollX.value + paddings.value.ssX;
+    const currentScrollY = relativeScrollY.value + paddings.value.ssY;
+    const currentEndScrollX = relativeScrollX.value + (viewportWidth.value - paddings.value.seX) - 1;
+    const currentEndScrollY = relativeScrollY.value + (viewportHeight.value - paddings.value.seY) - 1;
     const currentColIndex = getColumnIndexAt(currentScrollX);
     const currentRowIndex = getRowIndexAt(currentScrollY);
     const currentEndIndex = getRowIndexAt(direction.value === 'horizontal'
@@ -1145,9 +1200,10 @@ function buildEngine<T>(
     };
   });
 
-  ctx.scrollDetails = computedScrollDetails;
-
-  extensions.forEach((ext) => ext.onInit?.(ctx));
+  if (ctx) {
+    ctx.scrollDetails = computedScrollDetails;
+    extensions.forEach((ext) => ext.onInit?.(ctx));
+  }
 
   const handleScroll = (e: Event) => {
     const target = e.target;
@@ -1156,18 +1212,15 @@ function buildEngine<T>(
       return;
     }
     updateDirection();
-    if (target === window || target === document) {
-      scrollX.value = window.scrollX;
-      scrollY.value = window.scrollY;
-      viewportWidth.value = document.documentElement.clientWidth;
-      viewportHeight.value = document.documentElement.clientHeight;
-    // v8 ignore start -- every attached scroll target is an element/window, and elements always have scrollLeft
-    } else if (isScrollableElement(target)) {
-    // v8 ignore stop
-      scrollX.value = target.scrollLeft;
-      scrollY.value = target.scrollTop;
-      viewportWidth.value = target.clientWidth;
-      viewportHeight.value = target.clientHeight;
+    const isScrollTarget = target === window || target === document || isScrollableElement(target);
+    // v8 ignore next 2 -- scroll events only come from attached window/document/element targets
+    if (isScrollTarget) {
+      const { x, y } = readContainerScroll(target);
+      const { w, h } = readContainerViewport(target);
+      scrollX.value = x;
+      scrollY.value = y;
+      viewportWidth.value = w;
+      viewportHeight.value = h;
     }
     // Content before the list can grow/shrink without resizing the host - e.g.
     // a collapsible header above a window-scrolled list, or preceding content
@@ -1175,7 +1228,7 @@ function buildEngine<T>(
     // container without a resize event. For user scrolls, re-measure the host
     // offset before mapping into item coordinates. Our own programmatic scrolls
     // don't move the list, so they skip the re-measure.
-    if (!isProgrammaticScroll.value && (target === window || target === document || isScrollableElement(target))) {
+    if (!isProgrammaticScroll.value && isScrollTarget) {
       // updateHostOffset is defined below; handleScroll only runs at runtime
       // (module fully initialized), so this is not a real use-before-define.
       // eslint-disable-next-line ts/no-use-before-define
@@ -1214,8 +1267,9 @@ function buildEngine<T>(
       const pending = pendingScroll.value;
       const pendingX = pending?.offsetX ?? pending?.targetX;
       const pendingY = pending?.offsetY ?? pending?.targetY;
-      const relativeX = virtualX - (flowStartX.value + stickyStartX.value + paddingStartX.value);
-      const relativeY = virtualY - (flowStartY.value + stickyStartY.value + paddingStartY.value);
+      const pads = paddings.value;
+      const relativeX = virtualX - (pads.fsX + pads.ssX + pads.psX);
+      const relativeY = virtualY - (pads.fsY + pads.ssY + pads.psY);
       const movedAwayX = pendingX !== undefined
         && Math.abs(pendingX - relativeX) > Math.abs(pendingX - relativeScrollX.value) + 1;
       const movedAwayY = pendingY !== undefined
@@ -1242,7 +1296,7 @@ function buildEngine<T>(
     if (!isScrolling.value) {
       isScrolling.value = true;
     }
-    extensions.forEach((ext) => ext.onScroll?.(ctx, e));
+    extensions.forEach((ext) => ext.onScroll?.(ctx!, e));
     clearTimeout(scrollTimeout);
     scrollTimeout = setTimeout(onScrollEnd, SCROLL_END_DELAY);
   };
@@ -1250,7 +1304,7 @@ function buildEngine<T>(
   /** Settles the scroll interaction once no further scroll event arrives. */
   function onScrollEnd() {
     isScrolling.value = false;
-    extensions.forEach((ext) => ext.onScrollEnd?.(ctx));
+    extensions.forEach((ext) => ext.onScrollEnd?.(ctx!));
     if (programmaticScrollTimer === undefined) {
       isProgrammaticScroll.value = false;
     }
@@ -1265,7 +1319,6 @@ function buildEngine<T>(
       }
     });
   };
-
   const updateItemSize = (index: number, inlineSize: number, blockSize: number, element?: HTMLElement) => {
     updateItemSizes([
       {
@@ -1280,14 +1333,9 @@ function buildEngine<T>(
   function checkPendingScroll() {
     if (pendingScroll.value && !isHydrating.value) {
       const { rowIndex, colIndex, options, offsetX, offsetY, endExtraX, endExtraY } = pendingScroll.value;
-      const isSmooth = isScrollToIndexOptions(options) && options.behavior === 'smooth';
+      const isSmooth = options.behavior === 'smooth';
       const container = getContainer();
-      const actualScrollX = (typeof window !== 'undefined' && container === window
-        ? window.scrollX
-        : (container as HTMLElement).scrollLeft);
-      const actualScrollY = (typeof window !== 'undefined' && container === window
-        ? window.scrollY
-        : (container as HTMLElement).scrollTop);
+      const { x: actualScrollX, y: actualScrollY } = readContainerScroll(container);
       const scrollValueX = isRtl.value
         ? Math.abs(actualScrollX)
         : actualScrollX;
@@ -1305,43 +1353,7 @@ function buildEngine<T>(
         : currentRelY;
 
       if (offsetX === undefined && offsetY === undefined) {
-        const calculated = calculateScrollTarget({
-          rowIndex,
-          colIndex,
-          options,
-          direction: direction.value,
-          viewportWidth: viewportWidth.value,
-          viewportHeight: viewportHeight.value,
-          totalWidth: totalWidth.value,
-          totalHeight: totalHeight.value,
-          gap: props.value.gap || 0,
-          columnGap: props.value.columnGap || 0,
-          fixedSize: fixedItemSize.value,
-          fixedWidth: fixedColumnWidth.value,
-          relativeScrollX: currentRelX,
-          relativeScrollY: currentRelY,
-          getItemSizeY: (idx) => itemSizesY.get(idx),
-          getItemSizeX: (idx) => itemSizesX.get(idx),
-          getItemQueryY: (idx) => itemSizesY.query(idx),
-          getItemQueryX: (idx) => itemSizesX.query(idx),
-          getColumnSize: (idx) => columnSizes.get(idx),
-          getColumnQuery: (idx) => columnSizes.query(idx),
-          scaleX: scaleX.value,
-          scaleY: scaleY.value,
-          hostOffsetX: componentOffset.x,
-          hostOffsetY: componentOffset.y,
-          stickyIndices: props.value.stickyIndices || [],
-          stickyStartX: stickyStartX.value,
-          stickyStartY: stickyStartY.value,
-          stickyEndX: stickyEndX.value,
-          stickyEndY: stickyEndY.value,
-          flowPaddingStartX: flowStartX.value,
-          flowPaddingStartY: flowStartY.value,
-          paddingStartX: paddingStartX.value,
-          paddingStartY: paddingStartY.value,
-          paddingEndX: paddingEndX.value,
-          paddingEndY: paddingEndY.value,
-        });
+        const calculated = resolveScrollTarget(rowIndex, colIndex, options, currentRelX, currentRelY);
         targetX = calculated.targetX;
         targetY = calculated.targetY;
       }
@@ -1353,7 +1365,7 @@ function buildEngine<T>(
         // A smooth scroll is still in flight: rebase it when measurements moved
         // the goal (e.g. the target item was still estimated when issued), so it
         // lands on the measured target instead of a stale one.
-        if (offsetX === undefined && offsetY === undefined && isScrollToIndexOptions(options)) {
+        if (offsetX === undefined && offsetY === undefined) {
           const pendingTargetX = pendingScroll.value?.targetX;
           const pendingTargetY = pendingScroll.value?.targetY;
           const movedY = rowIndex != null && pendingTargetY !== undefined && Math.abs(targetY - pendingTargetY) > toleranceY;
@@ -1370,15 +1382,16 @@ function buildEngine<T>(
         }
         return;
       }
-      const reachedX = offsetX !== undefined
-        ? (viewportWidth.value > 0 && Math.abs(currentRelX - targetX) < toleranceX)
-        : (colIndex === null || colIndex === undefined) || (viewportWidth.value > 0 && Math.abs(currentRelX - targetX) < toleranceX);
-      const reachedY = offsetY !== undefined
-        ? (viewportHeight.value > 0 && Math.abs(currentRelY - targetY) < toleranceY)
-        : (rowIndex === null || rowIndex === undefined) || (viewportHeight.value > 0 && Math.abs(currentRelY - targetY) < toleranceY);
+
+      const isReached = (offset: number | undefined, index: number | null | undefined, position: number, target: number, viewport: number, tolerance: number) => offset !== undefined
+        ? (viewport > 0 && Math.abs(position - target) < tolerance)
+        : (index == null) || (viewport > 0 && Math.abs(position - target) < tolerance);
+      const isMeasured = (offset: number | undefined, index: number | null | undefined, flags: Uint8Array) => offset !== undefined || index == null || flags[ index ] === 1;
+      const reachedX = isReached(offsetX, colIndex, currentRelX, targetX, viewportWidth.value, toleranceX);
+      const reachedY = isReached(offsetY, rowIndex, currentRelY, targetY, viewportHeight.value, toleranceY);
       if (reachedX && reachedY) {
-        const isMeasuredX = offsetX !== undefined || colIndex == null || colIndex === undefined || measuredColumns.value[ colIndex ] === 1;
-        const isMeasuredY = offsetY !== undefined || rowIndex == null || rowIndex === undefined || measuredItemsY.value[ rowIndex ] === 1;
+        const isMeasuredX = isMeasured(offsetX, colIndex, measuredColumns.value);
+        const isMeasuredY = isMeasured(offsetY, rowIndex, measuredItemsY.value);
         if (isMeasuredX && isMeasuredY && !isScrolling.value && !isProgrammaticScroll.value) {
           pendingScroll.value = null;
         }
@@ -1418,12 +1431,11 @@ function buildEngine<T>(
     }
     const maxX = Math.max(0, totalWidth.value - viewportWidth.value + bottomExtraX);
     const maxY = Math.max(0, totalHeight.value - viewportHeight.value + bottomExtraY);
-    const targetX = bottomIntentX && !isRtl.value && internalScrollX.value < maxX - 0.5
-      ? maxX
+    const reanchorTarget = (intent: boolean, value: number, max: number) => intent && value < max - 0.5
+      ? max
       : null;
-    const targetY = bottomIntentY && internalScrollY.value < maxY - 0.5
-      ? maxY
-      : null;
+    const targetX = reanchorTarget(bottomIntentX && !isRtl.value, internalScrollX.value, maxX);
+    const targetY = reanchorTarget(bottomIntentY, internalScrollY.value, maxY);
     if (targetX === null && targetY === null) {
       // Already flush at the end (or empty content): stay glued - further
       // settling measurements may still move the real end. The intent is only
@@ -1498,14 +1510,16 @@ function buildEngine<T>(
       // every scroll would drift. Only the window and external-element
       // containers can have the list preceded by other content, so only there
       // do we re-measure the wrapper offset.
-      const newOffset = calculateOffset(props.value.hostElement);
+      const hostElement = props.value.hostElement;
+      const newOffset = calculateOffset(hostElement);
       if (Math.abs(hostOffset.x - newOffset.x) > 0.1 || Math.abs(hostOffset.y - newOffset.y) > 0.1) {
         hostOffset.x = newOffset.x;
         hostOffset.y = newOffset.y;
       }
     }
-    if (props.value.hostRef) {
-      const newOffset = calculateOffset(props.value.hostRef);
+    const hostRef = props.value.hostRef;
+    if (hostRef) {
+      const newOffset = calculateOffset(hostRef);
       if (Math.abs(hostRefOffset.x - newOffset.x) > 0.1 || Math.abs(hostRefOffset.y - newOffset.y) > 0.1) {
         hostRefOffset.x = newOffset.x;
         hostRefOffset.y = newOffset.y;
@@ -1538,25 +1552,28 @@ function buildEngine<T>(
       : effectiveContainer;
     scrollTarget.addEventListener('scroll', handleScroll, { passive: true });
     updateDirection();
-    let directionObserver: MutationObserver | null = null;
     const observeElement = isElement(effectiveContainer)
       ? effectiveContainer
       : document.documentElement;
-    directionObserver = new MutationObserver(() => updateDirection());
+    const directionObserver = new MutationObserver(() => updateDirection());
     directionObserver.observe(observeElement, {
       attributes: true,
       attributeFilter: [ 'dir', 'style' ],
     });
+    const syncViewport = () => {
+      const { x, y } = readContainerScroll(effectiveContainer);
+      const { w, h } = readContainerViewport(effectiveContainer);
+      scrollX.value = x;
+      scrollY.value = y;
+      viewportWidth.value = w;
+      viewportHeight.value = h;
+    };
+    syncViewport();
+    updateScrollbarOffset(effectiveContainer);
     if (effectiveContainer === window) {
-      viewportWidth.value = document.documentElement.clientWidth;
-      viewportHeight.value = document.documentElement.clientHeight;
-      scrollX.value = window.scrollX;
-      scrollY.value = window.scrollY;
-      updateScrollbarOffset(effectiveContainer);
       const onResize = () => {
         updateDirection();
-        viewportWidth.value = document.documentElement.clientWidth;
-        viewportHeight.value = document.documentElement.clientHeight;
+        syncViewport();
         updateHostOffset();
         updateScrollbarOffset(effectiveContainer);
       };
@@ -1564,28 +1581,21 @@ function buildEngine<T>(
       return () => {
         scrollTarget.removeEventListener('scroll', handleScroll);
         window.removeEventListener('resize', onResize);
-        directionObserver?.disconnect();
-      };
-    } else {
-      viewportWidth.value = (effectiveContainer as HTMLElement).clientWidth;
-      viewportHeight.value = (effectiveContainer as HTMLElement).clientHeight;
-      scrollX.value = (effectiveContainer as HTMLElement).scrollLeft;
-      scrollY.value = (effectiveContainer as HTMLElement).scrollTop;
-      updateScrollbarOffset(effectiveContainer);
-      const resizeObserver = new ResizeObserver(() => {
-        updateDirection();
-        viewportWidth.value = (effectiveContainer as HTMLElement).clientWidth;
-        viewportHeight.value = (effectiveContainer as HTMLElement).clientHeight;
-        updateHostOffset();
-        updateScrollbarOffset(effectiveContainer);
-      });
-      resizeObserver.observe(effectiveContainer as HTMLElement);
-      return () => {
-        scrollTarget.removeEventListener('scroll', handleScroll);
-        resizeObserver.disconnect();
-        directionObserver?.disconnect();
+        directionObserver.disconnect();
       };
     }
+    const resizeObserver = new ResizeObserver(() => {
+      updateDirection();
+      syncViewport();
+      updateHostOffset();
+      updateScrollbarOffset(effectiveContainer);
+    });
+    resizeObserver.observe(effectiveContainer as HTMLElement);
+    return () => {
+      scrollTarget.removeEventListener('scroll', handleScroll);
+      resizeObserver.disconnect();
+      directionObserver.disconnect();
+    };
   };
 
   let cleanup: (() => void) | undefined;
@@ -1626,8 +1636,8 @@ function buildEngine<T>(
 
   /** Offset of an item along the scroll axis, in the same space as `relativeScroll*` (VU). */
   const getAxisItemOffset = (index: number) => (direction.value === 'horizontal'
-    ? calculateOffsetAt(index, fixedItemSize.value, props.value.columnGap || 0, (idx) => itemSizesX.query(idx))
-    : calculateOffsetAt(index, fixedItemSize.value, props.value.gap || 0, (idx) => itemSizesY.query(idx)));
+    ? calcOffsetAt(index, fixedItemSize.value, columnGap.value, itemSizesX)
+    : calcOffsetAt(index, fixedItemSize.value, gap.value, itemSizesY));
 
   /** First visible item, captured before an items change so it can be held in place. */
   interface ItemsAnchor<T> {
@@ -1721,20 +1731,14 @@ function buildEngine<T>(
         return;
       }
       const container = getContainer();
-      if (container === window) {
-        scrollX.value = window.scrollX;
-        scrollY.value = window.scrollY;
+      if (container === window || isElement(container)) {
+        const { x, y } = readContainerScroll(container);
+        scrollX.value = x;
+        scrollY.value = y;
         internalScrollX.value = displayToVirtual(isRtl.value
-          ? Math.abs(window.scrollX)
-          : window.scrollX, componentOffset.x, scaleX.value);
-        internalScrollY.value = displayToVirtual(window.scrollY, componentOffset.y, scaleY.value);
-      } else if (isElement(container)) {
-        scrollX.value = container.scrollLeft;
-        scrollY.value = container.scrollTop;
-        internalScrollX.value = displayToVirtual(isRtl.value
-          ? Math.abs(container.scrollLeft)
-          : container.scrollLeft, componentOffset.x, scaleX.value);
-        internalScrollY.value = displayToVirtual(container.scrollTop, componentOffset.y, scaleY.value);
+          ? Math.abs(x)
+          : x, componentOffset.x, scaleX.value);
+        internalScrollY.value = displayToVirtual(y, componentOffset.y, scaleY.value);
       }
       if (anchor && change.resetMeasurements) {
         applyItemsAnchor(anchor);
@@ -1786,41 +1790,6 @@ function buildEngine<T>(
     });
   });
 
-  let cachedSnapshot: VirtualScrollSnapshot<T> | undefined;
-  let cachedVersion = -1;
-
-  const createSnapshot = (): VirtualScrollSnapshot<T> => ({
-    renderedItems: renderedItems.value,
-    totalWidth: totalWidth.value,
-    totalHeight: totalHeight.value,
-    renderedWidth: renderedWidth.value,
-    renderedHeight: renderedHeight.value,
-    renderedVirtualWidth: renderedVirtualWidth.value,
-    renderedVirtualHeight: renderedVirtualHeight.value,
-    scrollDetails: computedScrollDetails.value,
-    columnRange: columnRange.value,
-    isHydrated: isHydrated.value,
-    isWindowContainer: isWindowContainer.value,
-    isRtl: isRtl.value,
-    scaleX: scaleX.value,
-    scaleY: scaleY.value,
-    componentOffset: { x: componentOffset.x, y: componentOffset.y },
-    scrollbarOffset: { x: scrollbarOffset.x, y: scrollbarOffset.y },
-    scrollCorrection: { x: scrollCorrection.value.x, y: scrollCorrection.value.y },
-  });
-
-  const getSnapshot = (): VirtualScrollSnapshot<T> => {
-    if (!reactivity.getVersion) {
-      return createSnapshot();
-    }
-    const version = reactivity.getVersion();
-    if (version !== cachedVersion || !cachedSnapshot) {
-      cachedVersion = version;
-      cachedSnapshot = createSnapshot();
-    }
-    return cachedSnapshot;
-  };
-
   return {
     /** Reactive list of items to render in the current viewport. */
     renderedItems,
@@ -1839,7 +1808,7 @@ function buildEngine<T>(
     /** Helper to get the width of a specific column. */
     getColumnWidth,
     /** Helper to get the virtual offset of a specific row. */
-    getRowOffset: (index: number) => (flowStartY.value + stickyStartY.value + paddingStartY.value) + calculateOffsetAt(index, fixedItemSize.value, props.value.gap || 0, (idx) => itemSizesY.query(idx)),
+    getRowOffset,
     /** Helper to get the virtual offset of a specific column. */
     getColumnOffset,
     /** Helper to get the virtual offset of a specific item. */
@@ -1894,13 +1863,5 @@ function buildEngine<T>(
     updateProps: (next: VirtualScrollProps<T>) => {
       props.value = next;
     },
-    /** Plain-value snapshot of the current state. */
-    getSnapshot,
-    /** Subscribes to any tracked change. */
-    subscribe: (listener: () => void) => reactivity.subscribe?.(listener) ?? (() => {}),
-    /** Runs mount callbacks (no-op when the host owns the lifecycle). */
-    mount: () => reactivity.mount?.(),
-    /** Stops effects and runs unmount callbacks (no-op when the host owns the lifecycle). */
-    unmount: () => reactivity.unmount?.(),
   };
 }

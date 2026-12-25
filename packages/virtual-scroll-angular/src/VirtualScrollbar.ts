@@ -1,6 +1,7 @@
 import type { OnChanges } from '@angular/core';
 
 import { Component, Input } from '@angular/core';
+import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
 import { ensureVirtualScrollbarStyles, VirtualScrollbarViewModel } from '@pdanpdan/virtual-scroll-core/internal';
 
 function styleString(style: Record<string, string | number | undefined>): string {
@@ -59,7 +60,8 @@ export class VirtualScrollbarComponent implements OnChanges {
   /** Accessible label for the track. */
   @Input() ariaLabel: string | undefined = undefined;
 
-  private readonly model = new VirtualScrollbarViewModel(this.input());
+  private readonly reactor = new DefaultReactivity();
+  private readonly model = new VirtualScrollbarViewModel(this.input(), this.reactor);
 
   constructor() {
     ensureVirtualScrollbarStyles();

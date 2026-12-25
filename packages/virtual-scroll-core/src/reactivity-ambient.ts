@@ -170,10 +170,6 @@ export function computed<T>(getter: () => T): ComputedRef<T> {
   return getReactivity().computed(getter);
 }
 
-export function reactive<T extends object>(target: T): UnwrapNestedRefs<T> {
-  return getReactivity().reactive(target);
-}
-
 /**
  * A callback shape every overload result can flow into: `never` parameters are
  * assignable to any concrete source type, so the implementation stays typed
@@ -211,14 +207,6 @@ export function watch(
     callback as unknown as (value: unknown, oldValue: unknown, onCleanup: (cleanup: () => void) => void) => void,
     options,
   );
-}
-
-export function watchEffect(effect: () => void): () => void {
-  return getReactivity().watchEffect(effect);
-}
-
-export function nextTick<T = void>(callback?: () => T): Promise<T> {
-  return getReactivity().nextTick(callback);
 }
 
 export function getCurrentInstance(): unknown {

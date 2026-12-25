@@ -1,4 +1,4 @@
-import type { MaybeRefOrGetter } from './reactivity-ambient';
+import type { MaybeRefOrGetter, Ref } from './reactivity-ambient';
 import type { VirtualScrollProps } from './types';
 import type { ItemsChange, ItemsSnapshot } from './utils/virtual-scroll-logic';
 
@@ -135,6 +135,15 @@ export function useVirtualScrollSizes<T>(
       : defaultSize;
   };
 
+  /** Resizes a measured bitmap to `nextLen`, keeping the prefix that still applies. */
+  const resizeBitmap = (refCell: Ref<Uint8Array>, nextLen: number) => {
+    if (refCell.value.length !== nextLen) {
+      const next = new Uint8Array(nextLen);
+      next.set(refCell.value.subarray(0, Math.min(nextLen, refCell.value.length)));
+      refCell.value = next;
+    }
+  };
+
   /**
    * Resizes internal arrays and Fenwick Trees while preserving existing measurements.
    * Axes that cannot hold per-item data (uniform numeric sizes, axes unused by the
@@ -165,21 +174,9 @@ export function useVirtualScrollSizes<T>(
       ? colCount
       : 0);
 
-    if (measuredItemsX.value.length !== (useX ? len : 0)) {
-      const newMeasuredX = new Uint8Array(useX ? len : 0);
-      newMeasuredX.set(measuredItemsX.value.subarray(0, Math.min(useX ? len : 0, measuredItemsX.value.length)));
-      measuredItemsX.value = newMeasuredX;
-    }
-    if (measuredItemsY.value.length !== (useY ? len : 0)) {
-      const newMeasuredY = new Uint8Array(useY ? len : 0);
-      newMeasuredY.set(measuredItemsY.value.subarray(0, Math.min(useY ? len : 0, measuredItemsY.value.length)));
-      measuredItemsY.value = newMeasuredY;
-    }
-    if (measuredColumns.value.length !== colCount) {
-      const newMeasuredCols = new Uint8Array(colCount);
-      newMeasuredCols.set(measuredColumns.value.subarray(0, Math.min(colCount, measuredColumns.value.length)));
-      measuredColumns.value = newMeasuredCols;
-    }
+    resizeBitmap(measuredItemsX, useX ? len : 0);
+    resizeBitmap(measuredItemsY, useY ? len : 0);
+    resizeBitmap(measuredColumns, colCount);
 
     processedToX = (itemSizesX.length === 0 || prevXLen === 0)
       ? 0
@@ -253,6 +250,37 @@ export function useVirtualScrollSizes<T>(
   };
 
   /**
+   * Fills one axis' initial sizes (or marks a uniform axis measured) starting at
+   * its processed watermark, returning the new watermark.
+   */
+  const initAxisBlock = (
+    count: number,
+    uniform: boolean,
+    tree: FenwickTree,
+    bitmap: Uint8Array,
+    sizeProp: number | (number | null | undefined)[] | ((...args: any[]) => number) | null | undefined,
+    defaultAxisSize: number,
+    axisGap: number,
+    isDynamic: boolean,
+    isX: boolean,
+    processedTo: number,
+    prevGap: number,
+    force: boolean,
+  ): number => {
+    if (uniform) {
+      bitmap.fill(1);
+      return processedTo;
+    }
+    const startFrom = force || prevGap !== axisGap
+      ? 0
+      : Math.min(processedTo, count);
+    if (startFrom < count && initializeAxis(count, tree, bitmap, sizeProp, defaultAxisSize, axisGap, isDynamic, isX, startFrom, prevGap)) {
+      tree.rebuild();
+    }
+    return count;
+  };
+
+  /**
    * Initializes prefix sum trees from props (fixed sizes, width arrays, or functions).
    *
    * @param prepended - Whether this call follows a detected prepend (forces a full
@@ -276,47 +304,56 @@ export function useVirtualScrollSizes<T>(
 
     // Initialize columns
     if (colCount > 0) {
-      if (uniformCols) {
-        measuredColumns.value.fill(1);
-      } else {
-        const startFrom = (prepended || lastColumnGap !== columnGap)
-          ? 0
-          : Math.min(processedToCols, colCount);
-        if (startFrom < colCount && initializeAxis(colCount, columnSizes, measuredColumns.value, cw, defaultColWidth, columnGap, props.value.isDynamicColumnWidth, true, startFrom, lastColumnGap)) {
-          columnSizes.rebuild();
-        }
-        processedToCols = colCount;
-      }
+      processedToCols = initAxisBlock(
+        colCount,
+        uniformCols,
+        columnSizes,
+        measuredColumns.value,
+        cw,
+        defaultColWidth,
+        columnGap,
+        props.value.isDynamicColumnWidth,
+        true,
+        processedToCols,
+        lastColumnGap,
+        prepended,
+      );
     }
 
     // Initialize items X (widths of items in horizontal mode)
     if (useX) {
-      if (uniformItems) {
-        measuredItemsX.value.fill(1);
-      } else {
-        const startFrom = (prepended || lastColumnGap !== columnGap)
-          ? 0
-          : Math.min(processedToX, len);
-        if (startFrom < len && initializeAxis(len, itemSizesX, measuredItemsX.value, itemSize, defaultItemSize, columnGap, props.value.isDynamicItemSize, true, startFrom, lastColumnGap)) {
-          itemSizesX.rebuild();
-        }
-        processedToX = len;
-      }
+      processedToX = initAxisBlock(
+        len,
+        uniformItems,
+        itemSizesX,
+        measuredItemsX.value,
+        itemSize,
+        defaultItemSize,
+        columnGap,
+        props.value.isDynamicItemSize,
+        true,
+        processedToX,
+        lastColumnGap,
+        prepended,
+      );
     }
 
     // Initialize items Y (heights of items in vertical/both mode)
     if (useY) {
-      if (uniformItems) {
-        measuredItemsY.value.fill(1);
-      } else {
-        const startFrom = (prepended || lastGap !== gap)
-          ? 0
-          : Math.min(processedToY, len);
-        if (startFrom < len && initializeAxis(len, itemSizesY, measuredItemsY.value, itemSize, defaultItemSize, gap, props.value.isDynamicItemSize, false, startFrom, lastGap)) {
-          itemSizesY.rebuild();
-        }
-        processedToY = len;
-      }
+      processedToY = initAxisBlock(
+        len,
+        uniformItems,
+        itemSizesY,
+        measuredItemsY.value,
+        itemSize,
+        defaultItemSize,
+        gap,
+        props.value.isDynamicItemSize,
+        false,
+        processedToY,
+        lastGap,
+        prepended,
+      );
     }
 
     lastColumnGap = columnGap;
@@ -342,6 +379,13 @@ export function useVirtualScrollSizes<T>(
       }
     }
     return updated;
+  };
+
+  /** Shifts a measured bitmap right by `prependCount` positions, keeping stored flags. */
+  const shiftBitmap = (refCell: Ref<Uint8Array>, len: number, prependCount: number) => {
+    const next = new Uint8Array(len);
+    next.set(refCell.value.subarray(0, Math.max(0, Math.min(len - prependCount, refCell.value.length))), prependCount);
+    refCell.value = next;
   };
 
   /**
@@ -380,12 +424,8 @@ export function useVirtualScrollSizes<T>(
       processedToX = 0;
       processedToY = 0;
 
-      const newMeasuredX = new Uint8Array(len);
-      const newMeasuredY = new Uint8Array(len);
-      newMeasuredX.set(measuredItemsX.value.subarray(0, Math.max(0, Math.min(len - prependCount, measuredItemsX.value.length))), prependCount);
-      newMeasuredY.set(measuredItemsY.value.subarray(0, Math.max(0, Math.min(len - prependCount, measuredItemsY.value.length))), prependCount);
-      measuredItemsX.value = newMeasuredX;
-      measuredItemsY.value = newMeasuredY;
+      shiftBitmap(measuredItemsX, len, prependCount);
+      shiftBitmap(measuredItemsY, len, prependCount);
     }
 
     initializeMeasurements(prependCount > 0 || resetMeasurements);
@@ -417,21 +457,28 @@ export function useVirtualScrollSizes<T>(
     let needUpdate = false;
     const deltaX = { val: 0 };
     const deltaY = { val: 0 };
-    const propsVal = props.value.props;
+    const p = props.value;
+    const propsVal = p.props;
     const gap = propsVal.gap || 0;
     const columnGap = propsVal.columnGap || 0;
     const colCount = propsVal.columnCount || 0;
 
-    const firstRowIndex = getRowIndexAt(props.value.direction === 'horizontal'
+    const isHorizontalMode = p.direction === 'horizontal';
+    const isBothMode = p.direction === 'both';
+
+    const firstRowIndex = getRowIndexAt(isHorizontalMode
       ? relativeScrollX
       : relativeScrollY);
     const firstColIndex = getColumnIndexAt(relativeScrollX);
 
-    const isHorizontalMode = props.value.direction === 'horizontal';
-    const isBothMode = props.value.direction === 'both';
-
-    const processedRows = new Set<number>();
-    const processedCols = new Set<number>();
+    const single = updates.length <= 1;
+    let singleRowIndex = -1;
+    const processedRows = single
+      ? undefined
+      : new Set<number>();
+    const processedCols = isBothMode
+      ? new Set<number>()
+      : undefined;
 
     /**
      * Helper to try and update a column width from an element measurement.
@@ -439,8 +486,8 @@ export function useVirtualScrollSizes<T>(
      * @param width - Measured width.
      */
     const tryUpdateColumn = (colIdx: number, width: number) => {
-      if (colIdx >= 0 && colIdx < colCount && !processedCols.has(colIdx)) {
-        processedCols.add(colIdx);
+      if (colIdx >= 0 && colIdx < colCount && !processedCols!.has(colIdx)) {
+        processedCols!.add(colIdx);
         if (updateAxis(colIdx, width, columnSizes, measuredColumns.value, columnGap, firstColIndex, deltaX)) {
           needUpdate = true;
         }
@@ -453,9 +500,16 @@ export function useVirtualScrollSizes<T>(
         continue;
       }
 
-      const isMeasurable = props.value.isDynamicItemSize || typeof propsVal.itemSize === 'function';
-      if (index >= 0 && !processedRows.has(index) && isMeasurable && blockSize > 0) {
-        processedRows.add(index);
+      const isMeasurable = p.isDynamicItemSize || typeof propsVal.itemSize === 'function';
+      const rowSeen = single
+        ? singleRowIndex === index
+        : processedRows!.has(index);
+      if (index >= 0 && !rowSeen && isMeasurable && blockSize > 0) {
+        if (single) {
+          singleRowIndex = index;
+        } else {
+          processedRows!.add(index);
+        }
         if (isHorizontalMode && inlineSize > 0) {
           if (updateAxis(index, inlineSize, itemSizesX, measuredItemsX.value, columnGap, firstRowIndex, deltaX)) {
             needUpdate = true;
@@ -469,7 +523,7 @@ export function useVirtualScrollSizes<T>(
       }
 
       // Dynamic column width measurement
-      const isColMeasurable = props.value.isDynamicColumnWidth || typeof propsVal.columnWidth === 'function';
+      const isColMeasurable = p.isDynamicColumnWidth || typeof propsVal.columnWidth === 'function';
       if (
         isBothMode
         && element

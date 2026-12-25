@@ -6,6 +6,7 @@ import { BROWSER_MAX_SIZE } from '../../src/utils/scroll';
 import {
   calculateAxisSize,
   calculateColumnRange,
+  calculateIndexAt,
   calculateInertiaStep,
   calculateInstantaneousVelocity,
   calculateItemPosition,
@@ -3525,6 +3526,14 @@ describe('virtual-scroll-logic', () => {
       // displaySize = BROWSER_MAX_SIZE = 10,000,000
       // displayRange = 10,000,000 - 500 = 9,999,500
       expect(scale).toBe(19999500 / 9999500);
+    });
+  });
+
+  describe('calculateIndexAt', () => {
+    it('uses fixed arithmetic when a step exists, otherwise falls back to the binary search', () => {
+      expect(calculateIndexAt(225, 50, 25, () => 0)).toBe(3);
+      expect(calculateIndexAt(225, null, 25, (offset) => Math.floor(offset / 100))).toBe(2);
+      expect(calculateIndexAt(225, 0, 0, () => 7)).toBe(7);
     });
   });
 });

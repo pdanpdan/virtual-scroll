@@ -23,6 +23,7 @@ import {
   TemplateRef,
   ViewChild,
 } from '@angular/core';
+import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
 import { createVirtualScrollList, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
 
 let nextId = 0;
@@ -220,6 +221,7 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
   readonly snapshot;
 
   private readonly scrollbars: VirtualScrollListScrollbars;
+  private readonly reactor = new DefaultReactivity();
 
   private _controller: VirtualScrollListController<T>;
   private unsubscribe?: () => void;
@@ -246,7 +248,7 @@ export class VirtualScrollComponent<T = unknown> implements OnInit, AfterViewIni
         displayViewportSize: { width: 0, height: 0 },
       },
       scrollToOffset: () => {},
-    });
+    }, this.reactor);
   }
 
   ngOnInit(): void {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { VirtualScrollbarSvelteProps } from './types';
 
+  import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
   import { ensureVirtualScrollbarStyles, VirtualScrollbarViewModel } from '@pdanpdan/virtual-scroll-core/internal';
   import { onMount, untrack } from 'svelte';
 
@@ -23,13 +24,14 @@
       .join(';');
   }
 
+  const reactor = new DefaultReactivity();
   const model = untrack(() => new VirtualScrollbarViewModel({
     axis,
     totalSize,
     position,
     viewportSize,
     scrollToOffset: offset => scrollToOffset?.(offset),
-  }));
+  }, reactor));
 
   const view = $derived.by(() => {
     model.update({

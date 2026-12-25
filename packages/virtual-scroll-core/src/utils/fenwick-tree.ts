@@ -154,6 +154,23 @@ export class FenwickTree {
   }
 
   /**
+   * Reallocates the internal buffers at `newCapacity`, preserving the logical
+   * prefix (and optionally the prefix-sum tree).
+   */
+  private realloc(newCapacity: number, copyTree = true): void {
+    const copyLength = Math.min(this.size, newCapacity);
+    const newValues = new Float64Array(newCapacity);
+    newValues.set(this.values.subarray(0, copyLength));
+    const newTree = new Float64Array(newCapacity + 1);
+    if (copyTree) {
+      newTree.set(this.tree.subarray(0, copyLength + 1));
+    }
+    this.values = newValues;
+    this.tree = newTree;
+    this.capacity = newCapacity;
+  }
+
+  /**
    * Resize the tree while preserving existing values and prefix sums.
    *
    * Growing is incremental: only the BIT entries covering the newly appended
@@ -174,32 +191,18 @@ export class FenwickTree {
       // BIT entries beyond the size are left in place: a regrow recomputes every
       // entry it needs, and queries past the logical size are unspecified anyway.
       this.values.fill(0, size, Math.min(this.size, this.capacity));
+      this.size = size;
       if (size < this.capacity / 2) {
         // Free memory on meaningful shrink (includes size 0).
-        const newCapacity = Math.max(size, 1);
-        const newValues = new Float64Array(newCapacity);
-        newValues.set(this.values.subarray(0, Math.min(size, newCapacity)));
-        const newTree = new Float64Array(newCapacity + 1);
-        newTree.set(this.tree.subarray(0, Math.min(size, newCapacity) + 1));
-        this.values = newValues;
-        this.tree = newTree;
-        this.capacity = newCapacity;
+        this.realloc(Math.max(size, 1));
       }
-      this.size = size;
       return;
     }
 
     // Growing: append `size - this.size` items of value 0.
     const grownFrom = this.size;
     if (size > this.capacity) {
-      const newCapacity = Math.max(size, Math.ceil(this.capacity * 1.5));
-      const newValues = new Float64Array(newCapacity);
-      newValues.set(this.values.subarray(0, this.size));
-      const newTree = new Float64Array(newCapacity + 1);
-      newTree.set(this.tree.subarray(0, this.size + 1));
-      this.values = newValues;
-      this.tree = newTree;
-      this.capacity = newCapacity;
+      this.realloc(Math.max(size, Math.ceil(this.capacity * 1.5)));
     } else {
       // Buffers already cover the range; clear a stale tail left by an earlier shrink.
       this.values.fill(0, this.size, Math.min(size, this.capacity));
@@ -230,15 +233,14 @@ export class FenwickTree {
     }
     const size = this.size;
     const shiftAmount = Math.min(Math.abs(offset), size);
-    const newValues = new Float64Array(size);
     if (offset > 0) {
-      newValues.set(this.values.subarray(0, size - shiftAmount), shiftAmount);
+      this.values.copyWithin(shiftAmount, 0, size - shiftAmount);
+      this.values.fill(0, 0, shiftAmount);
     } else {
-      newValues.set(this.values.subarray(shiftAmount, size));
+      this.values.copyWithin(0, shiftAmount, size);
+      this.values.fill(0, size - shiftAmount, size);
     }
-    this.values = newValues;
-    this.capacity = Math.max(size, 1);
-    this.tree = new Float64Array(this.capacity + 1);
+    this.realloc(Math.max(size, 1), false);
     this.rebuild();
   }
 }

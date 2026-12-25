@@ -10,6 +10,7 @@ import type {
 import type { VirtualScrollbarView } from '@pdanpdan/virtual-scroll-core/internal';
 import type { CSSProperties, ElementType, KeyboardEvent as ReactKeyboardEvent, ReactNode, PointerEvent as ReactPointerEvent, Ref } from 'react';
 
+import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
 import { createVirtualScrollList, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
 import {
   forwardRef,
@@ -166,6 +167,10 @@ function VirtualScrollInner<T>(
   useImperativeHandle(ref, () => controller.engine, [ controller ]);
 
   const scrollbars = useRef<VirtualScrollListScrollbars | null>(null);
+  const reactor = useRef<DefaultReactivity | null>(null);
+  if (!reactor.current) {
+    reactor.current = new DefaultReactivity();
+  }
   const scrollbarParams = {
     direction: engineProps.direction ?? 'vertical',
     virtualScrollbar,
@@ -181,7 +186,7 @@ function VirtualScrollInner<T>(
     scrollToOffset: controller.scrollToOffset,
   };
   if (!scrollbars.current) {
-    scrollbars.current = new VirtualScrollListScrollbars(scrollbarParams);
+    scrollbars.current = new VirtualScrollListScrollbars(scrollbarParams, reactor.current);
   } else {
     scrollbars.current.update(scrollbarParams);
   }

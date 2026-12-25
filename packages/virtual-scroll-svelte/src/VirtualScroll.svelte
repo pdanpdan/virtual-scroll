@@ -2,6 +2,7 @@
   import type { VirtualScrollbarView } from '@pdanpdan/virtual-scroll-core/internal';
   import type { VirtualScrollSvelteProps } from './types';
 
+  import { DefaultReactivity } from '@pdanpdan/virtual-scroll-core';
   import { createVirtualScrollList, ensureVirtualScrollbarStyles, VirtualScrollListScrollbars } from '@pdanpdan/virtual-scroll-core/internal';
   import { onMount, untrack } from 'svelte';
 
@@ -39,6 +40,7 @@
   });
 
   /** The overlay scrollbars stay a view over the current snapshot. */
+  const reactor = new DefaultReactivity();
   const scrollbars = new VirtualScrollListScrollbars({
     direction: 'vertical',
     virtualScrollbar: undefined,
@@ -55,7 +57,7 @@
       displayViewportSize: { width: 0, height: 0 },
     },
     scrollToOffset: controller.scrollToOffset,
-  });
+  }, reactor);
 
   const scrollbarState = $derived.by(() => {
     scrollbars.update({

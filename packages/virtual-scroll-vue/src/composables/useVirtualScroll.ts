@@ -1,19 +1,17 @@
 import type { VueRefs } from '../reactivity';
 import type {
   UseVirtualScrollReturn as CoreUseVirtualScrollReturn,
-  VirtualScrollEngine as CoreVirtualScrollEngine,
   VirtualScrollExtension,
   VirtualScrollProps,
 } from '@pdanpdan/virtual-scroll-core';
 import type { MaybeRefOrGetter } from 'vue';
 
-import { createEngine } from '@pdanpdan/virtual-scroll-core/engine-core';
+import { createReactiveEngine } from '@pdanpdan/virtual-scroll-core/engine-core';
 import { toValue, watch } from 'vue';
 
 import { vueReactivity } from '../reactivity';
 
 export type UseVirtualScrollReturn<T = unknown> = VueRefs<CoreUseVirtualScrollReturn<T>>;
-export type VirtualScrollEngine<T = unknown> = VueRefs<CoreVirtualScrollEngine<T>>;
 
 /**
  * Vue adapter for the framework-independent virtual scroll engine.
@@ -29,8 +27,8 @@ export type VirtualScrollEngine<T = unknown> = VueRefs<CoreVirtualScrollEngine<T
 export function useVirtualScroll<T = unknown>(
   propsInput: MaybeRefOrGetter<VirtualScrollProps<T>>,
   extensions: VirtualScrollExtension<T>[] = [],
-): VirtualScrollEngine<T> {
-  const engine = createEngine<T>(toValue(propsInput), extensions, vueReactivity) as unknown as VirtualScrollEngine<T>;
+): UseVirtualScrollReturn<T> {
+  const engine = createReactiveEngine<T>(toValue(propsInput), extensions, vueReactivity);
 
   /**
    * The engine owns a plain props value; Vue pushes changes in. Reading every
@@ -78,5 +76,5 @@ export function useVirtualScroll<T = unknown>(
     engine.updateProps(toValue(propsInput));
   }, { immediate: true });
 
-  return engine;
+  return engine as unknown as UseVirtualScrollReturn<T>;
 }
