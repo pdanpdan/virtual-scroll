@@ -15,17 +15,17 @@
 export const CONTENDERS_MEASURED_ON = '2026-10-29';
 
 /** This package's version, from its manifest, and the date the changelog gives it. */
-export const OURS_VERSION = '2.5.0';
-export const OURS_RELEASED = '2026-12-15';
+export const OURS_VERSION = '3.0.0';
+export const OURS_RELEASED = '2026-12-24';
 
 export const SIZES = {
-  oursFull: { min: 85.6, gz: 25.2 },
-  oursCore: { min: 67, gz: 19.7 },
-  oursComposable: { min: 38.9, gz: 12.6 },
-  oursHeadlessWired: { min: 47.4, gz: 15.4 },
-  oursEngineObservers: { min: 40.4, gz: 13.1 },
-  oursEngineObserversKeyboard: { min: 44.8, gz: 14.6 },
-  oursWired: { min: 56.3, gz: 18.3 },
+  oursFull: { min: 79.1, gz: 24.1 },
+  oursCore: { min: 57.9, gz: 17.7 },
+  oursComposable: { min: 29.6, gz: 10.6 },
+  oursHeadlessWired: { min: 45.6, gz: 14.9 },
+  oursEngineObservers: { min: 38.4, gz: 12.6 },
+  oursEngineObserversKeyboard: { min: 43.1, gz: 14.1 },
+  oursWired: { min: 54.5, gz: 17.7 },
   vvs: { min: 29, gz: 10.4 },
   tanstack: { min: 33.1, gz: 9.9 },
   virtua: { min: 9.8, gz: 4.7 },

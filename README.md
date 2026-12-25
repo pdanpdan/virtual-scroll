@@ -2,7 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/@pdanpdan/virtual-scroll-core.svg?label=npm)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
 [![npm downloads](https://img.shields.io/npm/dm/@pdanpdan/virtual-scroll-core.svg?label=downloads)](https://www.npmjs.com/package/@pdanpdan/virtual-scroll-core)
-[![gzip size](https://img.shields.io/badge/gzip%20(Vue%20full%20entry)-25.2%20kB-blue)](https://pdanpdan.github.io/virtual-scroll/compare/)
+[![gzip size](https://img.shields.io/badge/gzip%20(Vue%20full%20entry)-24.1%20kB-blue)](https://pdanpdan.github.io/virtual-scroll/compare/)
 [![CI](https://github.com/pdanpdan/virtual-scroll/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/pdanpdan/virtual-scroll/actions/workflows/release.yml)
 [![License](https://img.shields.io/npm/l/@pdanpdan/virtual-scroll-core.svg?label=license)](https://github.com/pdanpdan/virtual-scroll/blob/main/LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](#typescript)
